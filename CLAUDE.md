@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Aayush Timalsina's personal site — a "home on the internet," written in the **first person**, plainly and without ego (Naval-resonant restraint, Om-Swami calm). It was scaffolded from the "ai-website-cloner" template, so `README.md` and `AGENTS.md` still describe that template's `/clone-website` workflow — **ignore that; this is a hand-built personal site.** The only live template mechanics are the sync scripts (regenerate `.cursor`/`.gemini`/`GEMINI.md` mirrors): `bash scripts/sync-agent-rules.sh` after editing `AGENTS.md`; `node scripts/sync-skills.mjs` after editing `.claude/skills/`. `working.txt` and `unreleased essay.txt` at the repo root are the owner's drafts — read-only, never edit or publish them.
+Aayush Timalsina's personal site — a "home on the internet," written in the **first person**, plainly and without ego (Naval-resonant restraint, Om-Swami calm). Hand-built; the cloner-template scaffolding it began from was purged 2026-07-12 (owner-requested) — only the folder name remains, and the repo has NO git remote until the owner adds his own. `working.txt` and `unreleased essay.txt` at the repo root are the owner's drafts — read-only, never edit or publish them.
 
 ## Commands
 
