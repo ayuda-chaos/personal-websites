@@ -13,7 +13,7 @@ export function TourInvite() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new CustomEvent("companion-tour"))}
-      className="rise rise-4 group mt-9 hidden items-center gap-5 rounded border border-accent/40 px-5 py-3 text-left transition-colors hover:border-accent sm:flex"
+      className="rise rise-4 group mt-12 hidden items-center gap-4 rounded border border-accent/40 px-5 py-3 text-left transition-colors hover:border-accent sm:flex"
     >
       <span>
         <span className="block text-[16px] font-semibold text-ink transition-colors group-hover:text-accent">

@@ -15,7 +15,7 @@ export function Hero() {
   const words = HERO_WELCOME.split(" ");
   const lastWord = words.pop();
   return (
-    <section id="hero" className="relative flex min-h-screen flex-col justify-center overflow-hidden px-6 py-24 lg:pb-16 lg:pt-40">
+    <section id="hero" className="relative flex min-h-screen flex-col justify-center overflow-hidden px-6 py-24 sm:pt-48 lg:pb-16 lg:pt-40">
       <div className="mx-auto w-full max-w-[1000px]">
         {/* the welcome — the right side of the stage belongs to the companion */}
         <div className="max-w-[640px]">
@@ -28,11 +28,12 @@ export function Hero() {
             </div>
             <HouseMemory />
 
-            {/* the founder's line — factual, not a pitch */}
-            <p className="rise rise-3 t-body mt-5 max-w-[40ch] text-ink">{NOW.status}</p>
+            {/* the founder's line — factual, not a pitch. A stratum break above:
+                identity ends, the work begins */}
+            <p className="rise rise-3 t-body mt-10 max-w-[40ch] text-ink">{NOW.status}</p>
 
-            {/* the doorstep, brought to the door */}
-            <div className="rise rise-3 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {/* the doorstep, brought to the door — one stratum with the work */}
+            <div className="rise rise-3 mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
               {ELSEWHERE.map((l, i) => (
                 <span key={l.name} className="flex items-center gap-x-2">
                   {i > 0 && (
@@ -53,13 +54,14 @@ export function Hero() {
             </div>
 
             <TourInvite />
-        </div>
 
-        <div className="rise rise-4 mt-16 flex flex-col items-center gap-3 lg:mt-20">
-          <span className="t-label italic">{HERO_SCROLL}</span>
-          <span className="relative block h-10 w-px overflow-hidden bg-divider">
-            <span className="animate-cue absolute inset-x-0 top-0 h-1/2 w-px bg-accent" />
-          </span>
+            {/* the quiet continue-marker, on the column's spine */}
+            <div className="rise rise-4 mt-12 flex flex-col items-start gap-3">
+              <span className="t-label italic">{HERO_SCROLL}</span>
+              <span className="relative ml-[2px] block h-10 w-px overflow-hidden bg-divider">
+                <span className="animate-cue absolute inset-x-0 top-0 h-1/2 w-px bg-accent" />
+              </span>
+            </div>
         </div>
       </div>
     </section>

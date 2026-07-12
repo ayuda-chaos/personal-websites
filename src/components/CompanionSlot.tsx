@@ -345,7 +345,9 @@ export function CompanionSlot() {
     <div
       ref={wrapRef}
       className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out sm:block ${
-        home ? "bottom-[7vh] right-[12%] h-[380px] w-[270px]" : "bottom-20 right-5 h-[172px] w-[124px]"
+        home
+          ? "bottom-2 right-[4%] h-[240px] w-[170px] lg:bottom-[6vh] lg:right-[12%] lg:h-[380px] lg:w-[270px]"
+          : "bottom-20 right-5 h-[172px] w-[124px]"
       }`}
     >
       {/* his standing glow — contact with the ground */}
@@ -485,7 +487,7 @@ export function CompanionSlot() {
           aria-label="Talk to the companion"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="t-label pointer-events-auto absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded border border-border/60 bg-bg/85 px-3 py-1 text-ink-soft backdrop-blur-sm transition-colors hover:border-accent hover:text-accent"
+          className="t-label pointer-events-auto absolute top-[13%] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded border border-border/60 bg-bg/85 px-3 py-1 text-ink-soft backdrop-blur-sm transition-colors hover:border-accent hover:text-accent"
         >
           {COMPANION.talk}
         </button>
