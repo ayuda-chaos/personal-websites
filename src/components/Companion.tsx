@@ -81,6 +81,21 @@ function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
     }
   }, [actions, mixer]);
 
+  // the mouth — a banked ember on the site's breath; Phase 3's speech will
+  // drive this same intensity (mesh_4 = the mouth band, probe-verified)
+  const mouth = useRef<THREE.MeshStandardMaterial | null>(null);
+  useEffect(() => {
+    const m = scene.getObjectByName("mesh_4") as THREE.Mesh | null;
+    if (!m) return;
+    const src = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
+    const ember = src.clone();
+    ember.color.set("#1A120C");
+    ember.emissive.set("#E9C27E");
+    ember.emissiveIntensity = 0.2;
+    m.material = ember;
+    mouth.current = ember;
+  }, [scene]);
+
   // head drifts toward attention; the whole page's frame time is his budget
   const head = useRef<THREE.Object3D | null>(null);
   const ema = useRef(16);
@@ -90,7 +105,11 @@ function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
     head.current = scene.getObjectByName("Head") ?? null;
   }, [scene]);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    if (mouth.current) {
+      const breath = 0.5 + 0.5 * Math.sin((state.clock.elapsedTime * Math.PI * 2) / 6);
+      mouth.current.emissiveIntensity = 0.14 + 0.1 * breath;
+    }
     age.current += dt;
     ema.current = ema.current * 0.95 + dt * 1000 * 0.05;
     if (age.current > 5) {
