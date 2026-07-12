@@ -58,6 +58,23 @@ export const COMPANION = {
   ],
 };
 
+// ── The tour — the assistant walks visitors through the house ────
+// Owner-editable, every word. One line per stop, house register.
+export const TOUR = {
+  label: "Take the tour",
+  sub: "our assistant walks with you",
+  next: "next →",
+  end: "end the tour",
+  steps: [
+    { hash: "", line: "namaste — i'll walk you through. this is the door he built." },
+    { hash: "about", line: "the letter, not a bio — who he is, plainly." },
+    { hash: "journey", line: "bardiya to dallas — drag the earth, it's real." },
+    { hash: "work", line: "what he builds — an instrument, not a casino." },
+    { hash: "writing", line: "what he writes — start with the illusion of the free." },
+    { hash: "links", line: "the doorstep — where to find him. wander freely now." },
+  ],
+};
+
 // ── Journey — Bardiya, Kathmandu, a silence, then AI as a mirror ─
 export const JOURNEY = {
   title: "My Journey",

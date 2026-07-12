@@ -3,7 +3,7 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useWorld } from "@/components/world/WorldProvider";
-import { COMPANION } from "@/lib/content";
+import { COMPANION, TOUR } from "@/lib/content";
 import { resolveIntent } from "@/lib/companion";
 import type { Gesture } from "@/components/Companion";
 
@@ -59,6 +59,13 @@ export function CompanionSlot() {
   const [line, setLine] = useState<string | null>(null);
   const [reply, setReply] = useState<Reply | null>(null);
   const [talking, setTalking] = useState(false);
+  const [tour, setTour] = useState<number | null>(null);
+  // handlers and the hashchange listener need the current tour step without
+  // re-subscribing — synced in an effect (refs must not be written in render)
+  const tourRef = useRef<number | null>(null);
+  useEffect(() => {
+    tourRef.current = tour;
+  }, [tour]);
   const timers = useRef<number[]>([]);
   const selfNav = useRef(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -84,7 +91,8 @@ export function CompanionSlot() {
     return () => cancel(id as number);
   }, [world.gatePhase]);
 
-  // he walks whenever the room changes — even when the nav bar did it
+  // he walks whenever the room changes — even when the nav bar did it.
+  // a room change he didn't cause also ends a running tour, quietly.
   useEffect(() => {
     const onHash = () => {
       setView(readHash());
@@ -92,6 +100,10 @@ export function CompanionSlot() {
       if (selfNav.current) {
         selfNav.current = false;
         return; // travel() already runs its own choreography
+      }
+      if (tourRef.current !== null) {
+        setTour(null);
+        setLine(null);
       }
       clearTimers();
       setGesture("walk");
@@ -164,6 +176,46 @@ export function CompanionSlot() {
     at(2300, () => setTalking(false));
   }, []);
 
+  // the tour: speak each stop's line, walk there, wait for the visitor
+  const beginStep = useCallback(
+    (i: number) => {
+      setOpen(false);
+      setReply(null);
+      setTour(i);
+      const step = TOUR.steps[i];
+      setTalking(true);
+      if (step.hash !== readHash()) {
+        travel(step.hash); // says his ack, nods, walks; tour line takes over after
+      } else {
+        clearTimers();
+        setGesture("ack");
+        at(1300, () => setGesture("idle"));
+        at(2200, () => setTalking(false));
+      }
+    },
+    [travel],
+  );
+
+  const endTour = useCallback(() => {
+    setTour(null);
+    setLine(null);
+    setTalking(false);
+  }, []);
+
+  const nextStep = useCallback(() => {
+    if (tourRef.current === null) return;
+    const n = tourRef.current + 1;
+    if (n < TOUR.steps.length) beginStep(n);
+    else endTour();
+  }, [beginStep, endTour]);
+
+  // the hero's "Take the tour" control hands the visitor over here
+  useEffect(() => {
+    const start = () => beginStep(0);
+    window.addEventListener("companion-tour", start);
+    return () => window.removeEventListener("companion-tour", start);
+  }, [beginStep]);
+
   const retreat = () => {
     try {
       sessionStorage.setItem(SLOW, "1");
@@ -179,17 +231,39 @@ export function CompanionSlot() {
     <div
       ref={wrapRef}
       className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out lg:block ${
-        home ? "bottom-1 right-[9%] h-[252px] w-[180px]" : "bottom-20 right-5 h-[172px] w-[124px]"
+        home ? "bottom-1 right-[11%] h-[264px] w-[190px]" : "bottom-20 right-5 h-[172px] w-[124px]"
       }`}
     >
       {/* his standing glow — contact with the ground */}
       <div className="absolute bottom-2 left-1/2 h-8 w-36 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
 
-      {/* his line, when he speaks */}
-      {line && (
-        <p className="companion-pop t-label absolute top-4 right-full mr-3 whitespace-nowrap italic text-ink-soft">
-          {line}
+      {/* his line, when he speaks — during a tour, the stop's line holds */}
+      {(line ?? (tour !== null ? TOUR.steps[tour].line : null)) && (
+        <p className="companion-pop t-label absolute top-4 right-full mr-3 w-max whitespace-nowrap rounded border border-border/40 bg-bg/75 px-3 py-1 italic text-ink-soft backdrop-blur-sm">
+          {line ?? TOUR.steps[tour as number].line}
         </p>
+      )}
+
+      {/* tour controls — the visitor sets the pace */}
+      {tour !== null && (
+        <div className="companion-pop pointer-events-auto absolute -top-8 right-0 flex w-max gap-2">
+          <button
+            type="button"
+            onClick={nextStep}
+            className="t-label rounded border border-accent/50 bg-bg/85 px-3 py-1 text-accent backdrop-blur-sm transition-colors hover:border-accent"
+          >
+            {tour < TOUR.steps.length - 1 ? TOUR.next : TOUR.end}
+          </button>
+          {tour < TOUR.steps.length - 1 && (
+            <button
+              type="button"
+              onClick={endTour}
+              className="t-label rounded border border-border/60 bg-bg/85 px-3 py-1 text-ink-faint backdrop-blur-sm transition-colors hover:text-ink-soft"
+            >
+              {TOUR.end}
+            </button>
+          )}
+        </div>
       )}
 
       {/* the map card */}

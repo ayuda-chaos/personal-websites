@@ -3,10 +3,13 @@ import {
   HERO_ART_CAPTION,
   HERO_META,
   HERO_SCROLL,
+  NOW,
+  ELSEWHERE,
 } from "@/lib/content";
 import { CollageCard } from "@/components/CollageCard";
 import { Pulse } from "@/components/Pulse";
 import { HouseMemory } from "@/components/HouseMemory";
+import { TourInvite } from "@/components/TourInvite";
 
 export function Hero() {
   // The thesis word turns italic — "a home, not a pitch deck" — one humanist
@@ -27,6 +30,32 @@ export function Hero() {
               <span className="t-label">{HERO_META}</span>
             </div>
             <HouseMemory />
+
+            {/* the founder's line — factual, not a pitch */}
+            <p className="rise rise-3 t-body mt-5 max-w-[40ch] text-ink">{NOW.status}</p>
+
+            {/* the doorstep, brought to the door */}
+            <div className="rise rise-3 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {ELSEWHERE.map((l, i) => (
+                <span key={l.name} className="flex items-center gap-x-2">
+                  {i > 0 && (
+                    <span aria-hidden className="text-ink-faint">
+                      ·
+                    </span>
+                  )}
+                  <a
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="t-label transition-colors hover:text-accent"
+                  >
+                    {l.name}
+                  </a>
+                </span>
+              ))}
+            </div>
+
+            <TourInvite />
           </div>
 
           {/* Right — the collage, a 3D card that leans as you look */}
