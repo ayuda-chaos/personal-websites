@@ -35,10 +35,16 @@ const Companion = dynamic(() => import("@/components/Companion").then((m) => m.C
 
 const SLOW = "companion-slow";
 
-class Quietly extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Quietly extends Component<
+  { children: ReactNode; onFail?: (msg: string) => void },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch(err: Error) {
+    this.props.onFail?.(err?.message || "unknown error");
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -59,6 +65,11 @@ export function CompanionSlot() {
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
   const [wide, setWide] = useState(() => wideQuery()?.matches ?? false);
+  // ?full preview: never fail silently — name the blocker on screen
+  const [preview] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("full"),
+  );
+  const [bodyError, setBodyError] = useState<string | null>(null);
 
   useEffect(() => {
     const mql = wideQuery();
@@ -244,7 +255,28 @@ export function CompanionSlot() {
 
   // lite tier gets him too — the frame-budget retreat is the honest guard;
   // only "off" (no WebGL / reduced motion) and sub-sm widths go bodiless
-  if (world.tier === "off" || !wide || !ready || gone) return null;
+  const blocked =
+    world.tier === "off"
+      ? "tier off — no WebGL, or Reduce Motion is on"
+      : !wide
+        ? "window narrower than 640px"
+        : gone
+          ? bodyError
+            ? `body failed: ${bodyError}`
+            : "retreated — frame budget tripped"
+          : !ready
+            ? world.gatePhase !== "open"
+              ? "waiting at the gate"
+              : "waiting for browser idle…"
+            : null;
+
+  if (blocked) {
+    return preview ? (
+      <div className="t-label fixed bottom-3 right-3 z-50 rounded border border-accent/60 bg-bg/90 px-3 py-1.5 text-accent">
+        companion: {blocked}
+      </div>
+    ) : null;
+  }
 
   const home = view === "";
 
@@ -376,9 +408,19 @@ export function CompanionSlot() {
         onClick={() => setOpen((v) => !v)}
         className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       />
-      <Quietly>
+      <Quietly
+        onFail={(msg) => {
+          setBodyError(msg);
+          setGone(true);
+        }}
+      >
         <Companion gesture={gesture} speaking={line !== null || talking} onTooSlow={retreat} />
       </Quietly>
+      {preview && (
+        <div className="t-label pointer-events-none fixed bottom-3 right-3 z-50 rounded border border-border/60 bg-bg/90 px-3 py-1.5 text-ink-faint">
+          companion: rendered ✓
+        </div>
+      )}
     </div>
   );
 }

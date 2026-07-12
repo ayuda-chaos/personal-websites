@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useScroll, type MotionValue } from "framer-motion";
 import { SECTION_IDS, useWorld, type SectionId } from "./WorldProvider";
 
@@ -10,13 +10,14 @@ import { SECTION_IDS, useWorld, type SectionId } from "./WorldProvider";
  * Framer re-measures on resize/fold-outs, so all values stay progress-based.
  */
 function TrackOne({ id, mv }: { id: SectionId; mv: MotionValue<number> }) {
-  const ref = useRef<HTMLElement | null>(null);
-  // Mounted only after the element was found, so this always resolves.
-  useLayoutEffect(() => {
-    ref.current = document.getElementById(id);
-  }, [id]);
+  // a plain ref object, filled at creation — the scan guarantees the element
+  // exists before TrackOne mounts. Assigning via useLayoutEffect raced
+  // framer's useScroll subscription on some machines: "Target ref is defined
+  // but not hydrated", an UNCAUGHT error that halts React's later mounts
+  // (observed killing the companion on the owner's browser, 2026-07-12).
+  const target = useMemo(() => ({ current: document.getElementById(id) }), [id]);
   const { scrollYProgress } = useScroll({
-    target: ref,
+    target,
     offset: ["start end", "end start"],
   });
   useEffect(() => {

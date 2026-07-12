@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -195,7 +195,10 @@ export function Companion({
       <directionalLight position={[2.5, 4, 3]} intensity={1.0} color="#E8C9A8" />
       {/* the hearth's glow, licking him from below */}
       <pointLight position={[0, 0.35, 2.1]} intensity={0.55} color="#E9C27E" distance={6} />
-      <Buddy gesture={gesture} speaking={speaking} onTooSlow={onTooSlow} />
+      {/* useGLTF suspends — the repo pattern is an explicit boundary (JourneyScene) */}
+      <Suspense fallback={null}>
+        <Buddy gesture={gesture} speaking={speaking} onTooSlow={onTooSlow} />
+      </Suspense>
     </Canvas>
   );
 }
