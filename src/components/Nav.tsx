@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 const ITEMS = [
   ["about", "about"],
   ["journey", "journey"],
-  ["machine", "machine"],
   ["mind", "mind"],
   ["writing", "writing"],
   ["thoughts", "thoughts"],

@@ -4,7 +4,6 @@ import { useEffect, useState, type ComponentType } from "react";
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
 import { Journey } from "@/components/sections/Journey";
-import { Machine } from "@/components/sections/Machine";
 import { Mind } from "@/components/sections/Mind";
 import { Writing } from "@/components/sections/Writing";
 import { RawThoughts } from "@/components/sections/RawThoughts";
@@ -15,10 +14,11 @@ import { Footer } from "@/components/sections/Footer";
 // Hub-and-spoke (2026-07-11, owner-requested — durov.com posture): the home
 // view is just the hero and the doorstep; every other room is visited from
 // the top nav, one at a time. The hash is the router.
+// ponytail: "machine" stays in SECTION_IDS/ROOMS harmlessly (never mounts,
+// zero atmosphere weight) — the room itself merged into home 2026-07-12
 const VIEWS: Record<string, ComponentType> = {
   about: About,
   journey: Journey,
-  machine: Machine,
   mind: Mind,
   writing: Writing,
   thoughts: RawThoughts,
