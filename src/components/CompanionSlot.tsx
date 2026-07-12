@@ -1,11 +1,12 @@
 "use client";
 
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motionValue } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useWorld } from "@/components/world/WorldProvider";
 import { COMPANION, TOUR } from "@/lib/content";
 import { resolveIntent } from "@/lib/companion";
-import type { Gesture } from "@/components/Companion";
+import type { Gesture, Spin } from "@/components/Companion";
 
 // one spoken reply at a time — no chat log, each answer stands alone
 type Reply = {
@@ -14,7 +15,11 @@ type Reply = {
   gesture?: "nod" | "thumbs";
   go?: string;
   href?: string;
+  improvised?: boolean;
 };
+
+// a poke is quick joy; sometimes the house philosophizes about it
+const POKE_GESTURES: Gesture[] = ["dance", "jump", "thumbs", "wave", "no", "ack"];
 
 /**
  * The companion lives OUTSIDE the hub router's keyed wrapper — presence that
@@ -95,6 +100,9 @@ export function CompanionSlot() {
   const selfNav = useRef(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // drag-to-spin channel (read by Buddy each frame) + poke/drag disambiguation
+  const spin = useMemo<Spin>(() => ({ v: motionValue(0), dragging: motionValue(0) }), []);
+  const drag = useRef({ x: 0, v0: 0, moved: false });
 
   const clearTimers = () => {
     for (const id of timers.current) window.clearTimeout(id);
@@ -246,6 +254,59 @@ export function CompanionSlot() {
     return () => window.removeEventListener("companion-tour", start);
   }, [beginStep]);
 
+  // joy on demand — random clip + a quip; children may spam freely
+  const poke = useCallback(() => {
+    if (tourRef.current !== null) return; // never derail a tour
+    clearTimers();
+    setReply(null);
+    const g = POKE_GESTURES[Math.floor(Math.random() * POKE_GESTURES.length)];
+    const deep = Math.random() < 0.25;
+    const pool = deep ? COMPANION.pokes.deep : COMPANION.pokes.quick;
+    setLine(pool[Math.floor(Math.random() * pool.length)]);
+    setGesture(g);
+    at(g === "dance" ? 3000 : 1600, () => setGesture("idle"));
+    at(2300, () => setLine(null));
+  }, []);
+
+  // the question path — scripted first; past the map, the improviser may try
+  const ask = useCallback(
+    async (raw: string) => {
+      const intent = resolveIntent(raw);
+      if (intent.kind === "none") return;
+      if (intent.kind === "nav") {
+        travel(intent.hash);
+        return;
+      }
+      if (intent.kind === "say") {
+        deliver(intent.entry);
+        return;
+      }
+      // fallback: try the dark route; scripted words if it's off or slow
+      try {
+        const ctrl = new AbortController();
+        const t = window.setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch("/api/companion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: raw.slice(0, 200) }),
+          signal: ctrl.signal,
+        });
+        window.clearTimeout(t);
+        if (res.ok) {
+          const data = (await res.json()) as { answer?: string };
+          if (data.answer) {
+            deliver({ answer: data.answer, voice: "house", improvised: true });
+            return;
+          }
+        }
+      } catch {
+        // the improviser is off or unreachable — the signed fallback speaks
+      }
+      deliver(intent.entry);
+    },
+    [travel, deliver],
+  );
+
   const retreat = () => {
     try {
       sessionStorage.setItem(SLOW, "1");
@@ -284,11 +345,11 @@ export function CompanionSlot() {
     <div
       ref={wrapRef}
       className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out sm:block ${
-        home ? "bottom-1 right-[11%] h-[264px] w-[190px]" : "bottom-20 right-5 h-[172px] w-[124px]"
+        home ? "bottom-[7vh] right-[12%] h-[380px] w-[270px]" : "bottom-20 right-5 h-[172px] w-[124px]"
       }`}
     >
       {/* his standing glow — contact with the ground */}
-      <div className="absolute bottom-2 left-1/2 h-8 w-36 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
+      <div className="absolute bottom-2 left-1/2 h-10 w-56 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
 
       {/* his line, when he speaks — during a tour, the stop's line holds */}
       {(line ?? (tour !== null ? TOUR.steps[tour].line : null)) && (
@@ -327,10 +388,9 @@ export function CompanionSlot() {
             className="mt-2"
             onSubmit={(e) => {
               e.preventDefault();
-              const intent = resolveIntent(inputRef.current?.value ?? "");
+              const v = inputRef.current?.value ?? "";
               if (inputRef.current) inputRef.current.value = "";
-              if (intent.kind === "nav") travel(intent.hash);
-              else if (intent.kind === "say" || intent.kind === "fallback") deliver(intent.entry);
+              void ask(v);
             }}
           >
             <input
@@ -352,6 +412,9 @@ export function CompanionSlot() {
               >
                 {reply.answer}
               </p>
+              {reply.improvised && (
+                <p className="t-label mt-2 italic text-ink-faint">{COMPANION.improvised}</p>
+              )}
               <div className="mt-3 flex flex-col items-start gap-1">
                 {reply.go !== undefined ? (
                   <button
@@ -378,6 +441,20 @@ export function CompanionSlot() {
               </div>
             </div>
           ) : (
+            <>
+            {/* tap-to-ask starters */}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {COMPANION.starters.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => void ask(s)}
+                  className="rounded-full border border-border/60 px-2.5 py-0.5 text-[12.5px] text-ink-faint transition-colors hover:border-accent hover:text-accent"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
             <nav aria-label="Places the companion can take you" className="mt-3 flex flex-col">
               {COMPANION.destinations.map((d) => (
                 <a
@@ -396,17 +473,50 @@ export function CompanionSlot() {
                 </a>
               ))}
             </nav>
+            </>
           )}
         </div>
       )}
 
-      {/* him, and the ask */}
+      {/* the talk affordance — conversation lives one small chip away */}
+      {tour === null && !open && (
+        <button
+          type="button"
+          aria-label="Talk to the companion"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className="t-label pointer-events-auto absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded border border-border/60 bg-bg/85 px-3 py-1 text-ink-soft backdrop-blur-sm transition-colors hover:border-accent hover:text-accent"
+        >
+          {COMPANION.talk}
+        </button>
+      )}
+
+      {/* his body — poke for joy, drag to spin him */}
       <button
         type="button"
-        aria-label="Ask the companion where to go"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        aria-label="Poke the companion (drag to spin him)"
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, v0: spin.v.get(), moved: false };
+          spin.dragging.set(1);
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {}
+        }}
+        onPointerMove={(e) => {
+          if (spin.dragging.get() === 0) return;
+          const dx = e.clientX - drag.current.x;
+          if (Math.abs(dx) > 6) drag.current.moved = true;
+          spin.v.set(Math.max(-2.4, Math.min(2.4, drag.current.v0 + dx * 0.012)));
+        }}
+        onPointerUp={() => {
+          spin.dragging.set(0);
+          if (!drag.current.moved) poke();
+        }}
+        onPointerCancel={() => {
+          spin.dragging.set(0);
+        }}
+        style={{ touchAction: "pan-y" }}
+        className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-grab rounded active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       />
       <Quietly
         onFail={(msg) => {
@@ -414,7 +524,7 @@ export function CompanionSlot() {
           setGone(true);
         }}
       >
-        <Companion gesture={gesture} speaking={line !== null || talking} onTooSlow={retreat} />
+        <Companion gesture={gesture} speaking={line !== null || talking} spin={spin} onTooSlow={retreat} />
       </Quietly>
       {preview && (
         <div className="t-label pointer-events-none fixed bottom-3 right-3 z-50 rounded border border-border/60 bg-bg/90 px-3 py-1.5 text-ink-faint">

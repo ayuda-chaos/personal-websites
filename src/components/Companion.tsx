@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import type { MotionValue } from "framer-motion";
 import { useWorld } from "@/components/world/WorldProvider";
 
 /**
@@ -20,22 +21,32 @@ const WAVED = "companion-waved";
 // source model is ~464 units tall; stand him ~3 units in his own scene
 const SCALE = 3.0 / 464;
 
-export type Gesture = "idle" | "ack" | "thumbs" | "walk";
+export type Gesture = "idle" | "ack" | "thumbs" | "walk" | "dance" | "jump" | "no" | "wave";
+
+/** Drag-to-spin channel, written by the slot's pointer handlers — the
+ * world.earthSpin MotionValue pattern (method calls keep the linter honest). */
+export type Spin = { v: MotionValue<number>; dragging: MotionValue<number> };
 
 const CLIP: Record<Gesture, string> = {
   idle: "RobotArmature|Robot_Idle",
   ack: "RobotArmature|Robot_Yes",
   thumbs: "RobotArmature|Robot_ThumbsUp",
   walk: "RobotArmature|Robot_Walking",
+  dance: "RobotArmature|Robot_Dance",
+  jump: "RobotArmature|Robot_Jump",
+  no: "RobotArmature|Robot_No",
+  wave: "RobotArmature|Robot_Wave",
 };
 
 function Buddy({
   gesture,
   speaking,
+  spin,
   onTooSlow,
 }: {
   gesture: Gesture;
   speaking: boolean;
+  spin: Spin;
   onTooSlow: () => void;
 }) {
   const world = useWorld();
@@ -107,7 +118,8 @@ function Buddy({
     const next = actions[CLIP[gesture]];
     if (!next || next === current.current) return;
     next.reset();
-    if (gesture === "ack" || gesture === "thumbs") next.setLoop(THREE.LoopOnce, 1);
+    // everything except the two standing loops plays once
+    if (gesture !== "idle" && gesture !== "walk") next.setLoop(THREE.LoopOnce, 1);
     else next.setLoop(THREE.LoopRepeat, Infinity);
     next.setEffectiveWeight(1).play();
     if (current.current) next.crossFadeFrom(current.current, 0.35, false);
@@ -148,9 +160,13 @@ function Buddy({
     }
     const g = group.current;
     if (g) {
+      // drag-to-spin rides on top of his base facing; released, he swings home
+      const dragging = spin.dragging.get() > 0;
+      const sv = spin.v.get();
+      if (!dragging) spin.v.set(sv + (0 - sv) * (1 - Math.exp(-1.8 * dt)));
       // walking, he turns into the journey; standing, he faces the room
-      const yaw = gesture === "walk" ? -0.6 : 0.3;
-      g.rotation.y += (yaw - g.rotation.y) * (1 - Math.exp(-4 * dt));
+      const yaw = (gesture === "walk" ? -0.6 : 0.3) + spin.v.get();
+      g.rotation.y += (yaw - g.rotation.y) * (1 - Math.exp(-(dragging ? 12 : 4) * dt));
     }
     age.current += dt;
     ema.current = ema.current * 0.95 + dt * 1000 * 0.05;
@@ -177,10 +193,12 @@ function Buddy({
 export function Companion({
   gesture,
   speaking,
+  spin,
   onTooSlow,
 }: {
   gesture: Gesture;
   speaking: boolean;
+  spin: Spin;
   onTooSlow: () => void;
 }) {
   const world = useWorld();
@@ -197,7 +215,7 @@ export function Companion({
       <pointLight position={[0, 0.35, 2.1]} intensity={0.55} color="#E9C27E" distance={6} />
       {/* useGLTF suspends — the repo pattern is an explicit boundary (JourneyScene) */}
       <Suspense fallback={null}>
-        <Buddy gesture={gesture} speaking={speaking} onTooSlow={onTooSlow} />
+        <Buddy gesture={gesture} speaking={speaking} spin={spin} onTooSlow={onTooSlow} />
       </Suspense>
     </Canvas>
   );

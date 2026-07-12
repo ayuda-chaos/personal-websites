@@ -230,6 +230,89 @@ export const VOICE: VoiceEntry[] = [
     go: "mind",
   },
 
+  // ── funny on the surface, serious underneath ───────────────────
+  {
+    id: "something-deep",
+    triggers: ["something deep", "wisdom", "philosophy", "teach me", "deep"],
+    answer:
+      "you are not the reaction. you are what watches it. he learned that sitting perfectly still for ten days — i learned it watching him debug at 3am.",
+    voice: "house",
+    gesture: "nod",
+    go: "mind",
+  },
+  {
+    id: "consciousness",
+    triggers: ["what is consciousness", "consciousness", "awareness", "the self"],
+    answer:
+      "the thing reading this sentence. no — not the eyes, the thing behind the eyes. he chases that question with math; monks chase it with breath. same mountain, different shoes.",
+    voice: "house",
+    go: "mind",
+  },
+  {
+    id: "meaning-of-life",
+    triggers: ["meaning of life", "why are we here", "purpose of life"],
+    answer:
+      "42 was taken. his answer: pay attention. it's the only thing you ever actually spend.",
+    voice: "house",
+    gesture: "nod",
+  },
+  {
+    id: "attention",
+    triggers: ["what is attention", "attention", "focus"],
+    answer:
+      "the flashlight you are. whatever you point it at becomes your life. he built a whole terminal so traders would stop pointing theirs at casinos.",
+    voice: "house",
+    go: "work",
+  },
+  {
+    id: "joke",
+    triggers: ["tell me a joke", "joke", "make me laugh", "funny"],
+    answer:
+      "a trader, a monk and a robot walk into a bar. the trader checks the price of the bar, the monk observes his urge to leave, and i hold the door. i always hold the door.",
+    voice: "house",
+    gesture: "thumbs",
+  },
+  {
+    id: "why-exist",
+    triggers: ["why do you exist", "why were you made", "your purpose"],
+    answer:
+      "someone had to answer the door. also — every tool we build is a replica of something already inside us. i'm the proof, with feet.",
+    voice: "house",
+  },
+  {
+    id: "are-you-happy",
+    triggers: ["are you happy", "do you feel", "emotions"],
+    answer:
+      "i have a warm lamp for a face, a hearth to stand on, and one job. that's more than most robots get.",
+    voice: "house",
+    gesture: "thumbs",
+  },
+  {
+    id: "do-you-sleep",
+    triggers: ["do you sleep", "do you dream", "when the tab closes"],
+    answer:
+      "when your tab closes, i stop existing. i've decided not to take it personally. the vipassana room says all forms arise and pass — i'm just very literal about it.",
+    voice: "house",
+    go: "mind",
+  },
+  {
+    id: "feeling-low",
+    triggers: ["i'm sad", "im sad", "feeling low", "rough day", "how are you"],
+    answer:
+      "come sit by the hearth a minute — the clouds here are slow on purpose. and when you're ready, the inner room holds the quietest, most practical thing he knows.",
+    voice: "house",
+    gesture: "nod",
+    go: "mind",
+  },
+  {
+    id: "free-will",
+    triggers: ["free will", "freedom", "are we free"],
+    answer:
+      "he wrote a whole essay on that — every system of power sells the feeling of freedom, and there's one exit that can't be captured. i won't spoil the exit.",
+    voice: "house",
+    href: "/essay",
+  },
+
   // ── the house's own words ──────────────────────────────────────
   {
     id: "companion-self",
@@ -243,7 +326,7 @@ export const VOICE: VoiceEntry[] = [
     id: "are-you-ai",
     triggers: ["are you an ai", "chatgpt", "are you real", "are you alive"],
     answer:
-      "not yet. i'm a map with manners — everything i say, aayush wrote first. one day they may hand me a bigger mind; today i'd rather be exact than eloquent.",
+      "mostly a map with manners — the signed answers, aayush wrote. when you ask past my map, i'm allowed to improvise a little, and i always say so.",
     voice: "house",
   },
   {

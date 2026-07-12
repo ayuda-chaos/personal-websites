@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import { reveal } from "@/lib/motion";
 import { SectionLabel } from "@/components/sections/SectionLabel";
-import { ABOUT, ABOUT_PULL, ABOUT_TITLE, NAME, LOCATION, NOW_UPDATED } from "@/lib/content";
+import { ABOUT, ABOUT_PULL, ABOUT_TITLE, NAME, LOCATION, NOW_UPDATED, HERO_ART_CAPTION } from "@/lib/content";
+import { CollageCard } from "@/components/CollageCard";
 
 const container = { hidden: {}, visible: { transition: { staggerChildren: 0.14 } } };
 
@@ -47,6 +48,18 @@ export function About() {
               <span className="animate-soft-breath h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
             </div>
           </motion.aside>
+
+          {/* Full Circle — his college collage, moved home to the letter (2026-07-12) */}
+          <motion.figure
+            variants={reveal}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-80px" }}
+            className="mt-10 flex flex-col items-center"
+          >
+            <CollageCard />
+            <figcaption className="t-label mt-4 italic">{HERO_ART_CAPTION}</figcaption>
+          </motion.figure>
         </div>
 
         {/* the story — dark room, no panel */}

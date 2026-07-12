@@ -1,12 +1,10 @@
 import {
   HERO_WELCOME,
-  HERO_ART_CAPTION,
   HERO_META,
   HERO_SCROLL,
   NOW,
   ELSEWHERE,
 } from "@/lib/content";
-import { CollageCard } from "@/components/CollageCard";
 import { Pulse } from "@/components/Pulse";
 import { HouseMemory } from "@/components/HouseMemory";
 import { TourInvite } from "@/components/TourInvite";
@@ -19,9 +17,8 @@ export function Hero() {
   return (
     <section id="hero" className="relative flex min-h-screen flex-col justify-center overflow-hidden px-6 py-24 lg:pb-16 lg:pt-40">
       <div className="mx-auto w-full max-w-[1000px]">
-        <div className="grid items-center gap-12 lg:grid-cols-[1fr_minmax(280px,320px)] lg:gap-20">
-          {/* Left — the welcome */}
-          <div>
+        {/* the welcome — the right side of the stage belongs to the companion */}
+        <div className="max-w-[640px]">
             <h1 className="rise rise-1 max-w-[13ch] font-display text-[clamp(38px,7vw,76px)] font-semibold leading-[1.06] tracking-[-0.025em] text-ink">
               {words.join(" ")} <em>{lastWord}</em>
             </h1>
@@ -56,15 +53,6 @@ export function Hero() {
             </div>
 
             <TourInvite />
-          </div>
-
-          {/* Right — the collage, a 3D card that leans as you look */}
-          <figure className="relative flex flex-col items-center">
-            <CollageCard />
-            <figcaption className="rise rise-3 t-label mt-4 italic">
-              {HERO_ART_CAPTION}
-            </figcaption>
-          </figure>
         </div>
 
         <div className="rise rise-4 mt-16 flex flex-col items-center gap-3 lg:mt-20">

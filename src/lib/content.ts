@@ -44,11 +44,31 @@ export const HOUSE_MEMORY = {
 // the matcher in src/lib/companion.ts (Phase 3's resolver grows behind the
 // same door). "shakti memory" points at journey until it has its own room.
 export const COMPANION = {
-  ask: "where to?",
-  hint: "ask about him, or name a place",
+  ask: "talk to me",
+  hint: "ask about him — or name a place",
   ack: "come, I'll show you.",
   here: "you're already here.",
   noMatch: "not a room yet — pick one below?",
+  talk: "talk to me",
+  improvised: "(i improvised that one — the signed answers are his.)",
+  // tap-to-ask starters shown under the input
+  starters: [
+    "who is aayush?",
+    "what is he building?",
+    "tell me something deep",
+    "are you an ai?",
+    "what is shakti memory?",
+    "tell me a joke",
+  ],
+  // poke reactions — quick joy, and sometimes the house philosophizes
+  pokes: {
+    quick: ["hehe.", "again!", "namaste!", "wheee.", "he taught me this one.", "ok ok — focus."],
+    deep: [
+      "you poke the robot, the robot pokes back. attention is like that.",
+      "notice how fun this is? that's you, noticing. that's the whole secret.",
+      "every tool is a mirror. you just made me dance — what does that tell you?",
+    ],
+  },
   destinations: [
     { label: "about me", hash: "about", aliases: ["about", "who", "bio", "story", "letter"] },
     { label: "shakti memory", hash: "journey", aliases: ["shakti", "memory", "research", "journey"] },
