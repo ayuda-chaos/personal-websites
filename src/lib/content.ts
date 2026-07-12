@@ -52,8 +52,10 @@ export const COMPANION = {
   destinations: [
     { label: "about me", hash: "about", aliases: ["about", "who", "bio", "story", "letter"] },
     { label: "shakti memory", hash: "journey", aliases: ["shakti", "memory", "research", "journey"] },
-    { label: "writing", hash: "writing", aliases: ["essays", "essay", "read", "blog", "articles"] },
+    { label: "the inner room", hash: "mind", aliases: ["mind", "vipassana", "meditation", "silence"] },
     { label: "projects", hash: "work", aliases: ["work", "building", "terminal", "sapien", "tools"] },
+    { label: "writing", hash: "writing", aliases: ["essays", "essay", "read", "blog", "articles"] },
+    { label: "raw thoughts", hash: "thoughts", aliases: ["thoughts", "notes", "raw", "field"] },
     { label: "contact", hash: "links", aliases: ["links", "elsewhere", "reach", "email", "socials"] },
   ],
 };
@@ -69,8 +71,10 @@ export const TOUR = {
     { hash: "", line: "namaste — i'll walk you through. this is the door he built." },
     { hash: "about", line: "the letter, not a bio — who he is, plainly." },
     { hash: "journey", line: "bardiya to dallas — drag the earth, it's real." },
+    { hash: "mind", line: "the inner room — ten days of silence, written plainly." },
     { hash: "work", line: "what he builds — an instrument, not a casino." },
     { hash: "writing", line: "what he writes — start with the illusion of the free." },
+    { hash: "thoughts", line: "his raw thoughts — unedited, floating. open one that glows." },
     { hash: "links", line: "the doorstep — where to find him. wander freely now." },
   ],
 };
