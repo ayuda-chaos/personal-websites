@@ -7,6 +7,7 @@ import {
 import { CollageCard } from "@/components/CollageCard";
 import { Pulse } from "@/components/Pulse";
 import { HouseMemory } from "@/components/HouseMemory";
+import { CompanionSlot } from "@/components/CompanionSlot";
 
 export function Hero() {
   // The thesis word turns italic — "a home, not a pitch deck" — one humanist
@@ -37,6 +38,8 @@ export function Hero() {
             </figcaption>
           </figure>
         </div>
+
+        <CompanionSlot />
 
         <div className="rise rise-4 mt-16 flex flex-col items-center gap-3 lg:mt-20">
           <span className="t-label italic">{HERO_SCROLL}</span>

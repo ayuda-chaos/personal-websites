@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useAnimations, useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { useWorld } from "@/components/world/WorldProvider";
+
+/**
+ * The companion's body — the Little Workman (Quaternius Animated Robot, CC0),
+ * re-fired into the house's clay and cream at load. Its own small lazy canvas
+ * (the Robot.tsx precedent): the world canvas never learns about him, and if
+ * he leaves nothing else changes. He waves once per session on arrival, then
+ * settles into idle; his head drifts toward the visitor's attention.
+ */
+
+const GLB = "/models/companion.glb";
+const WAVED = "companion-waved";
+
+// source model is ~464 units tall; stand him ~3 units in his own scene
+const SCALE = 3.0 / 464;
+
+function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
+  const world = useWorld();
+  const group = useRef<THREE.Group>(null);
+  const { scene, animations } = useGLTF(GLB);
+  const { actions, mixer } = useAnimations(animations, group);
+
+  // re-fire: clay body, cream trim, warm near-black with a hearth-gold ember
+  useMemo(() => {
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = mesh.receiveShadow = false;
+      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of list) {
+        const mat = m as THREE.MeshStandardMaterial;
+        // the FBX conversion bakes the original diffuse into emissive — kill
+        // it first or no repaint can land
+        mat.emissive?.set("#000000");
+        mat.emissiveIntensity = 1;
+        if (m.name === "Main") mat.color?.set("#B06A42");
+        if (m.name === "Grey") mat.color?.set("#DDD2BC");
+        if (m.name === "Black") {
+          // eye discs + brows share this — ember eyes, hearth-lit brow edges
+          mat.color?.set("#171310");
+          mat.emissive?.set("#E9C27E");
+          mat.emissiveIntensity = 0.4;
+        }
+        if (mat.roughness !== undefined) mat.roughness = 0.72;
+        if (mat.metalness !== undefined) mat.metalness = 0.04;
+      }
+    });
+  }, [scene]);
+
+  // arrival: wave once per session, then idle for good
+  useEffect(() => {
+    const idle = actions["RobotArmature|Robot_Idle"];
+    const wave = actions["RobotArmature|Robot_Wave"];
+    if (!idle) return;
+    idle.play();
+    let waved = true;
+    try {
+      waved = !!sessionStorage.getItem(WAVED);
+    } catch {}
+    if (!waved && wave) {
+      try {
+        sessionStorage.setItem(WAVED, "1");
+      } catch {}
+      idle.setEffectiveWeight(0);
+      wave.reset().setLoop(THREE.LoopOnce, 1).play();
+      // hand the last half-second of the wave to idle — no snap at clip end
+      const id = window.setTimeout(
+        () => {
+          idle.setEffectiveWeight(1);
+          idle.crossFadeFrom(wave, 0.5, false);
+        },
+        Math.max(0, (wave.getClip().duration - 0.45) * 1000),
+      );
+      return () => window.clearTimeout(id);
+    }
+  }, [actions, mixer]);
+
+  // head drifts toward attention; the whole page's frame time is his budget
+  const head = useRef<THREE.Object3D | null>(null);
+  const ema = useRef(16);
+  const slowFor = useRef(0);
+  const age = useRef(0);
+  useEffect(() => {
+    head.current = scene.getObjectByName("Head") ?? null;
+  }, [scene]);
+
+  useFrame((_, dt) => {
+    age.current += dt;
+    ema.current = ema.current * 0.95 + dt * 1000 * 0.05;
+    if (age.current > 5) {
+      slowFor.current = ema.current > 24 ? slowFor.current + dt : 0;
+      if (slowFor.current > 2) onTooSlow();
+    }
+    const h = head.current;
+    if (h) {
+      const k = 1 - Math.exp(-3 * dt);
+      h.rotation.y += (world.pointer.x.get() * 0.3 - h.rotation.y) * k * 0.9;
+      h.rotation.x += (-world.pointer.y.get() * 0.12 - h.rotation.x) * k * 0.5;
+    }
+  });
+
+  return (
+    // a slight turn toward the welcome — he stands at the right, facing the room
+    <group ref={group} scale={SCALE} rotation={[0, 0.3, 0]}>
+      <primitive object={scene} />
+    </group>
+  );
+}
+
+export function Companion({ onTooSlow }: { onTooSlow: () => void }) {
+  return (
+    <Canvas
+      dpr={[1, 1.5]}
+      camera={{ fov: 32, position: [0, 1.8, 7.4], near: 0.1, far: 30 }}
+      gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
+      onCreated={(s) => s.camera.lookAt(0, 1.55, 0)}
+    >
+      <ambientLight intensity={0.42} color="#F3EDE1" />
+      <directionalLight position={[2.5, 4, 3]} intensity={1.0} color="#E8C9A8" />
+      {/* the hearth's glow, licking him from below */}
+      <pointLight position={[0, 0.35, 2.1]} intensity={0.55} color="#E9C27E" distance={6} />
+      <Buddy onTooSlow={onTooSlow} />
+    </Canvas>
+  );
+}
+
+useGLTF.preload(GLB);
