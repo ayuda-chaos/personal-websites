@@ -1,9 +1,27 @@
+import { WorldRoot } from "@/components/world/WorldRoot";
+import { GrainOverlay } from "@/components/GrainOverlay";
+import { InstrumentFrame } from "@/components/InstrumentFrame";
+import { Gate } from "@/components/Gate";
+import { MusicToggle } from "@/components/MusicToggle";
+import { Nav } from "@/components/Nav";
+import { Views } from "@/components/Views";
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <p className="text-muted-foreground">
-        Clone target not yet built. Run <code className="font-mono text-foreground">/clone-website</code> to start.
-      </p>
-    </main>
+    <WorldRoot>
+      {/* static warm veil — the background for the no-canvas tier (the live
+          canvas is opaque and covers it) */}
+      <div
+        aria-hidden
+        className="fixed inset-0 -z-10 bg-[radial-gradient(120%_90%_at_50%_18%,#1E1813_0%,#191714_45%,#121110_100%)]"
+      />
+      <Gate />
+      <GrainOverlay />
+      <InstrumentFrame />
+      <MusicToggle />
+      <Nav />
+      {/* hub-and-spoke: home is the hero + doorstep; the nav visits rooms */}
+      <Views />
+    </WorldRoot>
   );
 }

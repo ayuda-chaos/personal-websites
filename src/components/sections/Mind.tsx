@@ -1,0 +1,344 @@
+"use client";
+
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { AnimatePresence, animate, motion, useScroll, useTransform } from "framer-motion";
+import { EASE, reveal } from "@/lib/motion";
+import { SectionLabel } from "@/components/sections/SectionLabel";
+import { MIND, VIPASSANA, type MindBlock } from "@/lib/content";
+import { useWorld } from "@/components/world/WorldProvider";
+
+const C = 170;
+const RADII = [152, 116, 80, 44]; // world · body · thoughts · awareness
+
+// Retreat pages — each `h` block opens a chapter owning the blocks after it.
+// Derived at module scope, content untouched.
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+const CHAPTERS = VIPASSANA.reduce<{ title: string; blocks: MindBlock[] }[]>((acc, b) => {
+  if (b.type === "h") acc.push({ title: b.text, blocks: [] });
+  else acc[acc.length - 1]?.blocks.push(b);
+  return acc;
+}, []);
+
+// Chapter container — staggers its numeral row, title, and paragraphs (all `reveal`).
+const chapterStagger = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.08 } },
+};
+
+// Reading meta, derived — the owner's words stay untouched.
+const READ_MIN = Math.max(
+  1,
+  Math.round(VIPASSANA.reduce((n, b) => n + b.text.split(/\s+/).length, 0) / 200),
+);
+
+/** The read system's spine (xl+): chapter list + live scroll progress. */
+function ChapterRail({ target }: { target: RefObject<HTMLElement | null> }) {
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({ target, offset: ["start 0.35", "end 0.95"] });
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.ch));
+      },
+      // a band around the reading line — the chapter crossing it is "active"
+      { rootMargin: "-35% 0px -55% 0px" },
+    );
+    document.querySelectorAll("[data-ch]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <nav aria-label="Chapters" className="absolute -left-[120px] bottom-28 top-16 hidden w-[170px] xl:block">
+      <div className="sticky top-32 flex gap-4">
+        <span className="relative w-px self-stretch bg-divider">
+          <motion.span
+            style={{ scaleY: scrollYProgress }}
+            className="absolute inset-0 origin-top bg-accent"
+          />
+        </span>
+        <ol className="flex flex-col gap-4">
+          {CHAPTERS.map((ch, i) => (
+            <li key={ch.title}>
+              <button
+                onClick={() => {
+                  const el = document.getElementById(`mind-ch-${i}`);
+                  if (!el) return;
+                  const lenis = (
+                    window as unknown as {
+                      __lenis?: { scrollTo: (t: HTMLElement, o?: { offset?: number }) => void };
+                    }
+                  ).__lenis;
+                  // native smooth scrollIntoView stalls against Lenis's RAF
+                  if (lenis) lenis.scrollTo(el, { offset: -96 });
+                  else el.scrollIntoView({ behavior: "smooth" });
+                }}
+                className={`text-left t-label transition-colors hover:text-accent ${
+                  active === i ? "text-accent" : ""
+                }`}
+              >
+                <span className="tabular-nums">{ROMAN[i]}</span> · {ch.title}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+  );
+}
+
+/** Hairline–dot–hairline — divides chapters and closes the account. */
+function Ornament({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-center gap-4 ${className}`}>
+      <span className="h-px flex-1 bg-divider" />
+      <span className="animate-soft-breath h-1 w-1 rounded-full bg-accent" />
+      <span className="h-px flex-1 bg-divider" />
+    </div>
+  );
+}
+
+/** Engraved rings — the no-canvas fallback for the 3D shells. */
+function Rings() {
+  return (
+    <svg viewBox="0 0 340 340" fill="none" className="h-auto w-[min(70vw,300px)]">
+      {RADII.map((r, i) => (
+        <circle
+          key={r}
+          cx={C}
+          cy={C}
+          r={r}
+          stroke="var(--accent)"
+          strokeWidth={0.9}
+          strokeOpacity={0.16 + i * 0.1}
+        />
+      ))}
+      {RADII.map((r, i) => (
+        <text
+          key={`t${r}`}
+          x={C}
+          y={C - r + 15}
+          textAnchor="middle"
+          fill="var(--ink-faint)"
+          style={{ font: "11px var(--font-serif), serif" }}
+        >
+          {MIND.rings[i]}
+        </text>
+      ))}
+      <circle cx={C} cy={C} r={11} fill="var(--accent)" fillOpacity={0.15} />
+      <circle cx={C} cy={C} r={4} fill="var(--accent)" className="animate-soft-breath" />
+    </svg>
+  );
+}
+
+/** The layer you're passing through, crossfading as each membrane sweeps by. */
+function LayerLabels() {
+  const world = useWorld();
+  const mv = world.progress.mind;
+  // traverse runs 0.25→0.8; each layer owns a quarter of it. Windows must NOT
+  // overlap — two display words superimposed read as broken glyphs.
+  const windows = MIND.rings.map((_, i) => {
+    const a = 0.25 + i * 0.1375;
+    const b = a + 0.1375;
+    return [a + 0.005, a + 0.05, b - 0.05, b - 0.005];
+  });
+  /* eslint-disable react-hooks/rules-of-hooks -- MIND.rings is constant */
+  const opacities = windows.map((w) => useTransform(mv, w, [0, 1, 1, 0]));
+  const caption = useTransform(mv, [0.12, 0.2, 0.85, 0.93], [0, 1, 1, 0]);
+  /* eslint-enable react-hooks/rules-of-hooks */
+
+  return (
+    <div className="pointer-events-none absolute right-[6%] top-1/2 hidden -translate-y-1/2 text-right lg:block">
+      {/* soft dark veil so the words land legibly over the bright shells */}
+      <div
+        aria-hidden
+        className="absolute -inset-x-28 -inset-y-20 bg-[radial-gradient(ellipse_at_center,rgba(14,11,9,0.72),transparent_72%)]"
+      />
+      <div className="relative h-10">
+        {MIND.rings.map((name, i) => (
+          <motion.span
+            key={name}
+            style={{ opacity: opacities[i] }}
+            className="t-display absolute right-0 top-0 whitespace-nowrap italic [text-shadow:0_2px_30px_rgba(14,11,9,0.95),0_0_10px_rgba(14,11,9,0.8)]"
+          >
+            {/* first letter capitalized at render — content stays verbatim */}
+            {name[0].toUpperCase() + name.slice(1)}
+          </motion.span>
+        ))}
+      </div>
+      <motion.p
+        style={{ opacity: caption }}
+        className="relative mt-2 max-w-[300px] t-label italic text-ink"
+      >
+        {MIND.ringsCaption}
+      </motion.p>
+    </div>
+  );
+}
+
+/** Folded by default — a quiet door, not an advertisement. */
+export function Mind() {
+  const [open, setOpen] = useState(false);
+  const articleRef = useRef<HTMLElement>(null);
+  const world = useWorld();
+  const live = world.tier !== "off";
+
+  // Reading the account is attending — the whole field goes still.
+  useEffect(() => {
+    if (!live) return;
+    const a = animate(world.stillness, open ? 1 : 0, { duration: 1.6, ease: EASE });
+    return () => a.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, live]);
+
+  const intro = (
+    <motion.div
+      variants={reveal}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-100px" }}
+      className={
+        live
+          ? // window-seat glass (Journey's pattern) — the words must read over the shells
+            "max-w-[560px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-8"
+          : "max-sm:order-first"
+      }
+    >
+      <h2 className={live ? "t-display" : "t-topic"}>{MIND.title}</h2>
+
+      <div className="mt-7 flex flex-col gap-5">
+        {MIND.intro.map((p) => (
+          <p key={p} className="t-body text-ink">
+            {p}
+          </p>
+        ))}
+      </div>
+
+      <button
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          // the panel unsticks to read in full — land the reader at the section top
+          if (next && live)
+            requestAnimationFrame(() =>
+              document.getElementById("mind")?.scrollIntoView({ behavior: "smooth" }),
+            );
+        }}
+        aria-expanded={open}
+        className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-accent px-6 py-2.5 t-label text-accent transition-colors hover:bg-accent-soft"
+      >
+        <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
+        {open ? `${MIND.readLess} −` : `${MIND.readMore} +`}
+      </button>
+    </motion.div>
+  );
+
+  const article = (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="overflow-hidden"
+        >
+          <article ref={articleRef} className="mx-auto max-w-[780px] pt-16">
+            {/* the read system's header — derived, the words below stay verbatim */}
+            <p className="mb-14 text-center t-label">
+              {CHAPTERS.length} chapters · about {READ_MIN} min
+            </p>
+            {CHAPTERS.map((ch, i) => (
+              <motion.section
+                key={ch.title}
+                id={`mind-ch-${i}`}
+                data-ch={i}
+                variants={chapterStagger}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-80px" }}
+                className="mt-24 scroll-mt-24 first:mt-0"
+              >
+                {/* chapter opening — a book page: centered numeral over the title */}
+                <motion.div variants={reveal} className="flex items-center gap-4">
+                  <span className="h-px flex-1 bg-divider" />
+                  <span className="t-label text-accent">{ROMAN[i]}</span>
+                  <span className="h-px flex-1 bg-divider" />
+                </motion.div>
+                <motion.h3 variants={reveal} className="t-display mb-12 mt-8 text-center font-semibold">
+                  {ch.title}
+                </motion.h3>
+
+                {ch.blocks.map((block, j) =>
+                  block.type === "pull" ? (
+                    // the one set-piece — a breathing dot over the line that stays
+                    <motion.figure key={j} variants={reveal} className="my-20 text-center">
+                      <span className="animate-soft-breath mx-auto mb-8 block h-1.5 w-1.5 rounded-full bg-accent" />
+                      <blockquote className="t-display italic">{block.text}</blockquote>
+                    </motion.figure>
+                  ) : (
+                    <motion.p key={j} variants={reveal} className="mb-6 t-body text-ink">
+                      {block.text}
+                    </motion.p>
+                  ),
+                )}
+
+                {i < CHAPTERS.length - 1 && <Ornament className="mt-20" />}
+              </motion.section>
+            ))}
+
+            {/* closing ornament — the account folds shut the way it opened */}
+            <Ornament className="mt-20" />
+            <button
+              onClick={() => setOpen(false)}
+              className="mx-auto mt-10 block rounded-full border border-border px-6 py-2.5 t-label transition-colors hover:border-accent hover:text-accent"
+            >
+              {MIND.readLess} −
+            </button>
+          </article>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  if (!live) {
+    return (
+      <section id="mind" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+        <SectionLabel>The mind</SectionLabel>
+        <div className="grid items-center gap-12 sm:grid-cols-[320px_1fr]">
+          <motion.div
+            variants={reveal}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-100px" }}
+            className="flex flex-col items-center sm:order-first"
+          >
+            <Rings />
+            <p className="mt-6 max-w-[260px] text-center t-label italic">
+              {MIND.ringsCaption}
+            </p>
+          </motion.div>
+          {intro}
+        </div>
+        {article}
+      </section>
+    );
+  }
+
+  return (
+    <section id="mind" className="relative min-h-[200vh] px-6 sm:min-h-[240vh]">
+      {/* holds while you pass inward through the layers; unsticks to read */}
+      <div className={open ? "" : "sticky top-0"}>
+        <div className="relative mx-auto max-w-[920px] py-28 sm:py-32">
+          <SectionLabel>The mind</SectionLabel>
+          {intro}
+          <LayerLabels />
+        </div>
+      </div>
+      <div className="relative mx-auto max-w-[920px] pb-28">
+        {/* outside the fold's overflow-hidden so it can stick and overhang */}
+        {open && <ChapterRail target={articleRef} />}
+        {article}
+      </div>
+    </section>
+  );
+}
