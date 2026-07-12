@@ -49,10 +49,24 @@ function readHash() {
   return typeof window === "undefined" ? "" : window.location.hash.slice(1);
 }
 
+// CSS `hidden sm:block` only hides the div — React would still mount a live
+// WebGL canvas inside it. Gate the mount itself on the same breakpoint.
+const wideQuery = () =>
+  typeof window === "undefined" ? null : window.matchMedia("(min-width: 640px)");
+
 export function CompanionSlot() {
   const world = useWorld();
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
+  const [wide, setWide] = useState(() => wideQuery()?.matches ?? false);
+
+  useEffect(() => {
+    const mql = wideQuery();
+    if (!mql) return;
+    const sync = () => setWide(mql.matches);
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
   const [view, setView] = useState(readHash);
   const [open, setOpen] = useState(false);
   const [gesture, setGesture] = useState<Gesture>("idle");
@@ -83,6 +97,11 @@ export function CompanionSlot() {
   useEffect(() => {
     if (world.gatePhase !== "open") return;
     try {
+      // ?full preview: replay the arrival show and un-retreat him every load
+      if (new URLSearchParams(window.location.search).has("full")) {
+        sessionStorage.removeItem("companion-waved");
+        sessionStorage.removeItem(SLOW);
+      }
       if (sessionStorage.getItem(SLOW)) return;
     } catch {}
     const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 900));
@@ -223,14 +242,16 @@ export function CompanionSlot() {
     setGone(true);
   };
 
-  if (world.tier !== "full" || !ready || gone) return null;
+  // lite tier gets him too — the frame-budget retreat is the honest guard;
+  // only "off" (no WebGL / reduced motion) and sub-sm widths go bodiless
+  if (world.tier === "off" || !wide || !ready || gone) return null;
 
   const home = view === "";
 
   return (
     <div
       ref={wrapRef}
-      className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out lg:block ${
+      className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out sm:block ${
         home ? "bottom-1 right-[11%] h-[264px] w-[190px]" : "bottom-20 right-5 h-[172px] w-[124px]"
       }`}
     >

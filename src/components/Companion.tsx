@@ -183,9 +183,10 @@ export function Companion({
   speaking: boolean;
   onTooSlow: () => void;
 }) {
+  const world = useWorld();
   return (
     <Canvas
-      dpr={[1, 1.5]}
+      dpr={world.tier === "full" ? [1, 1.5] : 1}
       camera={{ fov: 32, position: [0, 1.8, 7.4], near: 0.1, far: 30 }}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       onCreated={(s) => s.camera.lookAt(0, 1.55, 0)}

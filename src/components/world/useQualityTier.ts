@@ -7,6 +7,9 @@ export type Tier = "full" | "lite" | "off";
  */
 export function computeTier(): Tier {
   if (typeof window === "undefined") return "off";
+  // local preview escape hatch: ?full overrides every gate (incl. reduced
+  // motion) so the owner can always SEE the whole world on demand
+  if (new URLSearchParams(window.location.search).has("full")) return "full";
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
   try {
     const probe = document.createElement("canvas");
