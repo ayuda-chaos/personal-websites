@@ -45,7 +45,7 @@ export const HOUSE_MEMORY = {
 // same door). "shakti memory" points at journey until it has its own room.
 export const COMPANION = {
   ask: "where to?",
-  hint: "type a place, or pick one",
+  hint: "ask about him, or name a place",
   ack: "come, I'll show you.",
   here: "you're already here.",
   noMatch: "not a room yet — pick one below?",

@@ -20,11 +20,12 @@ const WAVED = "companion-waved";
 // source model is ~464 units tall; stand him ~3 units in his own scene
 const SCALE = 3.0 / 464;
 
-export type Gesture = "idle" | "ack" | "walk";
+export type Gesture = "idle" | "ack" | "thumbs" | "walk";
 
 const CLIP: Record<Gesture, string> = {
   idle: "RobotArmature|Robot_Idle",
   ack: "RobotArmature|Robot_Yes",
+  thumbs: "RobotArmature|Robot_ThumbsUp",
   walk: "RobotArmature|Robot_Walking",
 };
 
@@ -106,7 +107,7 @@ function Buddy({
     const next = actions[CLIP[gesture]];
     if (!next || next === current.current) return;
     next.reset();
-    if (gesture === "ack") next.setLoop(THREE.LoopOnce, 1);
+    if (gesture === "ack" || gesture === "thumbs") next.setLoop(THREE.LoopOnce, 1);
     else next.setLoop(THREE.LoopRepeat, Infinity);
     next.setEffectiveWeight(1).play();
     if (current.current) next.crossFadeFrom(current.current, 0.35, false);

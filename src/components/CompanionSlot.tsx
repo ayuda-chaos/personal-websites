@@ -7,6 +7,15 @@ import { COMPANION } from "@/lib/content";
 import { resolveIntent } from "@/lib/companion";
 import type { Gesture } from "@/components/Companion";
 
+// one spoken reply at a time — no chat log, each answer stands alone
+type Reply = {
+  answer: string;
+  voice: "aayush" | "house";
+  gesture?: "nod" | "thumbs";
+  go?: string;
+  href?: string;
+};
+
 /**
  * The companion lives OUTSIDE the hub router's keyed wrapper — presence that
  * travels, not a widget that resets. On home he stands tall on the hearth;
@@ -48,7 +57,8 @@ export function CompanionSlot() {
   const [open, setOpen] = useState(false);
   const [gesture, setGesture] = useState<Gesture>("idle");
   const [line, setLine] = useState<string | null>(null);
-  const [noMatch, setNoMatch] = useState(false);
+  const [reply, setReply] = useState<Reply | null>(null);
+  const [talking, setTalking] = useState(false);
   const timers = useRef<number[]>([]);
   const selfNav = useRef(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -115,7 +125,8 @@ export function CompanionSlot() {
   const travel = useCallback(
     (hash: string) => {
       setOpen(false);
-      setNoMatch(false);
+      setReply(null);
+      setTalking(false);
       clearTimers();
       if (hash === readHash()) {
         setLine(COMPANION.here);
@@ -140,6 +151,18 @@ export function CompanionSlot() {
     },
     [],
   );
+
+  // a scripted answer lands in the card; he gestures and his mouth flutters
+  const deliver = useCallback((r: Reply) => {
+    clearTimers();
+    setReply(r);
+    setTalking(true);
+    if (r.gesture) {
+      setGesture(r.gesture === "thumbs" ? "thumbs" : "ack");
+      at(1300, () => setGesture("idle"));
+    }
+    at(2300, () => setTalking(false));
+  }, []);
 
   const retreat = () => {
     try {
@@ -178,8 +201,9 @@ export function CompanionSlot() {
             onSubmit={(e) => {
               e.preventDefault();
               const intent = resolveIntent(inputRef.current?.value ?? "");
+              if (inputRef.current) inputRef.current.value = "";
               if (intent.kind === "nav") travel(intent.hash);
-              else setNoMatch(true);
+              else if (intent.kind === "say" || intent.kind === "fallback") deliver(intent.entry);
             }}
           >
             <input
@@ -187,29 +211,65 @@ export function CompanionSlot() {
               type="text"
               placeholder={COMPANION.hint}
               aria-label={COMPANION.ask}
-              onChange={() => setNoMatch(false)}
               className="w-full border-b border-border bg-transparent pb-1 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
             />
           </form>
-          {noMatch && <p className="t-label mt-2 italic text-ink-faint">{COMPANION.noMatch}</p>}
-          <nav aria-label="Places the companion can take you" className="mt-3 flex flex-col">
-            {COMPANION.destinations.map((d) => (
-              <a
-                key={d.label}
-                href={`#${d.hash}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  travel(d.hash);
-                }}
-                className="flex items-center justify-between py-1.5 text-[15px] text-ink-soft transition-colors hover:text-accent"
+          {reply ? (
+            <div className="companion-pop mt-3" aria-live="polite">
+              <p
+                className={
+                  reply.voice === "house"
+                    ? "text-[14.5px] italic leading-relaxed text-ink-soft"
+                    : "text-[15.5px] leading-relaxed text-ink"
+                }
               >
-                {d.label}
-                <span aria-hidden className="text-ink-faint">
-                  →
-                </span>
-              </a>
-            ))}
-          </nav>
+                {reply.answer}
+              </p>
+              <div className="mt-3 flex flex-col items-start gap-1">
+                {reply.go !== undefined ? (
+                  <button
+                    type="button"
+                    onClick={() => travel(reply.go as string)}
+                    className="t-label text-accent transition-colors hover:text-accent-hover"
+                  >
+                    {COMPANION.ack} →
+                  </button>
+                ) : reply.href ? (
+                  <a href={reply.href} className="t-label text-accent transition-colors hover:text-accent-hover">
+                    {COMPANION.ack} →
+                  </a>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setReply(null)}
+                  className="t-label self-end text-ink-faint transition-colors hover:text-ink-soft"
+                >
+                  ↩ the map
+                </button>
+              </div>
+            </div>
+          ) : (
+            <nav aria-label="Places the companion can take you" className="mt-3 flex flex-col">
+              {COMPANION.destinations.map((d) => (
+                <a
+                  key={d.label}
+                  href={`#${d.hash}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    travel(d.hash);
+                  }}
+                  className="flex items-center justify-between py-1.5 text-[15px] text-ink-soft transition-colors hover:text-accent"
+                >
+                  {d.label}
+                  <span aria-hidden className="text-ink-faint">
+                    →
+                  </span>
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
       )}
 
@@ -222,7 +282,7 @@ export function CompanionSlot() {
         className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       />
       <Quietly>
-        <Companion gesture={gesture} speaking={line !== null} onTooSlow={retreat} />
+        <Companion gesture={gesture} speaking={line !== null || talking} onTooSlow={retreat} />
       </Quietly>
     </div>
   );
