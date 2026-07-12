@@ -39,6 +39,25 @@ export const HOUSE_MEMORY = {
   } as Record<string, string>,
 };
 
+// ── The companion — the guide's few words (Phase 2) ──────────────
+// Owner-editable, every word. Destinations point at hub rooms; aliases feed
+// the matcher in src/lib/companion.ts (Phase 3's resolver grows behind the
+// same door). "shakti memory" points at journey until it has its own room.
+export const COMPANION = {
+  ask: "where to?",
+  hint: "type a place, or pick one",
+  ack: "come, I'll show you.",
+  here: "you're already here.",
+  noMatch: "not a room yet — pick one below?",
+  destinations: [
+    { label: "about me", hash: "about", aliases: ["about", "who", "bio", "story", "letter"] },
+    { label: "shakti memory", hash: "journey", aliases: ["shakti", "memory", "research", "journey"] },
+    { label: "writing", hash: "writing", aliases: ["essays", "essay", "read", "blog", "articles"] },
+    { label: "projects", hash: "work", aliases: ["work", "building", "terminal", "sapien", "tools"] },
+    { label: "contact", hash: "links", aliases: ["links", "elsewhere", "reach", "email", "socials"] },
+  ],
+};
+
 // ── Journey — Bardiya, Kathmandu, a silence, then AI as a mirror ─
 export const JOURNEY = {
   title: "My Journey",

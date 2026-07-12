@@ -20,11 +20,28 @@ const WAVED = "companion-waved";
 // source model is ~464 units tall; stand him ~3 units in his own scene
 const SCALE = 3.0 / 464;
 
-function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
+export type Gesture = "idle" | "ack" | "walk";
+
+const CLIP: Record<Gesture, string> = {
+  idle: "RobotArmature|Robot_Idle",
+  ack: "RobotArmature|Robot_Yes",
+  walk: "RobotArmature|Robot_Walking",
+};
+
+function Buddy({
+  gesture,
+  speaking,
+  onTooSlow,
+}: {
+  gesture: Gesture;
+  speaking: boolean;
+  onTooSlow: () => void;
+}) {
   const world = useWorld();
   const group = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(GLB);
   const { actions, mixer } = useAnimations(animations, group);
+  const current = useRef<THREE.AnimationAction | null>(null);
 
   // re-fire: clay body, cream trim, warm near-black with a hearth-gold ember
   useMemo(() => {
@@ -63,23 +80,38 @@ function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
     try {
       waved = !!sessionStorage.getItem(WAVED);
     } catch {}
+    current.current = idle;
     if (!waved && wave) {
       try {
         sessionStorage.setItem(WAVED, "1");
       } catch {}
       idle.setEffectiveWeight(0);
       wave.reset().setLoop(THREE.LoopOnce, 1).play();
+      current.current = wave;
       // hand the last half-second of the wave to idle — no snap at clip end
       const id = window.setTimeout(
         () => {
           idle.setEffectiveWeight(1);
           idle.crossFadeFrom(wave, 0.5, false);
+          current.current = idle;
         },
         Math.max(0, (wave.getClip().duration - 0.45) * 1000),
       );
       return () => window.clearTimeout(id);
     }
   }, [actions, mixer]);
+
+  // travel gestures — crossfade whatever plays now into the asked-for clip
+  useEffect(() => {
+    const next = actions[CLIP[gesture]];
+    if (!next || next === current.current) return;
+    next.reset();
+    if (gesture === "ack") next.setLoop(THREE.LoopOnce, 1);
+    else next.setLoop(THREE.LoopRepeat, Infinity);
+    next.setEffectiveWeight(1).play();
+    if (current.current) next.crossFadeFrom(current.current, 0.35, false);
+    current.current = next;
+  }, [gesture, actions]);
 
   // the mouth — a banked ember on the site's breath; Phase 3's speech will
   // drive this same intensity (mesh_4 = the mouth band, probe-verified)
@@ -106,9 +138,18 @@ function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
   }, [scene]);
 
   useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
     if (mouth.current) {
-      const breath = 0.5 + 0.5 * Math.sin((state.clock.elapsedTime * Math.PI * 2) / 6);
-      mouth.current.emissiveIntensity = 0.14 + 0.1 * breath;
+      // speaking = a quick warm flutter; at rest, the banked-ember breath
+      mouth.current.emissiveIntensity = speaking
+        ? 0.5 + 0.28 * (0.5 + 0.5 * Math.sin(t * 13))
+        : 0.14 + 0.1 * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 6));
+    }
+    const g = group.current;
+    if (g) {
+      // walking, he turns into the journey; standing, he faces the room
+      const yaw = gesture === "walk" ? -0.6 : 0.3;
+      g.rotation.y += (yaw - g.rotation.y) * (1 - Math.exp(-4 * dt));
     }
     age.current += dt;
     ema.current = ema.current * 0.95 + dt * 1000 * 0.05;
@@ -132,7 +173,15 @@ function Buddy({ onTooSlow }: { onTooSlow: () => void }) {
   );
 }
 
-export function Companion({ onTooSlow }: { onTooSlow: () => void }) {
+export function Companion({
+  gesture,
+  speaking,
+  onTooSlow,
+}: {
+  gesture: Gesture;
+  speaking: boolean;
+  onTooSlow: () => void;
+}) {
   return (
     <Canvas
       dpr={[1, 1.5]}
@@ -144,7 +193,7 @@ export function Companion({ onTooSlow }: { onTooSlow: () => void }) {
       <directionalLight position={[2.5, 4, 3]} intensity={1.0} color="#E8C9A8" />
       {/* the hearth's glow, licking him from below */}
       <pointLight position={[0, 0.35, 2.1]} intensity={0.55} color="#E9C27E" distance={6} />
-      <Buddy onTooSlow={onTooSlow} />
+      <Buddy gesture={gesture} speaking={speaking} onTooSlow={onTooSlow} />
     </Canvas>
   );
 }

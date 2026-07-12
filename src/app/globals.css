@@ -191,6 +191,9 @@
 .gate-pending .memory-in { animation-play-state: paused; opacity: 0; visibility: hidden; }
 .gate-open .memory-in { animation-play-state: running; }
 
+/* The companion's card and spoken line — quick, quiet arrivals. */
+.companion-pop { animation: memory-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
 /* Collage card — flips in to face you, then keeps a slow 3D drift so it always reads as three-dimensional. */
 @keyframes collage-flip {
   from { opacity: 0; transform: rotateY(-28deg) translateY(20px); }

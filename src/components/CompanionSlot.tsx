@@ -1,15 +1,23 @@
 "use client";
 
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useWorld } from "@/components/world/WorldProvider";
+import { COMPANION } from "@/lib/content";
+import { resolveIntent } from "@/lib/companion";
+import type { Gesture } from "@/components/Companion";
 
 /**
- * Where the companion stands: on the hearth, under the collage, at the hero's
- * lower right. This slot owns all the guardrails — full tier only, after the
- * gate opens, on browser idle, desktop widths, never twice after a slow
- * retreat — so the page renders fully and beautifully when he never arrives:
- * no placeholder, no box, just the hero as it already is.
+ * The companion lives OUTSIDE the hub router's keyed wrapper — presence that
+ * travels, not a widget that resets. On home he stands tall on the hearth;
+ * in the rooms he keeps to the lower corner, above the instrument chip. Ask
+ * him (click) and a small card offers the map; pick or type a place and he
+ * says his line, turns, and walks with you through the room change. The nav
+ * bar's own room changes make him walk too — he goes where you go.
+ *
+ * All of P1's guardrails still hold: full tier only, after the gate, on
+ * browser idle, lg+ widths, silent error boundary, self-retreat on jank —
+ * the site stays complete when he never arrives.
  */
 
 const Companion = dynamic(() => import("@/components/Companion").then((m) => m.Companion), {
@@ -28,11 +36,33 @@ class Quietly extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+function readHash() {
+  return typeof window === "undefined" ? "" : window.location.hash.slice(1);
+}
+
 export function CompanionSlot() {
   const world = useWorld();
   const [ready, setReady] = useState(false);
   const [gone, setGone] = useState(false);
+  const [view, setView] = useState(readHash);
+  const [open, setOpen] = useState(false);
+  const [gesture, setGesture] = useState<Gesture>("idle");
+  const [line, setLine] = useState<string | null>(null);
+  const [noMatch, setNoMatch] = useState(false);
+  const timers = useRef<number[]>([]);
+  const selfNav = useRef(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
+  const clearTimers = () => {
+    for (const id of timers.current) window.clearTimeout(id);
+    timers.current = [];
+  };
+  const at = (ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
+
+  // mount gate — same guardrails as Phase 1
   useEffect(() => {
     if (world.gatePhase !== "open") return;
     try {
@@ -44,6 +74,73 @@ export function CompanionSlot() {
     return () => cancel(id as number);
   }, [world.gatePhase]);
 
+  // he walks whenever the room changes — even when the nav bar did it
+  useEffect(() => {
+    const onHash = () => {
+      setView(readHash());
+      setOpen(false);
+      if (selfNav.current) {
+        selfNav.current = false;
+        return; // travel() already runs its own choreography
+      }
+      clearTimers();
+      setGesture("walk");
+      at(1400, () => setGesture("idle"));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      clearTimers();
+    };
+  }, []);
+
+  // close the card on click-away / Escape
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    inputRef.current?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const travel = useCallback(
+    (hash: string) => {
+      setOpen(false);
+      setNoMatch(false);
+      clearTimers();
+      if (hash === readHash()) {
+        setLine(COMPANION.here);
+        setGesture("ack");
+        at(1500, () => {
+          setGesture("idle");
+          setLine(null);
+        });
+        return;
+      }
+      setLine(COMPANION.ack);
+      setGesture("ack");
+      at(450, () => {
+        selfNav.current = true;
+        window.location.hash = hash;
+      });
+      at(520, () => setGesture("walk"));
+      at(2000, () => {
+        setGesture("idle");
+        setLine(null);
+      });
+    },
+    [],
+  );
+
   const retreat = () => {
     try {
       sessionStorage.setItem(SLOW, "1");
@@ -53,15 +150,79 @@ export function CompanionSlot() {
 
   if (world.tier !== "full" || !ready || gone) return null;
 
+  const home = view === "";
+
   return (
     <div
-      aria-hidden
-      className="pointer-events-none absolute bottom-1 right-[13%] z-[5] hidden h-[252px] w-[180px] lg:block"
+      ref={wrapRef}
+      className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out lg:block ${
+        home ? "bottom-1 right-[9%] h-[252px] w-[180px]" : "bottom-20 right-5 h-[172px] w-[124px]"
+      }`}
     >
-      {/* his standing glow — contact with the hearth */}
-      <div className="absolute bottom-2 left-1/2 h-8 w-36 -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
+      {/* his standing glow — contact with the ground */}
+      <div className="absolute bottom-2 left-1/2 h-8 w-36 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
+
+      {/* his line, when he speaks */}
+      {line && (
+        <p className="companion-pop t-label absolute top-4 right-full mr-3 whitespace-nowrap italic text-ink-soft">
+          {line}
+        </p>
+      )}
+
+      {/* the map card */}
+      {open && (
+        <div className="companion-pop pointer-events-auto absolute bottom-full right-0 mb-3 w-[238px] rounded border border-border/60 bg-bg/85 p-4 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.7)] backdrop-blur-md">
+          <p className="t-label">{COMPANION.ask}</p>
+          <form
+            className="mt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const intent = resolveIntent(inputRef.current?.value ?? "");
+              if (intent.kind === "nav") travel(intent.hash);
+              else setNoMatch(true);
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder={COMPANION.hint}
+              aria-label={COMPANION.ask}
+              onChange={() => setNoMatch(false)}
+              className="w-full border-b border-border bg-transparent pb-1 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+            />
+          </form>
+          {noMatch && <p className="t-label mt-2 italic text-ink-faint">{COMPANION.noMatch}</p>}
+          <nav aria-label="Places the companion can take you" className="mt-3 flex flex-col">
+            {COMPANION.destinations.map((d) => (
+              <a
+                key={d.label}
+                href={`#${d.hash}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  travel(d.hash);
+                }}
+                className="flex items-center justify-between py-1.5 text-[15px] text-ink-soft transition-colors hover:text-accent"
+              >
+                {d.label}
+                <span aria-hidden className="text-ink-faint">
+                  →
+                </span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      )}
+
+      {/* him, and the ask */}
+      <button
+        type="button"
+        aria-label="Ask the companion where to go"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      />
       <Quietly>
-        <Companion onTooSlow={retreat} />
+        <Companion gesture={gesture} speaking={line !== null} onTooSlow={retreat} />
       </Quietly>
     </div>
   );

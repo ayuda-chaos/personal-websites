@@ -5,6 +5,7 @@ import { Gate } from "@/components/Gate";
 import { MusicToggle } from "@/components/MusicToggle";
 import { Nav } from "@/components/Nav";
 import { Views } from "@/components/Views";
+import { CompanionSlot } from "@/components/CompanionSlot";
 
 export default function Home() {
   return (
@@ -22,6 +23,8 @@ export default function Home() {
       <Nav />
       {/* hub-and-spoke: home is the hero + doorstep; the nav visits rooms */}
       <Views />
+      {/* the companion lives outside the keyed router — presence that travels */}
+      <CompanionSlot />
     </WorldRoot>
   );
 }
