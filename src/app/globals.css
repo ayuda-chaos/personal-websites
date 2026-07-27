@@ -807,22 +807,28 @@
   .home-inst-value { font-size: 24px; }
   .home-inst-clock { font-size: 14px; letter-spacing: 0; }
 }
-/* Mobile: the plates stack and compact to their essentials. */
+/* v30 mobile: side-by-side compact strip instead of full-width stacked */
 @media (max-width: 639px) {
   .home-sun,
   .home-inst-micro,
   .home-inst-meta { display: none; }
-  .home-instruments { flex-direction: column; perspective: none; }
+  .home-instruments { flex-wrap: nowrap; gap: 0.45rem; perspective: none; }
   .home-inst {
-    width: 100%;
-    max-width: 100%;
-    padding: 0.5rem 0.8rem 0.6rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    padding: 0.4rem 0.6rem 0.45rem;
     transform: none;
   }
   .home-inst:hover { transform: translateY(-2px); }
   .home-inst-right { text-align: left; transform: none; }
   .home-inst-right:hover { transform: translateY(-2px); }
-  .home-inst-right .home-inst-status { margin-top: 0.4rem; padding-top: 0.4rem; }
+  .home-inst-right .home-inst-status { margin-top: 0.3rem; padding-top: 0.3rem; }
+  .home-inst-primary { font-size: 11.5px; }
+  .home-inst-value { font-size: 20px; }
+  .home-inst-clock { font-size: 12px; letter-spacing: 0; }
+  .home-inst-clock + .home-inst-clock { display: none; }
+  .home-inst-head { gap: 0.35rem; }
 }
 /* Per-city day/night — gold and lit for day, hollow for night. */
 .home-dn {
@@ -1106,13 +1112,33 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   .portfolio-orbit { width: clamp(272px, 21.5vw, 348px); max-width: 46svh; }
   .home-house-hint { display: block; }
 }
+/* v30 mobile redesign — tighten spacing, scale the dial, use full width */
 @media (max-width: 767px) {
+  .home-stage { gap: 1.2rem; }
+  .home-identity { padding-top: 0.5rem; }
+  .home-idplate { max-width: 100%; }
+  .thought-wrap { width: 100%; }
+  .home-book { margin-top: 0.6rem; }
+  .home-divider { margin-top: 0.75rem; }
+  .home-socials { margin-top: 0.9rem; }
+  .thought-card {
+    margin-top: 0.6rem;
+    padding: 0.7rem 0.85rem 0.75rem;
+  }
+  .portfolio-orbit { width: clamp(210px, 60vw, 264px); }
+  .portfolio-orbit-node {
+    width: clamp(46px, 12.5vw, 54px);
+    min-height: 42px;
+    font-size: 7.5px;
+  }
+  .portfolio-orbit-node svg { width: 14px; height: 14px; }
+  .portfolio-orbit-core strong { font-size: 12px; }
   .home-static-house {
     position: relative;
     right: auto;
     top: auto;
-    width: min(72vw, 330px);
-    margin: 1.2rem auto 0;
+    width: min(54vw, 240px);
+    margin: 0.8rem auto 0;
     transform: none;
   }
 }
@@ -1449,7 +1475,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 @media (max-width: 640px) {
   .nav-ai-action { display: none; }
   .nav-wordmark { font-size: 13.5px; }
-  .nav-mobile-link { grid-template-columns: 26px 1fr 18px; min-height: 58px; }
+  .nav-mobile-link { grid-template-columns: 26px 1fr 18px; min-height: 54px; }
+  .nav-mobile-link strong { font-size: clamp(18px, 4.8vw, 26px); }
   .nav-mobile-link small { display: none; }
   .nav-mobile-footer { align-items: flex-start; flex-direction: column; }
   .nav-mobile-footer > div { justify-content: flex-start; }

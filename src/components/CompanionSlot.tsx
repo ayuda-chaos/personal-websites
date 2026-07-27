@@ -628,7 +628,7 @@ export function CompanionSlot() {
       ref={wrapRef}
       className={`companion-stage pointer-events-none fixed z-30 block transition-all duration-700 ease-out ${
         home
-          ? "bottom-[30px] right-[-2%] h-[132px] w-[92px] sm:bottom-[36px] sm:right-[2%] sm:h-[168px] sm:w-[118px] md:bottom-3 md:right-[3%] md:h-[230px] md:w-[162px] lg:bottom-0 lg:right-[4%] lg:h-[230px] lg:w-[170px]"
+          ? "bottom-[30px] right-[2px] h-[120px] w-[84px] sm:bottom-[36px] sm:right-[2%] sm:h-[168px] sm:w-[118px] md:bottom-3 md:right-[3%] md:h-[230px] md:w-[162px] lg:bottom-0 lg:right-[4%] lg:h-[230px] lg:w-[170px]"
           : "bottom-16 right-2 h-[160px] w-[114px] sm:bottom-20 sm:right-5 sm:h-[184px] sm:w-[132px]"
       }`}
     >
