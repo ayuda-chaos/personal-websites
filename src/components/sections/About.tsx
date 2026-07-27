@@ -3,16 +3,32 @@
 import { motion } from "framer-motion";
 import { reveal } from "@/lib/motion";
 import { SectionLabel } from "@/components/sections/SectionLabel";
-import { ABOUT, ABOUT_PULL, ABOUT_TITLE, NAME, LOCATION, NOW_UPDATED, HERO_ART_CAPTION } from "@/lib/content";
+import {
+  ABOUT,
+  ABOUT_CHANNELS,
+  ABOUT_PLATE_LABEL,
+  ABOUT_PULL,
+  ABOUT_TITLE,
+  LOCATION,
+  NOW_UPDATED,
+  HERO_ART_CAPTION,
+} from "@/lib/content";
 import { CollageCard } from "@/components/CollageCard";
 
 const container = { hidden: {}, visible: { transition: { staggerChildren: 0.14 } } };
 
 /**
- * The notecard and the story (2026-07-11 redesign, owner-requested — the
- * full-page cream letter read flat). The site's one light moment is now a
- * small held artifact: a cream conviction card that stays with you (sticky)
- * while the story reads in the dark room beside it. Words verbatim.
+ * v22 — the founder readout (2026-07-25, owner: "remove theme of letter…
+ * about the founder… super intelligence section kind of vibe… we already
+ * have but we are trying to understand and give it form"). The cream letter
+ * is gone; the held artifact is now one of the site's gold-hairline glass
+ * instruments (the v20 recipe) reading the founder like a signal — thesis in
+ * the display voice, channels derived from his own paragraphs, and one
+ * channel (FORM) that deliberately never resolves: the home field's lacuna
+ * gesture at DOM scale. The story reads plain in the dark room beside it;
+ * Full Circle sits under the plate (owner, 2026-07-26 — which is why the
+ * plate is NOT sticky: a sticky plate is what the in-flow collage used to
+ * slide over). Words verbatim.
  */
 export function About() {
   return (
@@ -28,28 +44,36 @@ export function About() {
         {ABOUT_TITLE}
       </motion.h2>
 
-      <div className="grid gap-12 lg:grid-cols-[320px_1fr] lg:gap-16">
-        {/* the conviction card — the one light thing, held while you read */}
+      <div className="grid gap-12 lg:grid-cols-[340px_1fr] lg:gap-16">
+        {/* the founder readout, with Full Circle under it (owner, 2026-07-26:
+            "move this to down of boxes… not written at bottom"). NOT sticky —
+            a sticky plate is what let the in-flow collage slide over it. */}
         <div>
           <motion.aside
             variants={reveal}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-100px" }}
-            className="letter relative -rotate-1 rounded-md bg-[#F3EDE1] px-7 py-8 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.65)] lg:sticky lg:top-28"
+            className="about-inst relative"
           >
-            {/* print hairline */}
-            <div className="pointer-events-none absolute inset-2.5 rounded-sm border border-[#191714]/10" />
-            <div className="relative flex flex-col gap-6">
-              <p className="t-label tracking-wide">
+            <p className="about-inst-head">
+              <span>{ABOUT_PLATE_LABEL}</span>
+              <span>
                 {LOCATION} · {NOW_UPDATED}
-              </p>
-              <p className="t-topic italic">{ABOUT_PULL}</p>
-              <span className="animate-soft-breath h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-            </div>
+              </span>
+            </p>
+            <p className="about-inst-thesis">{ABOUT_PULL}</p>
+            <ul className="about-inst-channels">
+              {ABOUT_CHANNELS.map((c) => (
+                <li key={c.k} className={c.v === "—" ? "is-lacuna" : undefined}>
+                  <span>{c.k}</span>
+                  <strong>{c.v}</strong>
+                </li>
+              ))}
+            </ul>
           </motion.aside>
 
-          {/* Full Circle — his college collage, moved home to the letter (2026-07-12) */}
+          {/* Full Circle — his college collage, under the readout */}
           <motion.figure
             variants={reveal}
             initial="hidden"
@@ -58,7 +82,7 @@ export function About() {
             className="mt-10 flex flex-col items-center"
           >
             <CollageCard />
-            <figcaption className="t-label mt-4 italic">{HERO_ART_CAPTION}</figcaption>
+            <figcaption className="about-figcap">{HERO_ART_CAPTION}</figcaption>
           </motion.figure>
         </div>
 
@@ -71,18 +95,11 @@ export function About() {
           animate="visible"
           className="flex flex-col gap-8"
         >
-          {ABOUT.map((p, i) => (
-            <motion.p
-              key={p}
-              variants={reveal}
-              className={`t-body text-ink ${i === 0 ? "letter-first" : ""}`}
-            >
+          {ABOUT.map((p) => (
+            <motion.p key={p} variants={reveal} className="t-body text-ink">
               {p}
             </motion.p>
           ))}
-          <motion.p variants={reveal} className="t-topic mt-2 self-end italic">
-            — {NAME}
-          </motion.p>
         </motion.div>
       </div>
     </section>

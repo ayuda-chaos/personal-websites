@@ -7,7 +7,6 @@ import { WORK, WORK_LABEL, WORK_TITLE, WORK_INTRO } from "@/lib/content";
 import type { WorkItem } from "@/types";
 
 const container = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
-const ROMAN = ["I", "II", "III", "IV", "V"];
 
 function Status({ status }: { status: WorkItem["status"] }) {
   if (status === "building") {
@@ -30,9 +29,8 @@ function domain(url: string) {
 }
 
 /**
- * The plates — each build presented as a framed technical plate: double
- * hairline frame, a roman plate number (a real sequence), an engraved caption.
- * Still no metrics, no pitch; the framing carries the conviction.
+ * A compact project index: one lead build followed by supporting work. Large
+ * names and direct descriptions carry the hierarchy without pitch-deck chrome.
  */
 export function Work() {
   return (
@@ -55,41 +53,49 @@ export function Work() {
         variants={container}
         initial="hidden"
         animate="visible"
-        className="flex flex-col gap-8"
+        className="grid gap-4 md:grid-cols-2"
       >
         {WORK.map((item, i) => (
           <motion.article
             key={item.name}
             variants={reveal}
-            className="relative rounded-sm border border-border p-8 transition-colors hover:border-ink/25 sm:p-10"
+            className={`group relative overflow-hidden rounded-2xl border border-border bg-[linear-gradient(145deg,rgba(255,250,242,0.055),rgba(255,250,242,0.012)_55%)] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-ink/25 hover:shadow-[0_24px_70px_-36px_rgba(229,138,99,0.55)] sm:p-9 ${
+              i === 0 ? "md:col-span-2" : ""
+            }`}
           >
-            {/* double hairline — the plate's frame */}
-            <div className="pointer-events-none absolute inset-1.5 rounded-[2px] border border-border/50" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-accent/[0.08] blur-3xl transition-transform duration-500 group-hover:scale-125"
+            />
 
-            <header className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-              <div>
-                <span className="t-label tracking-wide">Plate {ROMAN[i]}</span>
-                <h3 className="mt-1 t-topic">{item.name}</h3>
-              </div>
+            <header className="relative flex items-center justify-between gap-6 border-b border-divider pb-5">
+              <span className="font-mono text-[11px] font-semibold tabular-nums tracking-[0.12em] text-ink-faint">
+                0{i + 1} / 0{WORK.length}
+              </span>
               <Status status={item.status} />
             </header>
 
-            <p className="relative mt-5 t-body">{item.description}</p>
-
-            <p className="relative mt-6 border-t border-divider pt-4 t-label italic">
-              {item.forWhom}
-            </p>
-
-            {item.url && (
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative mt-3 inline-block t-label text-accent transition-colors hover:text-accent-hover"
-              >
-                {domain(item.url)} ↗
-              </a>
-            )}
+            <div className={`relative mt-7 ${i === 0 ? "md:grid md:grid-cols-[0.72fr_1.28fr] md:gap-12" : ""}`}>
+              <h3 className={`${i === 0 ? "text-[clamp(34px,5vw,64px)]" : "text-[30px]"} font-bold leading-[0.98] tracking-[-0.05em] text-ink`}>
+                {item.name}
+              </h3>
+              <div className={i === 0 ? "mt-6 md:mt-0" : "mt-6"}>
+                <p className="t-body">{item.description}</p>
+                <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-divider pt-4">
+                  <p className="max-w-[420px] t-label text-ink-soft">{item.forWhom}</p>
+                  {item.url && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 t-label text-ink transition-colors hover:border-accent hover:text-accent"
+                    >
+                      {domain(item.url)} <span aria-hidden>↗</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
           </motion.article>
         ))}
       </motion.div>

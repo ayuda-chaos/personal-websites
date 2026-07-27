@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useAnimations, useGLTF } from "@react-three/drei";
+import { ContactShadows, useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 import { useWorld } from "@/components/world/WorldProvider";
@@ -38,6 +38,54 @@ const CLIP: Record<Gesture, string> = {
   wave: "RobotArmature|Robot_Wave",
 };
 
+function IntelligenceField({ speaking }: { speaking: boolean }) {
+  const outer = useRef<THREE.Mesh>(null);
+  const inner = useRef<THREE.Mesh>(null);
+  const signal = useRef<THREE.Group>(null);
+  const halo = useRef<THREE.Mesh>(null);
+
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+    if (outer.current) outer.current.rotation.z += dt * 0.16;
+    if (inner.current) inner.current.rotation.z -= dt * 0.27;
+    if (signal.current) signal.current.rotation.y += dt * (speaking ? 1.25 : 0.42);
+    if (halo.current) {
+      halo.current.rotation.z -= dt * 0.08;
+      const material = halo.current.material as THREE.MeshBasicMaterial;
+      material.opacity = speaking
+        ? 0.3 + Math.sin(t * 8) * 0.08
+        : 0.14 + Math.sin(t * 1.7) * 0.035;
+    }
+  });
+
+  return (
+    <group>
+      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.35, 72]} />
+        <meshBasicMaterial color="#10211f" transparent opacity={0.17} depthWrite={false} />
+      </mesh>
+      <mesh ref={outer} position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.2, 0.012, 8, 112]} />
+        <meshBasicMaterial color="#73e7d5" transparent opacity={0.5} toneMapped={false} />
+      </mesh>
+      <mesh ref={inner} position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.84, 0.009, 8, 96]} />
+        <meshBasicMaterial color="#efad6f" transparent opacity={0.37} toneMapped={false} />
+      </mesh>
+      <group ref={signal}>
+        <mesh position={[1.2, 0.05, 0]}>
+          <sphereGeometry args={[0.035, 14, 14]} />
+          <meshBasicMaterial color="#a3fff0" toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh ref={halo} position={[0, 2.45, -0.38]}>
+        <torusGeometry args={[0.48, 0.008, 8, 88]} />
+        <meshBasicMaterial color="#73e7d5" transparent opacity={0.16} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 function Buddy({
   gesture,
   speaking,
@@ -55,12 +103,14 @@ function Buddy({
   const { actions, mixer } = useAnimations(animations, group);
   const current = useRef<THREE.AnimationAction | null>(null);
 
-  // re-fire: clay body, cream trim, warm near-black with a hearth-gold ember
+  // Re-fire the friendly base model as a premium physical AI object: oxidized
+  // copper shell, satin titanium, black sensor glass, and a cool intelligence signal.
   useMemo(() => {
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = mesh.receiveShadow = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of list) {
         const mat = m as THREE.MeshStandardMaterial;
@@ -68,16 +118,26 @@ function Buddy({
         // it first or no repaint can land
         mat.emissive?.set("#000000");
         mat.emissiveIntensity = 1;
-        if (m.name === "Main") mat.color?.set("#B06A42");
-        if (m.name === "Grey") mat.color?.set("#DDD2BC");
-        if (m.name === "Black") {
-          // eye discs + brows share this — ember eyes, hearth-lit brow edges
-          mat.color?.set("#171310");
-          mat.emissive?.set("#E9C27E");
-          mat.emissiveIntensity = 0.4;
+        if (m.name === "Main") {
+          mat.color?.set("#A9573E");
+          mat.roughness = 0.29;
+          mat.metalness = 0.48;
         }
-        if (mat.roughness !== undefined) mat.roughness = 0.72;
-        if (mat.metalness !== undefined) mat.metalness = 0.04;
+        if (m.name === "Grey") {
+          mat.color?.set("#D9D5CA");
+          mat.roughness = 0.21;
+          mat.metalness = 0.62;
+        }
+        if (m.name === "Black") {
+          // The source shares this material across the sensor mask and eyes.
+          mat.color?.set("#050A0B");
+          mat.emissive?.set("#69DDCF");
+          mat.emissiveIntensity = 0.62;
+          mat.roughness = 0.16;
+          mat.metalness = 0.72;
+        }
+        mat.envMapIntensity = 1.15;
+        mat.needsUpdate = true;
       }
     });
   }, [scene]);
@@ -170,9 +230,15 @@ function Buddy({
     }
     age.current += dt;
     ema.current = ema.current * 0.95 + dt * 1000 * 0.05;
-    if (age.current > 5) {
-      slowFor.current = ema.current > 24 ? slowFor.current + dt : 0;
-      if (slowFor.current > 2) onTooSlow();
+    // softened for the v7 house scene (2026-07-16): 8s grace clears the boot
+    // choreography's heavy seconds, 30ms EMA (~33fps floor) sustained 3s —
+    // a momentary dip must not evict him for the whole session
+    if (age.current > 8) {
+      slowFor.current = ema.current > 30 ? slowFor.current + dt : 0;
+      if (slowFor.current > 3) {
+        onTooSlow();
+        slowFor.current = Number.NEGATIVE_INFINITY;
+      }
     }
     const h = head.current;
     if (h) {
@@ -204,18 +270,39 @@ export function Companion({
   const world = useWorld();
   return (
     <Canvas
+      shadows
       dpr={world.tier === "full" ? [1, 1.5] : 1}
-      camera={{ fov: 32, position: [0, 1.8, 7.4], near: 0.1, far: 30 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
+      camera={{ fov: 30, position: [0, 1.75, 6.9], near: 0.1, far: 30 }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={(s) => s.camera.lookAt(0, 1.55, 0)}
     >
-      <ambientLight intensity={0.42} color="#F3EDE1" />
-      <directionalLight position={[2.5, 4, 3]} intensity={1.0} color="#E8C9A8" />
-      {/* the hearth's glow, licking him from below */}
-      <pointLight position={[0, 0.35, 2.1]} intensity={0.55} color="#E9C27E" distance={6} />
+      <hemisphereLight args={["#F6EADB", "#101719", 0.88]} />
+      <ambientLight intensity={0.22} color="#F3EDE1" />
+      <directionalLight
+        castShadow
+        position={[2.8, 4.5, 3.4]}
+        intensity={1.65}
+        color="#FFE2BD"
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
+        shadow-bias={-0.00035}
+      />
+      <directionalLight position={[-3.2, 2.8, -2]} intensity={0.82} color="#85B9C4" />
+      <pointLight position={[-1.25, 1.75, 1.4]} intensity={0.72} color="#64E2D1" distance={4.8} />
+      <pointLight position={[0.8, 0.48, 2.1]} intensity={0.5} color="#F0B06C" distance={5.5} />
       {/* useGLTF suspends — the repo pattern is an explicit boundary (JourneyScene) */}
       <Suspense fallback={null}>
+        <IntelligenceField speaking={speaking} />
         <Buddy gesture={gesture} speaking={speaking} spin={spin} onTooSlow={onTooSlow} />
+        <ContactShadows
+          position={[0, -0.015, 0]}
+          opacity={0.44}
+          scale={3.5}
+          blur={2.3}
+          far={2.8}
+          resolution={256}
+          color="#050706"
+        />
       </Suspense>
     </Canvas>
   );

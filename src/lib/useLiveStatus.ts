@@ -7,9 +7,10 @@ export type LiveStatus = {
   status: string;
   detail: string;
   updatedAt: string | null;
+  source?: "notion" | "fallback";
 };
 
-const INITIAL: LiveStatus = { status: NOW.status, detail: NOW.detail, updatedAt: null };
+const INITIAL: LiveStatus = { status: NOW.status, detail: NOW.detail, updatedAt: null, source: "fallback" };
 
 /** Live status from /api/status (Notion-backed). Refetches every 60s and on tab refocus. */
 export function useLiveStatus(): LiveStatus {
@@ -44,14 +45,30 @@ export function useLiveStatus(): LiveStatus {
 }
 
 // Module-cached tick so getSnapshot is stable between updates (required by
-// useSyncExternalStore); refreshed every 30s by the subscription.
-let nowTick = typeof window !== "undefined" ? Date.now() : 0;
+// useSyncExternalStore). Starts 0 on the client too: hydration must render
+// the same static text the server sent (a Date.now() initial value made the
+// live line hydrate-mismatch — caught 2026-07-16). The first real tick lands
+// right after subscription, i.e. right after hydration.
+const nowListeners = new Set<() => void>();
+let nowTick = 0;
+let nowInterval: ReturnType<typeof setInterval> | null = null;
 function subscribeNow(cb: () => void) {
-  const id = setInterval(() => {
+  nowListeners.add(cb);
+  if (!nowInterval) {
     nowTick = Date.now();
-    cb();
-  }, 30_000);
-  return () => clearInterval(id);
+    queueMicrotask(() => nowListeners.forEach((l) => l()));
+    nowInterval = setInterval(() => {
+      nowTick = Date.now();
+      nowListeners.forEach((l) => l());
+    }, 30_000);
+  }
+  return () => {
+    nowListeners.delete(cb);
+    if (nowListeners.size === 0 && nowInterval) {
+      clearInterval(nowInterval);
+      nowInterval = null;
+    }
+  };
 }
 
 /** A ticking timestamp for relative-time labels — pure in render. */
@@ -65,8 +82,10 @@ export function useNow(): number {
 
 /** "updated 12m ago" — null while unknown or when the data is static fallback. */
 export function agoLabel(updatedAt: string | null, now: number): string | null {
-  if (!updatedAt) return null;
-  const mins = Math.max(0, Math.floor((now - Date.parse(updatedAt)) / 60_000));
+  if (!updatedAt || !Number.isFinite(now) || now <= 0) return null;
+  const parsedUpdatedAt = Date.parse(updatedAt);
+  if (!Number.isFinite(parsedUpdatedAt)) return null;
+  const mins = Math.max(0, Math.floor((now - parsedUpdatedAt) / 60_000));
   if (mins < 1) return "updated just now";
   if (mins < 60) return `updated ${mins}m ago`;
   const hours = Math.floor(mins / 60);

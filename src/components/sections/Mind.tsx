@@ -119,7 +119,7 @@ function Rings() {
           y={C - r + 15}
           textAnchor="middle"
           fill="var(--ink-faint)"
-          style={{ font: "11px var(--font-serif), serif" }}
+          style={{ font: "600 11px var(--font-ui), sans-serif" }}
         >
           {MIND.rings[i]}
         </text>
@@ -147,13 +147,18 @@ function LayerLabels() {
   /* eslint-enable react-hooks/rules-of-hooks */
 
   return (
-    <div className="pointer-events-none absolute right-[6%] top-1/2 hidden -translate-y-1/2 text-right lg:block">
+    // right-[10%], not tighter: at 1440 the caption's last line slid behind
+    // AT-01's fixed corner chip at 5%
+    <div className="pointer-events-none absolute right-[10%] top-1/2 hidden -translate-y-1/2 text-right lg:block">
       {/* soft dark veil so the words land legibly over the bright shells */}
       <div
         aria-hidden
         className="absolute -inset-x-28 -inset-y-20 bg-[radial-gradient(ellipse_at_center,rgba(14,11,9,0.72),transparent_72%)]"
       />
-      <div className="relative h-10">
+      {/* the box must be as tall as its type: t-display sets the em so
+          h-[1.12em] tracks the clamp — at h-10 the word painted over the
+          caption below */}
+      <div className="t-display relative h-[1.12em]">
         {MIND.rings.map((name, i) => (
           <motion.span
             key={name}
@@ -190,6 +195,47 @@ export function Mind() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, live]);
 
+  // Drag-to-turn the brain (Journey's earthSpin pattern) — the brain never
+  // rotates on its own; it holds still until touched, and stays where you
+  // leave it. Horizontal-dominant drags engage; vertical ones stay with the
+  // browser (touch-pan-y) so the traversal still scrolls.
+  const gesture = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (open || (e.target as HTMLElement).closest("button, a, [data-mind-no-drag]")) return;
+    e.preventDefault();
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        gesture.current = null; // vertical — let the page scroll
+        return;
+      }
+      g.on = true;
+      try {
+        e.currentTarget.setPointerCapture(g.id);
+      } catch {
+        // synthetic pointers throw — the houseSpin lesson
+      }
+      world.mindSpin.dragging.set(1);
+    }
+    world.mindSpin.y.set(world.mindSpin.y.get() + dx * 0.005);
+    world.mindSpin.x.set(
+      Math.min(0.35, Math.max(-0.35, world.mindSpin.x.get() + dy * 0.004)),
+    );
+    g.x = e.clientX;
+    g.y = e.clientY;
+  };
+  const endDrag = () => {
+    gesture.current = null;
+    world.mindSpin.dragging.set(0);
+  };
+
   const intro = (
     <motion.div
       variants={reveal}
@@ -202,6 +248,7 @@ export function Mind() {
             "max-w-[560px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-8"
           : "max-sm:order-first"
       }
+      data-mind-no-drag
     >
       <h2 className={live ? "t-display" : "t-topic"}>{MIND.title}</h2>
 
@@ -326,13 +373,25 @@ export function Mind() {
 
   return (
     <section id="mind" className="relative min-h-[200vh] px-6 sm:min-h-[240vh]">
-      {/* holds while you pass inward through the layers; unsticks to read */}
-      <div className={open ? "" : "sticky top-0"}>
+      {/* holds while you pass inward through the layers; unsticks to read.
+          Stays positioned in BOTH states so LayerLabels resolves against this
+          full-width wrapper, not the 200vh section. */}
+      <div
+        className={`${open ? "relative" : "sticky top-0 cursor-grab active:cursor-grabbing"} touch-pan-y`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
         <div className="relative mx-auto max-w-[920px] py-28 sm:py-32">
           <SectionLabel>The mind</SectionLabel>
           {intro}
-          <LayerLabels />
         </div>
+        {/* outside the 920 container on purpose: the brain rides at halfW*0.5
+            of the frustum, so a container-relative right-% left the words
+            dangling beside the intro card on wide screens — anchor to the
+            viewport and they sit over the brain's right side at every width */}
+        <LayerLabels />
       </div>
       <div className="relative mx-auto max-w-[920px] pb-28">
         {/* outside the fold's overflow-hidden so it can stick and overhang */}

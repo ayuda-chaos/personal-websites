@@ -1,14 +1,26 @@
 "use client";
 
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { motionValue } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useWorld } from "@/components/world/WorldProvider";
-import { COMPANION, TOUR } from "@/lib/content";
-import { resolveIntent } from "@/lib/companion";
+import { setFieldThinking, markFieldSpoke } from "@/components/world/fieldBridge";
+import { COMPANION, TOUR, MEETING_TYPES, PLATFORMS } from "@/lib/content";
+import { resolveIntent, matchBookingIntent } from "@/lib/companion";
+import { requestDeskOpen } from "@/lib/deskBridge";
+import { generateDays, slotsForKind, bookableDates, type DeskDay } from "@/lib/booking";
+import type { MeetingKind } from "@/types";
 import type { Gesture, Spin } from "@/components/Companion";
 
-// one spoken reply at a time — no chat log, each answer stands alone
 type Reply = {
   answer: string;
   voice: "aayush" | "house";
@@ -16,7 +28,53 @@ type Reply = {
   go?: string;
   href?: string;
   improvised?: boolean;
+  provider?: string;
 };
+// the card's conversation (2026-07-23 — the owner superseded the old
+// one-answer rule): UI keeps a short scrollable thread; the API still
+// receives plain {role, content} history capped at 6
+type UiMsg = {
+  role: "user" | "assistant";
+  content: string;
+  meta?: { provider?: string; improvised?: boolean; go?: string; href?: string };
+};
+const THREAD_CAP = 16;
+
+// v24 the booking wizard — a dedicated zone between thread and command row,
+// NEVER thread messages (THREAD_CAP eviction + apiHistory purity are why).
+// State survives console close (the slot never unmounts); reopen resumes.
+type BookStep =
+  | "kind"
+  | "day"
+  | "time"
+  | "platform"
+  | "name"
+  | "email"
+  | "confirm"
+  | "sending"
+  | "done"
+  | "offline";
+type BookState = {
+  step: BookStep;
+  kind?: MeetingKind;
+  dayDate?: string;
+  start?: number;
+  end?: number;
+  platform?: string;
+  name?: string;
+  email?: string;
+  notice?: string;
+  doneEmail?: string;
+};
+const BOOK_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// deliberate small duplication of BookingDesk's private formatters
+const bookDayFmt = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+const bookSlotFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const bookFullFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const bookTimeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+function bookDateMs(date: string): number {
+  return Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+}
 
 // a poke is quick joy; sometimes the house philosophizes about it
 const POKE_GESTURES: Gesture[] = ["dance", "jump", "thumbs", "wave", "no", "ack"];
@@ -29,16 +87,16 @@ const POKE_GESTURES: Gesture[] = ["dance", "jump", "thumbs", "wave", "no", "ack"
  * says his line, turns, and walks with you through the room change. The nav
  * bar's own room changes make him walk too — he goes where you go.
  *
- * All of P1's guardrails still hold: full tier only, after the gate, on
- * browser idle, lg+ widths, silent error boundary, self-retreat on jank —
- * the site stays complete when he never arrives.
+ * The animated model waits until after the gate and browser idle. If WebGL
+ * is unavailable or the model fails, a deliberate static robot remains —
+ * the site's central character never silently disappears.
  */
 
 const Companion = dynamic(() => import("@/components/Companion").then((m) => m.Companion), {
   ssr: false,
 });
 
-const SLOW = "companion-slow";
+const noopSubscribe = () => () => {};
 
 class Quietly extends Component<
   { children: ReactNode; onFail?: (msg: string) => void },
@@ -57,49 +115,108 @@ class Quietly extends Component<
 }
 
 function readHash() {
-  return typeof window === "undefined" ? "" : window.location.hash.slice(1);
+  if (typeof window === "undefined") return "";
+  const hash = window.location.hash.slice(1);
+  return hash === "hero" ? "" : hash;
 }
 
-// CSS `hidden sm:block` only hides the div — React would still mount a live
-// WebGL canvas inside it. Gate the mount itself on the same breakpoint.
-const wideQuery = () =>
-  typeof window === "undefined" ? null : window.matchMedia("(min-width: 640px)");
+function StaticRobot() {
+  return (
+    <div className="absolute inset-x-[8%] bottom-[4%] top-[16%] drop-shadow-[0_24px_30px_rgba(0,0,0,0.42)]" aria-hidden>
+      <svg viewBox="0 0 180 300" className="h-full w-full overflow-visible">
+        <defs>
+          <linearGradient id="robot-clay" x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#d48763" />
+            <stop offset=".48" stopColor="#a9573e" />
+            <stop offset="1" stopColor="#693226" />
+          </linearGradient>
+          <linearGradient id="robot-cream" x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#f4f0e8" />
+            <stop offset=".48" stopColor="#c8c4bb" />
+            <stop offset="1" stopColor="#716f6a" />
+          </linearGradient>
+          <filter id="robot-signal"><feGaussianBlur stdDeviation="2.4" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        </defs>
+        <ellipse cx="90" cy="284" rx="70" ry="13" fill="none" stroke="#69ddcf" strokeOpacity=".32" />
+        <ellipse cx="90" cy="284" rx="48" ry="8" fill="none" stroke="#efad6f" strokeOpacity=".34" />
+        <ellipse cx="90" cy="285" rx="58" ry="10" fill="#000" opacity=".32" />
+        <rect x="54" y="28" width="72" height="66" rx="25" fill="url(#robot-cream)" stroke="#fff" strokeOpacity=".18" />
+        <rect x="62" y="47" width="56" height="31" rx="14" fill="#171310" />
+        <circle cx="80" cy="62" r="4.8" fill="#73e7d5" filter="url(#robot-signal)" />
+        <circle cx="100" cy="62" r="4.8" fill="#73e7d5" filter="url(#robot-signal)" />
+        <path d="M81 76q9 7 18 0" fill="none" stroke="#e8bd75" strokeWidth="3" strokeLinecap="round" />
+        <rect x="71" y="91" width="38" height="17" rx="8" fill="#27211c" />
+        <path d="M48 112q42-23 84 0l-7 91q-35 20-70 0z" fill="url(#robot-clay)" stroke="#f2d4bd" strokeOpacity=".2" />
+        <rect x="72" y="126" width="36" height="28" rx="10" fill="#211b17" />
+        <path d="M82 141h16" stroke="#e8bd75" strokeWidth="3" strokeLinecap="round" />
+        <path d="M51 121 25 164q-6 11 4 17t17-4l23-38" fill="none" stroke="url(#robot-cream)" strokeWidth="18" strokeLinecap="round" />
+        <path d="M129 121 153 88q7-10 16-3t3 17l-24 46" fill="none" stroke="url(#robot-cream)" strokeWidth="18" strokeLinecap="round" />
+        <circle cx="166" cy="84" r="12" fill="url(#robot-clay)" />
+        <path d="m69 202-7 66" stroke="url(#robot-cream)" strokeWidth="22" strokeLinecap="round" />
+        <path d="m111 202 8 66" stroke="url(#robot-cream)" strokeWidth="22" strokeLinecap="round" />
+        <path d="M45 275h31M104 275h31" stroke="#2b241f" strokeWidth="16" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
 
 export function CompanionSlot() {
   const world = useWorld();
   const [ready, setReady] = useState(false);
-  const [gone, setGone] = useState(false);
-  const [wide, setWide] = useState(() => wideQuery()?.matches ?? false);
-  // ?full preview: never fail silently — name the blocker on screen
-  const [preview] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("full"),
+  // ?full preview: never fail silently — name the blocker on screen.
+  // useSyncExternalStore, not a state initializer: reading location.search
+  // during the first render made server and client trees disagree and threw
+  // a hydration mismatch on every ?full load (fixed 2026-07-16).
+  const preview = useSyncExternalStore(
+    noopSubscribe,
+    () => new URLSearchParams(window.location.search).has("full"),
+    () => false,
   );
   const [bodyError, setBodyError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const mql = wideQuery();
-    if (!mql) return;
-    const sync = () => setWide(mql.matches);
-    mql.addEventListener("change", sync);
-    return () => mql.removeEventListener("change", sync);
-  }, []);
   const [view, setView] = useState(readHash);
   const [open, setOpen] = useState(false);
   const [gesture, setGesture] = useState<Gesture>("idle");
   const [line, setLine] = useState<string | null>(null);
-  const [reply, setReply] = useState<Reply | null>(null);
+  const [thread, setThread] = useState<UiMsg[]>([]);
+  const [asking, setAsking] = useState(false);
   const [talking, setTalking] = useState(false);
   const [tour, setTour] = useState<number | null>(null);
+  // v24 — the booking wizard's draft + its availability snapshot
+  const [book, setBook] = useState<BookState | null>(null);
+  const [bookDays, setBookDays] = useState<DeskDay[] | null>(null);
   // handlers and the hashchange listener need the current tour step without
   // re-subscribing — synced in an effect (refs must not be written in render)
   const tourRef = useRef<number | null>(null);
   useEffect(() => {
     tourRef.current = tour;
   }, [tour]);
+
+  // v13 — his reasoning reaches the field. While he thinks the medium widens
+  // (more interference, possibility open); the answer collapses it. `asking`
+  // is the only honest "thinking" signal: `talking` is set at the same moment
+  // the question is sent, so it spans reasoning AND output and can't tell the
+  // two apart — and the whole point is that they are different experiences.
+  // The <html> class is the dial's signal (the .companion-here / .foyer-open
+  // precedent), so Hero needs no new state for it.
+  useEffect(() => {
+    setFieldThinking(asking);
+    document.documentElement.classList.toggle("at01-thinking", asking);
+  }, [asking]);
+
+  // he can be unmounted mid-question (jank retreat, tier flip) — never leave
+  // the field or the dial pinned open
+  useEffect(
+    () => () => {
+      setFieldThinking(false);
+      document.documentElement.classList.remove("at01-thinking");
+    },
+    [],
+  );
   const timers = useRef<number[]>([]);
   const selfNav = useRef(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   // drag-to-spin channel (read by Buddy each frame) + poke/drag disambiguation
   const spin = useMemo<Spin>(() => ({ v: motionValue(0), dragging: motionValue(0) }), []);
   const drag = useRef({ x: 0, v0: 0, moved: false });
@@ -116,12 +233,10 @@ export function CompanionSlot() {
   useEffect(() => {
     if (world.gatePhase !== "open") return;
     try {
-      // ?full preview: replay the arrival show and un-retreat him every load
+      // ?full preview: replay the arrival show every load.
       if (new URLSearchParams(window.location.search).has("full")) {
         sessionStorage.removeItem("companion-waved");
-        sessionStorage.removeItem(SLOW);
       }
-      if (sessionStorage.getItem(SLOW)) return;
     } catch {}
     const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 900));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
@@ -175,7 +290,6 @@ export function CompanionSlot() {
   const travel = useCallback(
     (hash: string) => {
       setOpen(false);
-      setReply(null);
       setTalking(false);
       clearTimers();
       if (hash === readHash()) {
@@ -202,14 +316,29 @@ export function CompanionSlot() {
     [],
   );
 
-  // a scripted answer lands in the card; he gestures and his mouth flutters
+  // an answer joins the thread; he gestures and his mouth flutters
   const deliver = useCallback((r: Reply) => {
     clearTimers();
-    setReply(r);
+    // the output lands: the field collapses to one held band. This is the
+    // ONE path every answer takes — improvised and signed alike.
+    markFieldSpoke();
+    setThread((t) =>
+      [
+        ...t,
+        {
+          role: "assistant" as const,
+          content: r.answer,
+          meta: { provider: r.provider, improvised: r.improvised, go: r.go, href: r.href },
+        },
+      ].slice(-THREAD_CAP),
+    );
     setTalking(true);
     if (r.gesture) {
       setGesture(r.gesture === "thumbs" ? "thumbs" : "ack");
       at(1300, () => setGesture("idle"));
+    } else {
+      setGesture("ack");
+      at(850, () => setGesture("idle"));
     }
     at(2300, () => setTalking(false));
   }, []);
@@ -218,7 +347,6 @@ export function CompanionSlot() {
   const beginStep = useCallback(
     (i: number) => {
       setOpen(false);
-      setReply(null);
       setTour(i);
       const step = TOUR.steps[i];
       setTalking(true);
@@ -254,11 +382,48 @@ export function CompanionSlot() {
     return () => window.removeEventListener("companion-tour", start);
   }, [beginStep]);
 
+  // Home's primary action opens the companion directly. It also promotes the
+  // lazy body immediately, so the click never appears to do nothing.
+  useEffect(() => {
+    const openCompanion = () => {
+      setReady(true);
+      setOpen(true);
+      setGesture("wave");
+      at(1500, () => setGesture("idle"));
+    };
+    window.addEventListener("companion-open", openCompanion);
+    return () => window.removeEventListener("companion-open", openCompanion);
+  }, []);
+
+  // The foyer opening: he greets from his stage (elevated above the overlay
+  // by .foyer-open CSS) — a wave, no card.
+  useEffect(() => {
+    const greet = () => {
+      setReady(true);
+      setGesture("wave");
+      at(1600, () => setGesture("idle"));
+    };
+    window.addEventListener("companion-greet", greet);
+    return () => window.removeEventListener("companion-greet", greet);
+  }, []);
+
+  // the thread keeps its newest exchange in view (a DOM write, not state)
+  useEffect(() => {
+    const el = threadRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [thread, asking]);
+
+  // suggested questions follow the room you stand in
+  const chips = useMemo(() => {
+    const room = COMPANION.roomStarters[view] ?? [];
+    const merged = [...room, ...COMPANION.starters.filter((s) => !room.includes(s))];
+    return merged.slice(0, 3);
+  }, [view]);
+
   // joy on demand — random clip + a quip; children may spam freely
   const poke = useCallback(() => {
     if (tourRef.current !== null) return; // never derail a tour
     clearTimers();
-    setReply(null);
     const g = POKE_GESTURES[Math.floor(Math.random() * POKE_GESTURES.length)];
     const deep = Math.random() < 0.25;
     const pool = deep ? COMPANION.pokes.deep : COMPANION.pokes.quick;
@@ -268,68 +433,184 @@ export function CompanionSlot() {
     at(2300, () => setLine(null));
   }, []);
 
-  // the question path — scripted first; past the map, the improviser may try
+  // v24 — the booking wizard. Every start is a user event (post-hydration),
+  // so reading the clock directly is hydration-safe. The wizard *does*, it
+  // doesn't *think* — no `asking`, no field involvement.
+  const startBook = useCallback(() => {
+    setBookDays(generateDays(Date.now()));
+    setBook({ step: "kind" });
+    setOpen(true);
+  }, []);
+
+  const cancelBook = useCallback(() => setBook(null), []);
+
+  // "open the full desk" — the wizard dies first, then he walks; the desk
+  // arrives unfolded via deskBridge.
+  const deskEscape = useCallback(() => {
+    requestDeskOpen();
+    setBook(null);
+    travel("links");
+  }, [travel]);
+
+  const sendBook = useCallback(async (b: BookState) => {
+    if (!b.kind || b.start === undefined || !b.platform || !b.name || !b.email) return;
+    setBook({ ...b, step: "sending" });
+    const ctrl = new AbortController();
+    const timeout = window.setTimeout(() => ctrl.abort(), 16_000);
+    try {
+      const res = await fetch("/api/booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: b.kind,
+          platform: b.platform,
+          start: new Date(b.start).toISOString(),
+          name: b.name,
+          email: b.email,
+          note: "",
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          website: "",
+        }),
+        signal: ctrl.signal,
+      });
+      if (res.ok) {
+        setBook({ step: "done", doneEmail: b.email });
+        setGesture("thumbs");
+        setTalking(true);
+        at(1300, () => setGesture("idle"));
+        at(2200, () => setTalking(false));
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { reason?: string } | null;
+      if (data?.reason === "invalid-slot") {
+        setBookDays(generateDays(Date.now()));
+        setBook({
+          step: "day",
+          kind: b.kind,
+          platform: b.platform,
+          name: b.name,
+          email: b.email,
+          notice: COMPANION.book.invalid,
+        });
+        return;
+      }
+      setBook({ ...b, step: "offline" });
+    } catch {
+      setBook((prev) => (prev ? { ...prev, step: "offline" } : prev));
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }, []);
+
+  // typed text while the wizard is active: names, addresses, or a way out
+  const bookInput = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+      if (lower === "never mind" || lower === "nevermind" || lower === "cancel" || lower === "stop") {
+        cancelBook();
+        return;
+      }
+      setBook((b) => {
+        if (!b || b.step === "sending" || b.step === "done" || b.step === "offline") return b;
+        if (b.step === "name") return { ...b, name: text.slice(0, 120), step: "email", notice: undefined };
+        if (b.step === "email") {
+          if (!BOOK_EMAIL_RE.test(text)) return { ...b, notice: COMPANION.book.badEmail };
+          return { ...b, email: text.slice(0, 254), step: "confirm", notice: undefined };
+        }
+        return { ...b, notice: COMPANION.book.hint };
+      });
+    },
+    [cancelBook],
+  );
+
+  // Exact room names still navigate instantly. Every actual question goes to
+  // the grounded AI route first; signed answers remain the no-key fallback.
   const ask = useCallback(
     async (raw: string) => {
+      // v24: the wizard owns typed input while active; booking words start it
+      // BEFORE resolveIntent (contact/email/links aliases would insta-nav).
+      if (book) {
+        bookInput(raw);
+        return;
+      }
+      if (matchBookingIntent(raw)) {
+        startBook();
+        return;
+      }
       const intent = resolveIntent(raw);
       if (intent.kind === "none") return;
       if (intent.kind === "nav") {
         travel(intent.hash);
         return;
       }
-      if (intent.kind === "say") {
-        deliver(intent.entry);
-        return;
-      }
-      // fallback: try the dark route; scripted words if it's off or slow
+      const question = raw.trim().slice(0, 600);
+      const fallback = intent.entry;
+      // the API gets the plain history BEFORE this exchange (capped at 6)
+      const apiHistory = thread.map(({ role, content }) => ({ role, content })).slice(-6);
+      setThread((t) => [...t, { role: "user" as const, content: question }].slice(-THREAD_CAP));
+      setAsking(true);
+      setTalking(true);
+      setGesture("ack");
+      const ctrl = new AbortController();
+      const timeout = window.setTimeout(() => ctrl.abort(), 16_000);
       try {
-        const ctrl = new AbortController();
-        const t = window.setTimeout(() => ctrl.abort(), 5000);
         const res = await fetch("/api/companion", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: raw.slice(0, 200) }),
+          body: JSON.stringify({ question, history: apiHistory }),
           signal: ctrl.signal,
         });
-        window.clearTimeout(t);
         if (res.ok) {
-          const data = (await res.json()) as { answer?: string };
+          const data = (await res.json()) as { answer?: string; provider?: string };
           if (data.answer) {
-            deliver({ answer: data.answer, voice: "house", improvised: true });
+            deliver({
+              answer: data.answer,
+              voice: "house",
+              improvised: true,
+              provider: data.provider,
+            });
             return;
           }
         }
       } catch {
-        // the improviser is off or unreachable — the signed fallback speaks
+        // Free providers can be busy; the signed memory answer still speaks.
+      } finally {
+        window.clearTimeout(timeout);
+        setAsking(false);
       }
-      deliver(intent.entry);
+      deliver(fallback);
     },
-    [travel, deliver],
+    [book, bookInput, startBook, deliver, thread, travel],
   );
 
-  const retreat = () => {
-    try {
-      sessionStorage.setItem(SLOW, "1");
-    } catch {}
-    setGone(true);
-  };
+  // derived wizard views (cheap, render-time)
+  const bookDayObj = book?.dayDate && bookDays ? bookDays.find((d) => d.date === book.dayDate) ?? null : null;
+  const bookSlotList = book && bookDayObj ? slotsForKind(bookDayObj, book.kind ?? "intro") : [];
+  const bookKindName = MEETING_TYPES.find((t) => t.id === book?.kind)?.name ?? "";
+  const bookPlatformName = PLATFORMS.find((p) => p.id === book?.platform)?.name ?? "";
 
-  // lite tier gets him too — the frame-budget retreat is the honest guard;
-  // only "off" (no WebGL / reduced motion) and sub-sm widths go bodiless
+  // A slow frame budget no longer evicts the character for the whole visit.
+  // The world tier already controls DPR; keeping this callback makes the
+  // model's monitor one-shot without changing visible state.
+  const retreat = useCallback(() => {}, []);
+
   const blocked =
-    world.tier === "off"
-      ? "tier off — no WebGL, or Reduce Motion is on"
-      : !wide
-        ? "window narrower than 640px"
-        : gone
-          ? bodyError
-            ? `body failed: ${bodyError}`
-            : "retreated — frame budget tripped"
-          : !ready
-            ? world.gatePhase !== "open"
-              ? "waiting at the gate"
-              : "waiting for browser idle…"
-            : null;
+    world.gatePhase !== "open"
+      ? "waiting at the gate"
+      : !ready
+        ? "waiting for browser idle…"
+        : null;
+
+  // the hall draws his open doorway only while he actually stands —
+  // every mount guard passed (v7: no CSS consumer — the house's real door
+  // in HomeScene is his doorway now; the class stays for future styling)
+  useEffect(() => {
+    if (blocked) return;
+    document.documentElement.classList.add("companion-here");
+    return () => document.documentElement.classList.remove("companion-here");
+  }, [blocked]);
 
   if (blocked) {
     return preview ? (
@@ -340,14 +621,15 @@ export function CompanionSlot() {
   }
 
   const home = view === "";
+  const staticBody = world.tier === "off" || bodyError !== null;
 
   return (
     <div
       ref={wrapRef}
-      className={`pointer-events-none fixed z-30 hidden transition-all duration-700 ease-out sm:block ${
+      className={`companion-stage pointer-events-none fixed z-30 block transition-all duration-700 ease-out ${
         home
-          ? "bottom-2 right-[4%] h-[240px] w-[170px] lg:bottom-[6vh] lg:right-[12%] lg:h-[380px] lg:w-[270px]"
-          : "bottom-20 right-5 h-[172px] w-[124px]"
+          ? "bottom-[30px] right-[-2%] h-[132px] w-[92px] sm:bottom-[36px] sm:right-[2%] sm:h-[168px] sm:w-[118px] md:bottom-3 md:right-[3%] md:h-[230px] md:w-[162px] lg:bottom-0 lg:right-[4%] lg:h-[230px] lg:w-[170px]"
+          : "bottom-16 right-2 h-[160px] w-[114px] sm:bottom-20 sm:right-5 sm:h-[184px] sm:w-[132px]"
       }`}
     >
       {/* his standing glow — contact with the ground */}
@@ -382,102 +664,301 @@ export function CompanionSlot() {
         </div>
       )}
 
-      {/* the map card */}
+      {/* AT-01's console — the robot is a grounded portfolio interface, not a chat bubble. */}
       {open && (
-        <div className="companion-pop pointer-events-auto absolute bottom-full right-0 mb-3 w-[238px] rounded border border-border/60 bg-bg/85 p-4 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.7)] backdrop-blur-md">
-          <p className="t-label">{COMPANION.ask}</p>
-          <form
-            className="mt-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const v = inputRef.current?.value ?? "";
-              if (inputRef.current) inputRef.current.value = "";
-              void ask(v);
-            }}
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder={COMPANION.hint}
-              aria-label={COMPANION.ask}
-              className="w-full border-b border-border bg-transparent pb-1 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-            />
-          </form>
-          {reply ? (
-            <div className="companion-pop mt-3" aria-live="polite">
-              <p
-                className={
-                  reply.voice === "house"
-                    ? "text-[14.5px] italic leading-relaxed text-ink-soft"
-                    : "text-[15.5px] leading-relaxed text-ink"
-                }
+        <section
+          className="companion-console companion-pop pointer-events-auto"
+          aria-label="AT-01 portfolio intelligence"
+          aria-busy={asking}
+        >
+          <header className="companion-console-head">
+            <div>
+              <span>AT-01</span>
+              <strong>Portfolio intelligence</strong>
+            </div>
+            <div className={`companion-console-state ${asking ? "is-thinking" : ""}`}>
+              <i aria-hidden />
+              {asking ? "Thinking" : "Memory ready"}
+            </div>
+            {thread.length > 0 && (
+              <button
+                type="button"
+                className="companion-console-close"
+                aria-label="New conversation"
+                title="New conversation"
+                onClick={() => {
+                  setThread([]);
+                  window.setTimeout(() => inputRef.current?.focus(), 0);
+                }}
               >
-                {reply.answer}
-              </p>
-              {reply.improvised && (
-                <p className="t-label mt-2 italic text-ink-faint">{COMPANION.improvised}</p>
-              )}
-              <div className="mt-3 flex flex-col items-start gap-1">
-                {reply.go !== undefined ? (
-                  <button
-                    type="button"
-                    onClick={() => travel(reply.go as string)}
-                    className="t-label text-accent transition-colors hover:text-accent-hover"
-                  >
-                    {COMPANION.ack} →
-                  </button>
-                ) : reply.href ? (
-                  <a href={reply.href} className="t-label text-accent transition-colors hover:text-accent-hover">
-                    {COMPANION.ack} →
-                  </a>
-                ) : (
-                  <span />
+                ↺
+              </button>
+            )}
+            <button
+              type="button"
+              className="companion-console-close"
+              aria-label="Close AT-01"
+              onClick={() => setOpen(false)}
+            >
+              ×
+            </button>
+          </header>
+
+          <div className="companion-console-body">
+            {thread.length === 0 && !asking && !book && (
+              <div className="companion-console-intro">
+                <p className="companion-console-kicker">Ask the portfolio, not a generic chatbot.</p>
+                <p>
+                  AT-01 answers from one human-editable memory: the work, ideas, writing, and rooms in this place.
+                </p>
+                <div className="companion-starters" aria-label="Suggested questions">
+                  {COMPANION.starters.slice(0, 5).map((starter, index) => (
+                    <button key={starter} type="button" onClick={() => void ask(starter)}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {starter}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {thread.length > 0 && (
+              <div ref={threadRef} className="companion-thread" data-lenis-prevent aria-live="polite">
+                {thread.map((msg, index) =>
+                  msg.role === "user" ? (
+                    <p key={index} className="companion-question">
+                      <span>Visitor /</span> {msg.content}
+                    </p>
+                  ) : (
+                    <article key={index} className="companion-msg">
+                      <p>{msg.content}</p>
+                      <div className="companion-answer-meta">
+                        <span>{msg.meta?.provider ?? "Signed local response"}</span>
+                        <span>{msg.meta?.provider ? "Grounded · ROBOT_MEMORY.md" : "Verified fallback"}</span>
+                      </div>
+                      {index === thread.length - 1 && (msg.meta?.go !== undefined || msg.meta?.href) && (
+                        <div className="companion-answer-actions">
+                          {msg.meta.go !== undefined ? (
+                            <button type="button" onClick={() => travel(msg.meta?.go as string)}>
+                              Open room <span aria-hidden>↗</span>
+                            </button>
+                          ) : (
+                            <a href={msg.meta.href}>Open source <span aria-hidden>↗</span></a>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  ),
                 )}
+                {asking && (
+                  <div className="companion-thinking">
+                    <span className="companion-thinking-orbit" aria-hidden><i /></span>
+                    <div>
+                      <span>Reading portfolio memory</span>
+                      <p>{[...thread].reverse().find((m) => m.role === "user")?.content}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {book ? (
+              <div className="companion-book" aria-live="polite">
+                {book.step === "kind" && (
+                  <>
+                    <p className="companion-book-prompt">{COMPANION.book.kind}</p>
+                    <div className="companion-chips">
+                      {MEETING_TYPES.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setBook({ ...book, kind: t.id, step: "day", notice: undefined })}
+                        >
+                          {t.name} · {t.minutes} min
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {book.step === "day" && bookDays && (
+                  <>
+                    <p className="companion-book-prompt">{COMPANION.book.day}</p>
+                    {book.notice && (
+                      <p className="companion-book-notice" role="alert">
+                        {book.notice}
+                      </p>
+                    )}
+                    <div className="companion-chips">
+                      {[...bookableDates(bookDays, book.kind ?? "intro")].slice(0, 8).map((date) => (
+                        <button
+                          key={date}
+                          type="button"
+                          onClick={() => setBook({ ...book, dayDate: date, step: "time", notice: undefined })}
+                        >
+                          {bookDayFmt.format(bookDateMs(date))}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {book.step === "time" && (
+                  <>
+                    <p className="companion-book-prompt">{COMPANION.book.time}</p>
+                    <div className="companion-book-slots" data-lenis-prevent>
+                      <div className="companion-chips">
+                        {bookSlotList.map((slot) => (
+                          <button
+                            key={slot.start}
+                            type="button"
+                            onClick={() =>
+                              setBook({ ...book, start: slot.start, end: slot.end, step: "platform", notice: undefined })
+                            }
+                          >
+                            {bookSlotFmt.format(slot.start)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="companion-book-tz">{COMPANION.book.tzFoot}</p>
+                  </>
+                )}
+                {book.step === "platform" && (
+                  <>
+                    <p className="companion-book-prompt">{COMPANION.book.platform}</p>
+                    <div className="companion-chips">
+                      {PLATFORMS.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setBook({ ...book, platform: p.id, step: "name", notice: undefined });
+                            requestAnimationFrame(() => inputRef.current?.focus());
+                          }}
+                        >
+                          {p.name}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {(book.step === "name" || book.step === "email") && (
+                  <>
+                    <p className="companion-book-prompt">
+                      {book.step === "name" ? COMPANION.book.name : COMPANION.book.email}
+                    </p>
+                    {book.notice && (
+                      <p className="companion-book-notice" role="alert">
+                        {book.notice}
+                      </p>
+                    )}
+                  </>
+                )}
+                {book.step === "confirm" && (
+                  <>
+                    <p className="companion-book-prompt">{COMPANION.book.confirm}</p>
+                    <p className="companion-book-sum">
+                      <strong>{bookKindName}</strong> · {bookPlatformName}
+                      <br />
+                      {book.start !== undefined && book.end !== undefined && (
+                        <>
+                          {bookFullFmt.format(book.start)} – {bookTimeFmt.format(book.end)}
+                        </>
+                      )}
+                      <br />
+                      {book.name} · {book.email}
+                    </p>
+                    <div className="companion-chips">
+                      <button type="button" onClick={() => void sendBook(book)}>
+                        {COMPANION.book.send}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {book.step === "sending" && <p className="companion-book-prompt">{COMPANION.book.sending}</p>}
+                {book.step === "done" && (
+                  <p className="companion-book-prompt">
+                    {COMPANION.book.done.replace("{email}", book.doneEmail ?? "")}
+                  </p>
+                )}
+                {book.step === "offline" && <p className="companion-book-prompt">{COMPANION.book.offline}</p>}
+                <div className="companion-book-foot">
+                  <button type="button" className="companion-text-action" onClick={deskEscape}>
+                    {COMPANION.book.deskLink}
+                  </button>
+                  {book.step !== "sending" && (
+                    <button type="button" className="companion-text-action" onClick={cancelBook}>
+                      {book.step === "done" || book.step === "offline" ? COMPANION.book.close : COMPANION.book.cancel}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="companion-chips" aria-label="Suggested questions">
+                {chips.map((chip) => (
+                  <button key={chip} type="button" disabled={asking} onClick={() => void ask(chip)}>
+                    {chip}
+                  </button>
+                ))}
+                <button type="button" className="companion-chip-book" disabled={asking} onClick={startBook}>
+                  {COMPANION.book.chip}
+                </button>
                 <button
                   type="button"
-                  onClick={() => setReply(null)}
-                  className="t-label self-end text-ink-faint transition-colors hover:text-ink-soft"
+                  className="companion-chip-tour"
+                  onClick={() => {
+                    setOpen(false);
+                    window.dispatchEvent(new CustomEvent("companion-tour"));
+                  }}
                 >
-                  ↩ the map
+                  {TOUR.label}
                 </button>
               </div>
-            </div>
-          ) : (
-            <>
-            {/* tap-to-ask starters */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {COMPANION.starters.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => void ask(s)}
-                  className="rounded-full border border-border/60 px-2.5 py-0.5 text-[12.5px] text-ink-faint transition-colors hover:border-accent hover:text-accent"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <nav aria-label="Places the companion can take you" className="mt-3 flex flex-col">
-              {COMPANION.destinations.map((d) => (
+            )}
+
+            <form
+              className="companion-command"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = inputRef.current?.value ?? "";
+                if (inputRef.current) inputRef.current.value = "";
+                if (book) bookInput(value);
+                else void ask(value);
+              }}
+            >
+              <span aria-hidden>›</span>
+              <input
+                ref={inputRef}
+                type="text"
+                maxLength={600}
+                disabled={asking || book?.step === "sending"}
+                placeholder={
+                  book?.step === "name"
+                    ? COMPANION.book.nameHint
+                    : book?.step === "email"
+                      ? COMPANION.book.emailHint
+                      : COMPANION.hint
+                }
+                aria-label={COMPANION.ask}
+              />
+              <button type="submit" disabled={asking || book?.step === "sending"}>Send</button>
+            </form>
+
+            <nav aria-label="Places AT-01 can open" className="companion-room-strip">
+              {COMPANION.destinations.map((destination) => (
                 <a
-                  key={d.label}
-                  href={`#${d.hash}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    travel(d.hash);
+                  key={destination.label}
+                  href={`#${destination.hash}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    travel(destination.hash);
                   }}
-                  className="flex items-center justify-between py-1.5 text-[15px] text-ink-soft transition-colors hover:text-accent"
                 >
-                  {d.label}
-                  <span aria-hidden className="text-ink-faint">
-                    →
-                  </span>
+                  {destination.label}
                 </a>
               ))}
             </nav>
-            </>
-          )}
-        </div>
+          </div>
+        </section>
       )}
 
       {/* the talk affordance — conversation lives one small chip away */}
@@ -487,8 +968,9 @@ export function CompanionSlot() {
           aria-label="Talk to the companion"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="t-label pointer-events-auto absolute top-[13%] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded border border-border/60 bg-bg/85 px-3 py-1 text-ink-soft backdrop-blur-sm transition-colors hover:border-accent hover:text-accent"
+          className="companion-launch pointer-events-auto"
         >
+          <span aria-hidden />
           {COMPANION.talk}
         </button>
       )}
@@ -520,14 +1002,13 @@ export function CompanionSlot() {
         style={{ touchAction: "pan-y" }}
         className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-grab rounded active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       />
-      <Quietly
-        onFail={(msg) => {
-          setBodyError(msg);
-          setGone(true);
-        }}
-      >
-        <Companion gesture={gesture} speaking={line !== null || talking} spin={spin} onTooSlow={retreat} />
-      </Quietly>
+      {staticBody ? (
+        <StaticRobot />
+      ) : (
+        <Quietly onFail={setBodyError}>
+          <Companion gesture={gesture} speaking={line !== null || talking} spin={spin} onTooSlow={retreat} />
+        </Quietly>
+      )}
       {preview && (
         <div className="t-label pointer-events-none fixed bottom-3 right-3 z-50 rounded border border-border/60 bg-bg/90 px-3 py-1.5 text-ink-faint">
           companion: rendered ✓

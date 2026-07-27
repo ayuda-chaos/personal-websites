@@ -1,0 +1,6 @@
+# Texture sources
+
+- `earth_day.jpg`, `earth_clouds.jpg`, `earth_lights.png` — NASA Visible Earth / Blue Marble (public domain), used by JourneyScene's globe.
+- `beige_wall_001_*`, `concrete_floor_worn_02_*`, `brown_planks_09_*` — Poly Haven (polyhaven.com), **CC0**, 1K JPG (diff / nor_gl / rough / ao). diff+nor+rough downloaded 2026-07-23 (v10 realism pass), `*_ao_1k.jpg` added 2026-07-25 (v19 archviz pass) from `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<slug>/…`. Re-download by slug if ever lost.
+- `metal009_*_1k.jpg` (color / nor_gl / rough / metal) — ambientCG **Metal009** (ambientcg.com/view?id=Metal009), **CC0**, 1K JPG, downloaded 2026-07-25. Brushed steel base, tinted bronze in-material — replaced Poly Haven `metal_plate_02` (riveted industrial plate, wrong vocabulary for a villa, and its roughness map was never shipped). Re-download: `https://ambientcg.com/get?file=Metal009_1K-JPG.zip`.
+- `../env/qwantani_dusk_2_puresky_1k.hdr` — Poly Haven HDRI **qwantani_dusk_2_puresky**, **CC0**, 1K `.hdr`, downloaded 2026-07-25 (v19). Local file consumed by `<Environment files>` in WorldCanvas — this does NOT violate the no-runtime-network rule (it's served from /public like any texture). Re-download: `https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_dusk_2_puresky_1k.hdr`.

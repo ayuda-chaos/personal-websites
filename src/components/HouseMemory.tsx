@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
-import { HOUSE_MEMORY } from "@/lib/content";
+import { useEffect } from "react";
 import { useWeather } from "@/lib/useWeather";
 
 /**
  * The house remembers returning visitors — in their own browser, nowhere
- * else. localStorage only; a first visit renders nothing. The wrapper height
- * is reserved either way so the hero never shifts when the line exists.
- * Line grammar matches the meta row above it: soft clauses, dot-separated.
+ * else. Since 2026-07-23 v11 (owner: delete the whisper + garden lines) this
+ * renders NOTHING — it is the invisible bookkeeper whose record feeds the
+ * grounds' visitor-garden flower count and the foyer's "you were here last
+ * time" mark. Keep it mounted; the effects are load-bearing.
  */
 
 const KEY = "house-memory";
@@ -33,28 +33,7 @@ function write(next: Kept) {
   }
 }
 
-// Composed once per page load (module cache keeps it stable across the hub
-// router's remounts) — reads the record as it stood BEFORE this visit's bump.
-const noop = () => () => {};
-let cachedLine: string | null | undefined;
-function lineSnapshot(): string | null {
-  if (cachedLine === undefined) {
-    const prev = read();
-    if (prev && prev.n >= 1) {
-      const parts = [HOUSE_MEMORY.back];
-      const clause = prev.w ? HOUSE_MEMORY.weather[prev.w] : undefined;
-      if (clause) parts.push(clause);
-      parts.push(HOUSE_MEMORY.keep);
-      cachedLine = parts.join(" · ");
-    } else {
-      cachedLine = null;
-    }
-  }
-  return cachedLine;
-}
-
 export function HouseMemory() {
-  const line = useSyncExternalStore(noop, lineSnapshot, () => null);
   const weather = useWeather();
 
   useEffect(() => {
@@ -72,13 +51,16 @@ export function HouseMemory() {
   // keep the freshest sky with the record, so the next visit can mention it
   useEffect(() => {
     if (!weather.description || weather.description === "dallas") return;
+    try {
+      // a ?wx/?night preview is a costume, not the real sky — don't remember it
+      const q = new URLSearchParams(window.location.search);
+      if (q.has("wx") || q.has("night")) return;
+    } catch {
+      /* keep going with the real sky */
+    }
     const cur = read();
     if (cur) write({ ...cur, w: weather.description });
   }, [weather.description]);
 
-  return (
-    <div className="mt-3 h-[24px]">
-      {line && <p className="memory-in t-label italic">{line}</p>}
-    </div>
-  );
+  return null;
 }

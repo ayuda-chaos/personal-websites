@@ -12,7 +12,6 @@ import { prefersReducedMotion } from "@/lib/motion";
  * reduced-motion / no-JS form; the canvas only ever crossfades in over it.
  */
 
-const W = 112;
 const H = 14;
 
 // how lively the house feels under each sky (relative to Clear)
@@ -45,11 +44,21 @@ export function Pulse() {
     if (!canvas || !base || !wrap || prefersReducedMotion()) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.scale(dpr, dpr);
+    // fluid width (2026-07-25): the trace spans the whole identity column —
+    // it IS the rule now, no hairline continuation. Setting canvas.width
+    // resets ctx state, so the scale is re-applied on every measure.
+    let w = 0;
+    const measure = () => {
+      w = wrap.clientWidth || 112;
+      canvas.width = w * dpr;
+      canvas.height = H * dpr;
+      ctx.scale(dpr, dpr);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
     const accent =
       getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() ||
       "#C77857";
@@ -81,11 +90,11 @@ export function Pulse() {
       att = damp(att, attTarget, attTarget > att ? 7 : 2.2, dt);
       amp = damp(amp, level.current * (1 - att), 1.2, dt);
       const breath = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 6));
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, w, H);
       ctx.beginPath();
       const mid = H / 2;
-      for (let x = 0; x <= W; x += 2) {
-        const edge = Math.sin((x / W) * Math.PI); // taper into the hairline's ends
+      for (let x = 0; x <= w; x += 2) {
+        const edge = Math.sin((x / w) * Math.PI); // taper flat into both ends
         const y =
           mid +
           edge *
@@ -109,6 +118,7 @@ export function Pulse() {
 
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       wrap.removeEventListener("pointerenter", on);
       wrap.removeEventListener("pointerleave", off);
       wrap.removeEventListener("pointerdown", on);
@@ -118,7 +128,7 @@ export function Pulse() {
   }, []);
 
   return (
-    <span ref={wrapRef} aria-hidden className="relative inline-block h-[14px] w-28 shrink-0">
+    <span ref={wrapRef} aria-hidden className="relative block h-[14px] w-full">
       <span
         ref={baseRef}
         className="absolute left-0 right-0 top-1/2 h-px bg-accent/60 transition-opacity duration-1000"

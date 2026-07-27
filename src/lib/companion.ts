@@ -3,13 +3,13 @@ import { VOICE, VOICE_FALLBACK, type VoiceEntry } from "@/lib/companionVoice";
 
 /**
  * The companion's understanding, behind one small door. Typed input resolves
- * to a room walk, a scripted answer, or the honest fallback. Phase-3+ note:
- * a serverless LLM can one day stand behind this same signature (an async
- * variant that falls back to these scripts) — do not add one now.
+ * to a room walk, a scripted answer, or the honest fallback. AT-01's server
+ * route receives every non-navigation question first; this resolver supplies
+ * the signed local answer whenever free providers are unavailable.
  *
- * Priority: an exact destination label is a command ("projects" walks);
- * otherwise the voice answers; otherwise a partial destination match walks;
- * otherwise the fallback speaks.
+ * Priority: an exact destination label is a command ("projects" walks).
+ * Everything else becomes an answer request; the API receives it first and
+ * these signed entries remain the zero-provider fallback.
  */
 
 export type Intent =
@@ -54,6 +54,25 @@ function voiceMatch(q: string): VoiceEntry | null {
   return best && best.score >= 2 ? best.e : null;
 }
 
+// Booking intent is a COMMAND, like an exact room name — CompanionSlot checks
+// it BEFORE resolveIntent so the wizard starts with real availability instead
+// of a model guess. Deliberately conservative: no bare "free"/"call"/"talk"/
+// "meet" — those collide with voice triggers ("free will", "talk to him").
+const BOOK_RE = /\b(book|booking|schedule|appointment|appointments|meeting|availability|calendar|slot)\b/;
+const BOOK_PHRASES = [
+  "when can we talk",
+  "when can we meet",
+  "when are you free",
+  "when is he free",
+  "are you free",
+  "book a call",
+];
+
+export function matchBookingIntent(raw: string): boolean {
+  const q = raw.trim().toLowerCase();
+  return BOOK_RE.test(q) || BOOK_PHRASES.some((p) => q.includes(p));
+}
+
 export function resolveIntent(raw: string): Intent {
   const q = raw.trim().toLowerCase().replace(/[?!.]+$/, "");
   if (!q) return { kind: "none" };
@@ -63,8 +82,6 @@ export function resolveIntent(raw: string): Intent {
 
   const said = voiceMatch(q);
   if (said) return { kind: "say", entry: said };
-
-  if (dest) return { kind: "nav", hash: dest.hash, label: dest.label };
 
   return { kind: "fallback", entry: VOICE_FALLBACK };
 }

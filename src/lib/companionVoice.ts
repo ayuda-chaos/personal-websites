@@ -1,8 +1,9 @@
 /**
- * The companion's voice — DRAFT, NOT WIRED. Nothing imports this file yet.
- * Phase 3 gate: the owner edits every line below, then it gets wired behind
- * resolveIntent() in src/lib/companion.ts (same door an LLM may stand behind
- * one day — but not now).
+ * The companion's voice — LIVE since 2026-07-12, wired behind resolveIntent()
+ * in src/lib/companion.ts. 42 signed answers: the floor whenever the grounded
+ * /api/companion route is dark or fails (the LLM stands in FRONT of this door
+ * since 2026-07-19). The owner edits every line below; never rewrite his
+ * answers in code.
  *
  * Two registers:
  *  - voice "aayush": his words, first person, lifted from the site's own copy.
@@ -153,10 +154,22 @@ export const VOICE: VoiceEntry[] = [
     go: "thoughts",
   },
   {
+    // DRAFT (v24) — Aayush: reworded for the appointment desk; make it yours.
     id: "contact",
     triggers: ["contact", "reach him", "email", "talk to him", "hire", "connect"],
-    answer: "The doorstep has the ways: X, Substack, GitHub, LinkedIn. I read what arrives.",
+    answer:
+      "The doorstep has the ways: X, Substack, GitHub, LinkedIn — and the appointment desk books a real time with me. Say 'book a time' and AT-01 sets it up right here.",
     voice: "aayush",
+    go: "links",
+  },
+  {
+    // DRAFT (v24) — the signed floor for booking questions when the matcher
+    // misses and the API is dark. Aayush: every word is yours.
+    id: "book",
+    triggers: ["book a time", "appointment desk", "his availability"],
+    answer:
+      "he keeps friday and saturday open, eleven to eight dallas time. say 'book a time' and i'll set it up right here — or the desk in elsewhere holds the full calendar.",
+    voice: "house",
     go: "links",
   },
   {
@@ -191,12 +204,14 @@ export const VOICE: VoiceEntry[] = [
     go: "journey",
   },
   {
+    // DRAFT (v24) — the old answer described the teachable machine deleted with
+    // its room; AT-01 speaks for himself now. Aayush: yours to reword.
     id: "machine-room",
     triggers: ["machine", "the robot", "teach", "workshop"],
     answer:
-      "There's a small machine you can teach: tap moves in the order you want, then run it. It does exactly, and only, what you hand it. Intelligence is a mirror.",
-    voice: "aayush",
-    go: "machine",
+      "that's me — the small machine of this house. poke me, drag me for a spin, ask me anything here, and i can book a real time with him too. i do exactly, and only, what i'm handed. intelligence is a mirror.",
+    voice: "house",
+    go: "",
   },
   {
     id: "earth",

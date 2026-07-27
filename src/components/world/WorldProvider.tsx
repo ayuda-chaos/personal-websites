@@ -45,6 +45,10 @@ type World = {
   dive: MotionValue<number>;
   /** Manual Earth rotation from dragging the Journey stage; y unbounded, x clamped ±0.9 at write time. */
   earthSpin: { x: MotionValue<number>; y: MotionValue<number>; dragging: MotionValue<number> };
+  /** Manual house orbit from dragging the home stage; y unbounded, x clamped ±0.35 at write time. */
+  houseSpin: { x: MotionValue<number>; y: MotionValue<number>; dragging: MotionValue<number> };
+  /** Manual brain rotation from dragging the Mind stage; y unbounded, x clamped ±0.35 at write time. */
+  mindSpin: { x: MotionValue<number>; y: MotionValue<number>; dragging: MotionValue<number> };
 };
 
 const WorldContext = createContext<World | null>(null);
@@ -77,6 +81,8 @@ export function WorldProvider({ children }: { children: ReactNode }) {
       stillness: motionValue(0),
       dive: motionValue(0),
       earthSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
+      houseSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
+      mindSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
     }),
     [],
   );

@@ -3,14 +3,15 @@
 import { motion } from "framer-motion";
 import { reveal } from "@/lib/motion";
 import { SectionLabel } from "@/components/sections/SectionLabel";
-import { ELSEWHERE, ELSEWHERE_TITLE } from "@/lib/content";
+import { BOOKING, ELSEWHERE, ELSEWHERE_TITLE } from "@/lib/content";
+import BookingDesk from "@/components/BookingDesk";
 
 const container = { hidden: {}, visible: { transition: { staggerChildren: 0.08 } } };
 
-/** Tactile pill links out. */
+/** The doorstep: the appointment desk leads, the links wait quietly beneath. */
 export function Elsewhere() {
   return (
-    <section id="links" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+    <section id="links" className="mx-auto max-w-[1080px] px-6 py-28 sm:py-36">
       <SectionLabel>Elsewhere</SectionLabel>
 
       <motion.h2
@@ -25,27 +26,19 @@ export function Elsewhere() {
 
       {/* animate on mount — stagger parents that mount in-view never
           propagate whileInView (rooms open at their top) */}
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="visible"
-        className="flex flex-wrap gap-3"
-      >
-        {ELSEWHERE.map((link) => (
-          <motion.a
-            key={link.name}
-            variants={reveal}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group rounded-lg border border-border px-8 py-4 text-[16px] text-ink-soft transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent focus-visible:border-accent"
-          >
-            {link.name}
-            <span className="ml-1.5 inline-block -translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
-              ↗
-            </span>
-          </motion.a>
-        ))}
+      <motion.div variants={container} initial="hidden" animate="visible">
+        <motion.div variants={reveal}>
+          <BookingDesk />
+        </motion.div>
+
+        <motion.div variants={reveal} className="desk-social-row">
+          <span className="desk-social-kicker">{BOOKING.socialLead}</span>
+          {ELSEWHERE.map((link) => (
+            <a key={link.name} href={link.url} target="_blank" rel="noopener noreferrer">
+              {link.name}
+            </a>
+          ))}
+        </motion.div>
       </motion.div>
     </section>
   );

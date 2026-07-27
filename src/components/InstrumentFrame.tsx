@@ -1,84 +1,196 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { LOCATION, TIMEZONE, NOW_UPDATED } from "@/lib/content";
-import { useLiveStatus, useNow, agoLabel } from "@/lib/useLiveStatus";
+import { HOME, LOCATION, NOW_UPDATED, TIMEZONE } from "@/lib/content";
+import { agoLabel, useLiveStatus, useNow } from "@/lib/useLiveStatus";
 import { useWeather } from "@/lib/useWeather";
 
-function clock() {
-  return new Intl.DateTimeFormat("en-US", {
+const CLOCK_PLACEHOLDER = "--:--:--";
+const timeFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-    hour12: false,
-    timeZone: TIMEZONE,
-  }).format(new Date());
-}
-function subscribe(cb: () => void) {
-  const id = setInterval(cb, 1000);
+    hourCycle: "h23",
+    timeZone,
+  });
+const dateFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone });
+
+const dallasClock = timeFormat(TIMEZONE);
+const kathmanduClock = timeFormat("Asia/Kathmandu");
+const dallasDate = dateFormat(TIMEZONE);
+const kathmanduDate = dateFormat("Asia/Kathmandu");
+const dallasZone = new Intl.DateTimeFormat("en-US", { timeZone: TIMEZONE, timeZoneName: "short" });
+
+type Clocks = {
+  dallas: string;
+  kathmandu: string;
+  zone: string;
+  dallasDate: string;
+  kathmanduDate: string;
+  dallasMinutes: number;
+  kathmanduHour: number;
+};
+const SERVER_CLOCK: Clocks = {
+  dallas: CLOCK_PLACEHOLDER,
+  kathmandu: CLOCK_PLACEHOLDER,
+  zone: "",
+  dallasDate: "",
+  kathmanduDate: "",
+  dallasMinutes: -1,
+  kathmanduHour: -1,
+};
+let clockSnapshot: Clocks = SERVER_CLOCK;
+
+function subscribeClock(onStoreChange: () => void) {
+  const update = () => {
+    const d = new Date();
+    const dallas = dallasClock.format(d);
+    const kathmandu = kathmanduClock.format(d);
+    clockSnapshot = {
+      dallas,
+      kathmandu,
+      zone: dallasZone.formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? "",
+      dallasDate: dallasDate.format(d),
+      kathmanduDate: kathmanduDate.format(d),
+      dallasMinutes: Number(dallas.slice(0, 2)) * 60 + Number(dallas.slice(3, 5)),
+      kathmanduHour: Number(kathmandu.slice(0, 2)),
+    };
+    onStoreChange();
+  };
+
+  queueMicrotask(update);
+  const id = setInterval(update, 1000);
   return () => clearInterval(id);
 }
 
-const termBox =
-  "rounded border border-border/60 bg-bg/70 px-3 py-2 backdrop-blur-sm shadow-[0_0_12px_-4px_rgba(127,181,138,0.08)]";
-const label = "text-[13px] leading-[1.5] text-ink-faint";
+function getClockSnapshot() {
+  return clockSnapshot;
+}
 
+/** "06:21" from an Open-Meteo local ISO string ("2026-07-19T06:21"). */
+function isoMinutes(iso: string): number {
+  return Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+}
+function clockLabel(minutes: number): string {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** The day's real arc — sunrise to sunset with the sun where it actually is. */
+function SunArc({
+  sunrise,
+  sunset,
+  minutes,
+}: {
+  sunrise: string | null;
+  sunset: string | null;
+  minutes: number;
+}) {
+  if (!sunrise || !sunset || minutes < 0) return null;
+  const rise = isoMinutes(sunrise);
+  const set = isoMinutes(sunset);
+  if (!Number.isFinite(rise) || !Number.isFinite(set) || set <= rise) return null;
+  const t = (minutes - rise) / (set - rise);
+  const up = t >= 0 && t <= 1;
+  const a = Math.PI * Math.min(1, Math.max(0, t));
+  const x = 50 - 42 * Math.cos(a);
+  const y = 30 - 24 * Math.sin(a);
+  return (
+    <p className="home-sun" title={`sunrise ${clockLabel(rise)} · sunset ${clockLabel(set)}`}>
+      <span className="home-sun-t">↑ {clockLabel(rise)}</span>
+      <svg viewBox="0 0 100 34" aria-hidden>
+        <line className="home-sun-h" x1="2" y1="30" x2="98" y2="30" />
+        <path className="home-sun-arc" d="M 8 30 A 42 24 0 0 1 92 30" />
+        {up && <circle className="home-sun-dot" cx={x} cy={y} r="2.6" />}
+      </svg>
+      <span className="home-sun-t">↓ {clockLabel(set)}</span>
+    </p>
+  );
+}
+
+function DayDot({ day }: { day: boolean }) {
+  return <i aria-hidden className={`home-dn ${day ? "is-day" : ""}`} title={day ? "daytime" : "night"} />;
+}
+
+/** The running-live badge — a pulsing dot + LIVE. Only shown when the plate's
+ *  data is genuinely live (real weather / the ticking clock); never faked. */
+function LiveChip() {
+  return (
+    <span className="home-live">
+      <i aria-hidden />
+      LIVE
+    </span>
+  );
+}
+
+/**
+ * The home's instruments — two corner plates (weather top-left, "right now"
+ * top-right: clocks + current work), the middle left open for the sky. Data
+ * stays live through the same hooks; every time-derived value renders from
+ * the clock store, which holds its server placeholder through hydration and
+ * first ticks post-subscribe (the 2026-07-16 rule).
+ */
 export function InstrumentFrame() {
-  const time = useSyncExternalStore(subscribe, clock, () => "--:--:--");
+  const time = useSyncExternalStore(subscribeClock, getClockSnapshot, () => SERVER_CLOCK);
+  const weather = useWeather();
   const live = useLiveStatus();
   const ago = agoLabel(live.updatedAt, useNow());
-  const weather = useWeather();
+  const weatherLive = weather.temp !== null;
+  // the clock is genuinely live once it ticks past its server placeholder
+  // (hydration rule: the chip is absent on the server/first paint)
+  const clockLive = time.dallas !== CLOCK_PLACEHOLDER;
+  const micro = [
+    weather.feels !== null ? `feels ${weather.feels}°` : null,
+    weather.wind !== null ? `wind ${weather.wind} mph` : null,
+    weather.humidity !== null ? `${weather.humidity}% hum` : null,
+  ].filter(Boolean);
+  // ponytail: Kathmandu day/night is an hour heuristic (6–18); swap in the
+  // Journey subsolar math if the approximation ever reads wrong.
+  const kathmanduDay = time.kathmanduHour >= 6 && time.kathmanduHour < 18;
 
   return (
-    <div aria-hidden className="gate-chrome pointer-events-none fixed inset-0 z-40">
-      {/* top-left — weather + coordinates */}
-      <div className={`absolute left-4 top-[68px] hidden flex-col gap-1 sm:flex sm:left-6 sm:top-[76px] ${termBox}`}>
-        <div className="flex items-center justify-between gap-4">
-          <span className={label}>Dallas</span>
-          <span className="flex items-center gap-1.5 text-[13px] text-now">
-            <span className="now-dot h-1.5 w-1.5 rounded-full bg-now" />
-            live
-          </span>
-        </div>
-        <span className="text-[13px] leading-[1.5] tabular-nums text-ink-soft">
-          {weather.temp !== null ? `${weather.temp}°F · ` : ""}{weather.description}
-        </span>
-        <span className={label}>
-          27.7°N 85.3°E → 32.8°N 96.8°W
-          <span className="term-cursor ml-1 inline-block h-[10px] w-[5px] translate-y-[1px] bg-now/60" />
-        </span>
-      </div>
+    <aside aria-label="Live information" className="home-instruments rise rise-1">
+      <section aria-label={`${LOCATION} weather`} className="home-inst">
+        <header className="home-inst-head">
+          <span>{LOCATION}</span>
+          {weather.high !== null && weather.low !== null && (
+            <span className="home-inst-hl">H {weather.high}° · L {weather.low}°</span>
+          )}
+          {weatherLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
+        </header>
+        <p aria-live="polite" aria-atomic="true" className="home-inst-primary">
+          <strong className="home-inst-value">
+            {weather.temp === null ? "—" : weather.temp}°F
+          </strong>
+          <span className="capitalize">{weather.description}</span>
+        </p>
+        {micro.length > 0 && <p className="home-inst-micro">{micro.join(" · ")}</p>}
+        <SunArc sunrise={weather.sunrise} sunset={weather.sunset} minutes={time.dallasMinutes} />
+      </section>
 
-      {/* top-right — live status readout */}
-      <div className={`absolute right-4 top-[68px] hidden max-w-[340px] flex-col items-end gap-1 text-right sm:flex sm:right-6 sm:top-[76px] ${termBox}`}>
-        <div className="flex w-full items-center justify-between gap-4">
-          <span className={label}>Status</span>
-          <span className="flex items-center gap-1.5 text-[13px] text-now">
-            <span className="now-dot h-1.5 w-1.5 rounded-full bg-now" />
-            live
-          </span>
-        </div>
-        <span className="text-[13px] leading-[1.5] tabular-nums text-ink-soft">
-          {time} · {LOCATION.toLowerCase()}
-        </span>
-        <span className="text-[13px] leading-[1.5] text-ink">
+      <section aria-label={HOME.statusLabel} className="home-inst home-inst-right">
+        <header className="home-inst-head">
+          <span>{HOME.statusLabel}{time.dallasDate ? ` · ${time.dallasDate}` : ""}</span>
+          {clockLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
+        </header>
+        <p className="home-inst-primary home-inst-clock">
+          {time.dallas} <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
+          {weatherLive && <DayDot day={!weather.isNight} />}
+        </p>
+        <p className="home-inst-primary home-inst-clock">
+          {time.kathmandu} <em>NPT · Kathmandu</em>
+          {time.kathmanduHour >= 0 && <DayDot day={kathmanduDay} />}
+        </p>
+        {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (
+          <p className="home-inst-meta">Kathmandu is already {time.kathmanduDate}</p>
+        )}
+        <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-status">
+          {live.source === "notion" && <i aria-hidden className="home-inst-nowdot" />}
           {live.status}
-        </span>
-        <span className={label}>
-          {ago ?? `updated ${NOW_UPDATED.toLowerCase()}`}
-          <span className="term-cursor ml-1 inline-block h-[10px] w-[5px] translate-y-[1px] bg-now/60" />
-        </span>
-      </div>
-
-      {/* bottom-left */}
-      <div className={`absolute bottom-4 left-4 hidden sm:block sm:bottom-6 sm:left-6 ${termBox}`}>
-        <span className={label}>markets · machines · attention</span>
-      </div>
-
-      {/* bottom-right */}
-      <div className={`absolute bottom-4 right-4 hidden sm:block sm:bottom-6 sm:right-6 ${termBox}`}>
-        <span className={label}>an instrument, not a casino</span>
-      </div>
-    </div>
+        </p>
+        <p className="home-inst-meta">{ago ?? `updated ${NOW_UPDATED}`}</p>
+      </section>
+    </aside>
   );
 }

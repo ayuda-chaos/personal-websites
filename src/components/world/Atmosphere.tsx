@@ -5,7 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWeather } from "@/lib/useWeather";
 import { useWorld, SECTION_IDS, type SectionId } from "./WorldProvider";
-import { COLOR_ACCENT, COLOR_INK, mulberry32 } from "./constants";
+import { COLOR_ACCENT, COLOR_INK, localMinutes, mulberry32 } from "./constants";
+import { SUN_SCRUB, effMinutes, effNight } from "./sunScrub";
 
 /**
  * Every section is its own room: scrolling blends the world's fog, background,
@@ -55,8 +56,13 @@ const atmo = (
 // Warm-dark family throughout; journey goes desaturated indigo night,
 // mind goes near-black. Hero tint MUST stay ink — it colors the gate's words.
 // silkMid/silkGlow are the breathing backdrop's candlelit lift per room.
+//
+// v13 — hero's GROUND is cool (the field is formless, everywhere, not warm),
+// but its key/amb stay warm: the villa, the hearth and AT-01 must keep reading
+// as the finite warm gate standing inside it. Cool the key here and the whole
+// concept dies — the house goes cold with the medium.
 const ROOMS: Record<SectionId, Atmo> = {
-  hero: atmo("#1E1915", "#191714", 0.03, "#E8C9A8", 1.15, 0.38, COLOR_INK, "#2A2016", "#45301C"),
+  hero: atmo("#171A22", "#131519", 0.03, "#E8C9A8", 1.15, 0.38, COLOR_INK, "#1C2231", "#31405E"),
   about: atmo("#1C1815", "#181613", 0.028, "#E8C9A8", 1.0, 0.36, COLOR_INK, "#241B14", "#342316"),
   journey: atmo("#14161F", "#101218", 0.026, "#AEB9D6", 0.7, 0.3, "#C9D4EE", "#171B29", "#202A45"),
   machine: atmo("#171A1B", "#131617", 0.03, "#C7D3D6", 1.0, 0.4, "#D9E4E6", "#1B2124", "#232B30"),
@@ -91,6 +97,9 @@ function weight(id: SectionId, p: number) {
 }
 
 const NIGHT_KEY = new THREE.Color("#9FA8C0");
+// golden hour: the key light warms toward ember within ±45min of sunrise/sunset
+const DUSK_KEY = new THREE.Color("#E8975C");
+const isoMin = (iso: string) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
 
 const PRECIP_VERT = /* glsl */ `
   uniform float uTime;
@@ -128,7 +137,9 @@ function Precipitation({ kind }: { kind: "rain" | "snow" }) {
   const world = useWorld();
   const mat = useRef<THREE.ShaderMaterial>(null);
   const rain = kind === "rain";
-  const count = (rain ? 900 : 500) / (world.tier === "lite" ? 3 : 1);
+  // integer, always — 500/3 is a fractional typed-array length (snow+lite
+  // NaN'd the bounding sphere; caught 2026-07-16 via the ?wx preview)
+  const count = Math.ceil((rain ? 900 : 500) / (world.tier === "lite" ? 3 : 1));
 
   const { positions, seeds } = useMemo(() => {
     const rand = mulberry32(rain ? 7 : 13);
@@ -180,13 +191,15 @@ function Precipitation({ kind }: { kind: "rain" | "snow" }) {
 }
 
 export function Atmosphere() {
-  const { condition, isNight } = useWeather();
+  const { condition, isNight, sunrise, sunset } = useWeather();
   const world = useWorld();
   const fog = useRef<THREE.FogExp2>(null);
   const key = useRef<THREE.DirectionalLight>(null);
   const amb = useRef<THREE.AmbientLight>(null);
   const flash = useRef(0);
   const ambBase = useRef(ROOMS.hero.amb);
+  const duskK = useRef(0);
+  const duskAcc = useRef(1);
 
   // scratch + persistent blend state (zero per-frame allocations; ref so the
   // frame loop may mutate it)
@@ -254,13 +267,29 @@ export function Atmosphere() {
     WORLD_SILK.mid.lerp(S.tSilkMid, f);
     WORLD_SILK.glow.lerp(S.tSilkGlow, f);
 
+    // scene night (0..1): real weather night, or the sun-scrub's blend
+    const n = effNight(isNight ? 1 : 0);
     if (key.current) {
-      const night = isNight ? 0.35 : 0;
-      S.nightKey.copy(S.tKey).lerp(NIGHT_KEY, night);
+      // golden hour — proximity to sunrise/sunset in SCENE time (re-read ~1/s;
+      // every frame while the sun is being scrubbed, so dragging across dusk
+      // flares live)
+      duskAcc.current += dt;
+      if (duskAcc.current >= 1 || SUN_SCRUB.blend > 0.01) {
+        duskAcc.current = 0;
+        if (sunrise && sunset) {
+          const now = effMinutes(localMinutes("America/Chicago"));
+          const dist = Math.min(Math.abs(now - isoMin(sunrise)), Math.abs(now - isoMin(sunset)));
+          duskK.current = 1 - ss(20, 45, dist);
+        } else {
+          duskK.current = 0;
+        }
+      }
+      const night = 0.35 * n;
+      S.nightKey.copy(S.tKey).lerp(NIGHT_KEY, night).lerp(DUSK_KEY, duskK.current * 0.55);
       key.current.color.lerp(S.nightKey, f);
       key.current.intensity = THREE.MathUtils.damp(
         key.current.intensity,
-        S.tKeyI * (isNight ? 0.75 : 1),
+        S.tKeyI * (1 - 0.25 * n) * (1 + 0.12 * duskK.current),
         2,
         dt,
       );
@@ -270,7 +299,7 @@ export function Atmosphere() {
       flash.current = Math.max(0, flash.current - dt * 2.5);
       ambBase.current = THREE.MathUtils.damp(
         ambBase.current,
-        S.tAmb * (isNight ? 0.8 : 1),
+        S.tAmb * (1 - 0.2 * n),
         2,
         dt,
       );

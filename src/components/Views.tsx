@@ -37,7 +37,17 @@ export function Views() {
   const [view, setView] = useState("home");
   useEffect(() => {
     const apply = () => {
-      setView(readView());
+      const v = readView();
+      setView(v);
+      // the house's memory — which room the visitor entered; the index row
+      // whispers it back on their NEXT visit (Hero reads it at load)
+      if (v !== "home") {
+        try {
+          localStorage.setItem("house-last-room", v);
+        } catch {
+          // storage blocked — the house simply doesn't remember
+        }
+      }
       // every room opens at its top
       const lenis = (
         window as unknown as {

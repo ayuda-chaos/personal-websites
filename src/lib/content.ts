@@ -1,23 +1,92 @@
-import type { Writing, SocialLink, WorkItem, RawThought } from "@/types";
+import type {
+  Writing,
+  SocialLink,
+  WorkItem,
+  RawThought,
+  HomeRoom,
+  RoomHash,
+  RoomNavItem,
+  MeetingType,
+  PlatformOption,
+} from "@/types";
 
 // ── Identity ─────────────────────────────────────────────────────
 export const NAME = "Aayush Timalsina";
 
+// One navigation source for the house index, global nav, mobile arc, and
+// AT-01. The physical house has seven rooms; Home is the index around them.
+export const ROOM_NAV: RoomNavItem[] = [
+  {
+    id: "hero", hash: null, index: "00", label: "Home", shortLabel: "Home",
+    line: "The living index", glyph: "home", primary: false, inOrbit: true,
+    companionLabel: "home", aliases: ["home", "start", "index"],
+  },
+  {
+    id: "work", hash: "work", index: "01", label: "Work", shortLabel: "Work",
+    line: "Selected systems", glyph: "work", primary: true, inOrbit: true,
+    companionLabel: "projects", aliases: ["work", "building", "terminal", "sapien", "tools"],
+  },
+  {
+    id: "about", hash: "about", index: "02", label: "About", shortLabel: "About",
+    line: "A letter, not a bio", glyph: "about", primary: true, inOrbit: true,
+    companionLabel: "about me", aliases: ["about", "who", "bio", "story", "letter"],
+  },
+  {
+    id: "journey", hash: "journey", index: "03", label: "Journey", shortLabel: "Journey",
+    line: "Places that changed the work", glyph: "journey", primary: true, inOrbit: true,
+    companionLabel: "shakti memory", aliases: ["shakti", "memory", "research", "journey"],
+  },
+  {
+    id: "mind", hash: "mind", index: "04", label: "Mind", shortLabel: "Mind",
+    line: "Attention from the inside", glyph: "mind", primary: true, inOrbit: true,
+    companionLabel: "the inner room", aliases: ["mind", "vipassana", "meditation", "silence"],
+  },
+  {
+    id: "writing", hash: "writing", index: "05", label: "Writing", shortLabel: "Writing",
+    line: "Long-form thinking", glyph: "writing", primary: true, inOrbit: true,
+    companionLabel: "writing", aliases: ["essays", "essay", "read", "blog", "articles"],
+  },
+  {
+    id: "thoughts", hash: "thoughts", index: "06", label: "Raw thoughts", shortLabel: "Raw",
+    line: "Notes before polish", glyph: "thoughts", primary: false, inOrbit: true,
+    companionLabel: "raw thoughts", aliases: ["thoughts", "notes", "raw", "field"],
+  },
+  {
+    id: "links", hash: "links", index: "07", label: "Elsewhere", shortLabel: "Elsewhere",
+    line: "Find me elsewhere", glyph: "links", primary: false, inOrbit: false,
+    companionLabel: "contact", aliases: ["links", "elsewhere", "reach", "email", "socials"],
+  },
+];
+
+const hasRoomHash = (room: RoomNavItem): room is RoomNavItem & { hash: RoomHash } => room.hash !== null;
+export const ROOM_PAGES = ROOM_NAV.filter(hasRoomHash);
+export const ORBIT_NAV = ROOM_NAV.filter((room) => room.inOrbit);
+
 // ── Gate — the entrance ─────────────────────────────────────────
+// v14 DRAFT — Aayush, these three lines are mine, not yours; replace them.
+// They were drawn from your own writing so the entrance says the same thing
+// the world behind it does: essay.ts:20 ("it is everywhere, all possibilities
+// at once... the moment it is observed, it collapses from infinity to one
+// fixed thing"). The previous lines — "A quiet place / to think / out loud."
+// — are kept directly below if you want them back.
 export const GATE_LINES = [
+  "Everywhere at once,",
+  "until something looks.",
+  "Come in — it settles.",
+] as const;
+/** The pre-v14 entrance lines, kept so the swap back is one edit. */
+export const GATE_LINES_PREV = [
   "A quiet place",
   "to think",
   "out loud.",
 ] as const;
 export const GATE_ENTER = "Come in";
+export const GATE_META = "est. 2026 · dallas";
 
-// ── Hero — a welcome, not a pitch ────────────────────────────────
-export const HERO_WELCOME = "Welcome to Aayush's Home";
+// ── Hero art — the collage (lives in About) ──────────────────────
 export const HERO_ART_CAPTION = "Full Circle — a collage I made in college";
 export const HERO_ART_ALT =
   "Full Circle — a hand-made collage: cosmos, rockets and comets above, a Buddha's hand, a bluebird, rivers and forest, riders and a crowd, with the words \"Full Circle\" and \"Connected\".";
-export const HERO_SCROLL = "take your time";
-export const HERO_META = "Nepal → Texas · builder";
 // The house's memory — the return-visit line under the meta row. Composed
 // client-side from localStorage; the visitor's browser is the only place it
 // lives. Keys of `weather` are Open-Meteo descriptions as /api/weather emits
@@ -25,6 +94,8 @@ export const HERO_META = "Nepal → Texas · builder";
 export const HOUSE_MEMORY = {
   back: "back again",
   keep: "remembered only by your browser",
+  // the visitor's garden by the tree — one flower per visit ({n} = true count)
+  garden: "your garden keeps {n} flowers — one for each visit",
   weather: {
     "clear sky": "the sky was clear last time",
     clear: "the sky was clear last time",
@@ -39,18 +110,65 @@ export const HOUSE_MEMORY = {
   } as Record<string, string>,
 };
 
+// ── The home — a living house in the world canvas (2026-07-16 v7,
+// owner-directed: "everything live, worth watching"). Seven windows, one
+// per room, each glowing its room's silk; live weather falls on the house;
+// night lights it from inside; the work window burns when the builder is
+// in; a returning visitor finds a light left on. Owner-editable, every word.
+export const HOME = {
+  eyebrow: "aayush's home",
+  // the establishment line under the founder lockup (identity, not work)
+  est: "Est. 2026 · Dallas — Kathmandu",
+  // the title block under the stacked name — first person, plain
+  role: "I build instruments for markets and minds.",
+  directoryHint: "drag the house · open a room",
+  // pre-hydration form of the live line (weather + both cities' hours)
+  liveStatic: "dallas — kathmandu",
+  statusLabel: "right now",
+  // shown when the house remembers the room visited last session
+  leftLight: "the house left a light on in",
+  door: "knock",
+  rooms: ROOM_PAGES.map((room) => ({
+    hash: room.hash,
+    name: room.label.toLowerCase(),
+    line: room.line.toLowerCase(),
+  })) as HomeRoom[],
+};
+
+// ── Tonight's thought — the glass card in the identity column (v11) ──
+// Owner-editable labels; the thought + essay words themselves come from
+// RAW_THOUGHTS / ESSAY_DOOR_TITLE verbatim.
+export const THOUGHT_CARD = {
+  eyebrow: "tonight's thought",
+  open: "read it in raw thoughts →",
+  essay: "the essay on the desk",
+  read: "read it here →",
+};
+
+// ── The foyer — knock, and the villa opens into its hall (2026-07-23) ─
+// Owner-editable, every word. The house register: lowercase, plain.
+export const FOYER = {
+  eyebrow: "you're inside",
+  title: "The hall",
+  sub: "seven rooms, all lit — go anywhere.",
+  greet: "namaste — come in. i keep this hall. pick a door, or i'll walk you.",
+  tour: "Take the tour",
+  leave: "step back out",
+  remember: "you were here last time",
+};
+
 // ── The companion — the guide's few words (Phase 2) ──────────────
 // Owner-editable, every word. Destinations point at hub rooms; aliases feed
 // the matcher in src/lib/companion.ts (Phase 3's resolver grows behind the
 // same door). "shakti memory" points at journey until it has its own room.
 export const COMPANION = {
-  ask: "talk to me",
-  hint: "ask about him — or name a place",
+  ask: "AT-01 · portfolio intelligence",
+  hint: "Ask about the work, ideas, or this place…",
   ack: "come, I'll show you.",
   here: "you're already here.",
   noMatch: "not a room yet — pick one below?",
-  talk: "talk to me",
-  improvised: "(i improvised that one — the signed answers are his.)",
+  talk: "Ask AT-01",
+  improvised: "Grounded in the portfolio memory.",
   // tap-to-ask starters shown under the input
   starters: [
     "who is aayush?",
@@ -60,6 +178,44 @@ export const COMPANION = {
     "what is shakti memory?",
     "tell me a joke",
   ],
+  // per-room suggestions — the card adapts to the room you stand in
+  // (keys are view ids: "" = home)
+  roomStarters: {
+    "": ["what is this place?", "take me to the work"],
+    work: ["what is the financial terminal?", "what else has he built?"],
+    about: ["who is aayush?", "what does he believe?"],
+    journey: ["what is shakti memory?", "where is he from?"],
+    mind: ["what happened in vipassana?", "tell me something deep"],
+    writing: ["what should i read first?", "what is the illusion of the free?"],
+    thoughts: ["what are raw thoughts?", "pick one for me"],
+    links: ["book a time with him", "how do i reach him?"],
+  } as Partial<Record<string, string[]>>,
+  // The booking wizard's words (v24 DRAFT — Aayush, every line is yours).
+  // House register, lowercase. AT-01 books through the same POST /api/booking
+  // the desk uses; {email} is replaced with the visitor's address.
+  book: {
+    chip: "book a time",
+    kind: "what kind of time?",
+    day: "pick a day — friday and saturday are his open doors.",
+    time: "pick a time.",
+    platform: "where should it happen?",
+    name: "who should he expect? type your name below.",
+    email: "and the address his reply lands at — type your email below.",
+    confirm: "here's what i'll send him:",
+    send: "send the request",
+    sending: "sending…",
+    done: "requested. he reads these himself — his reply lands at {email}.",
+    invalid: "that time just closed — pick another.",
+    badEmail: "that address doesn't look right — try again.",
+    offline: "the desk is offline right now — the doorstep below still reaches him.",
+    deskLink: "open the full desk →",
+    cancel: "never mind",
+    close: "all set",
+    hint: "pick a chip above, or say never mind.",
+    nameHint: "your name",
+    emailHint: "you@example.com",
+    tzFoot: "shown in your time · the desk keeps dallas time",
+  },
   // poke reactions — quick joy, and sometimes the house philosophizes
   pokes: {
     quick: ["hehe.", "again!", "namaste!", "wheee.", "he taught me this one.", "ok ok — focus."],
@@ -69,15 +225,11 @@ export const COMPANION = {
       "every tool is a mirror. you just made me dance — what does that tell you?",
     ],
   },
-  destinations: [
-    { label: "about me", hash: "about", aliases: ["about", "who", "bio", "story", "letter"] },
-    { label: "shakti memory", hash: "journey", aliases: ["shakti", "memory", "research", "journey"] },
-    { label: "the inner room", hash: "mind", aliases: ["mind", "vipassana", "meditation", "silence"] },
-    { label: "projects", hash: "work", aliases: ["work", "building", "terminal", "sapien", "tools"] },
-    { label: "writing", hash: "writing", aliases: ["essays", "essay", "read", "blog", "articles"] },
-    { label: "raw thoughts", hash: "thoughts", aliases: ["thoughts", "notes", "raw", "field"] },
-    { label: "contact", hash: "links", aliases: ["links", "elsewhere", "reach", "email", "socials"] },
-  ],
+  destinations: ROOM_PAGES.map((room) => ({
+    label: room.companionLabel,
+    hash: room.hash,
+    aliases: room.aliases,
+  })),
 };
 
 // ── The tour — the assistant walks visitors through the house ────
@@ -95,7 +247,8 @@ export const TOUR = {
     { hash: "work", line: "what he builds — an instrument, not a casino." },
     { hash: "writing", line: "what he writes — start with the illusion of the free." },
     { hash: "thoughts", line: "his raw thoughts — unedited, floating. open one that glows." },
-    { hash: "links", line: "the doorstep — where to find him. wander freely now." },
+    // v24 DRAFT — Aayush: the doorstep now leads with the desk; yours to reword.
+    { hash: "links", line: "the doorstep — the desk books a real time with him, and every link finds him. wander freely now." },
   ],
 };
 
@@ -121,13 +274,34 @@ export const JOURNEY = {
 };
 
 // ── About — first person, plain ──────────────────────────────────
-export const ABOUT_TITLE = "A letter, not a bio";
+// v22 (2026-07-25, owner: "remove theme of letter… about the founder…
+// super intelligence section kind of vibe… we already have but we are
+// trying to understand and give it form"). Title is MY DRAFT from his own
+// sentence — owner edits freely. Previous: "A letter, not a bio".
+export const ABOUT_TITLE = "Giving it form";
 export const ABOUT: string[] = [
   "I'm Aayush Timalsina, from Nepal and currently in Dallas. I chose computer science without really knowing what it was. Then I wanted to build my first website, and I learned to code because that was the only way to make the thing I could already see.",
   "What keeps pulling me deeper is how connected all of it actually is. An LLM works a lot like our own mind: attention, memory, patterns forming out of raw information. When I sat Vipassana and learned to observe my own thinking, and later started studying how transformers process language, I realized I was looking at the same thing from two sides. The machine isn't separate from us. Every tool we've ever built is a replication of something already inside the human being. AI just makes that impossible to ignore.",
   "It's also why I care about blockchain and smart contracts. Not the noise around crypto, but the idea that you can embed rules in mathematics that no person or government can override. Code that enforces itself. It matters to me for the same reason the rest of it does: I keep looking for the places where the structure is already there, and people just haven't seen it yet.",
+  // v22 — MY DRAFT from the owner's own spoken words (2026-07-25 voice note:
+  // superintelligence / AGI in the real world / energy taking form /
+  // "flowing pattern rather than a fixed entity"). Owner edits or deletes freely.
+  "What I'm reaching for now is superintelligence — AGI in the real world, which I believe is possible. Not a being or a thing: intelligence is the same play of energy, a flowing pattern rather than a fixed entity. It already lives on the internet — in energy, not in any form — and the formless is always larger than the form. We already have it. We are trying to understand it, and give it form.",
 ];
 export const ABOUT_PULL = "I don't learn something and then find a use for it. I see something that needs to exist, and I learn whatever it takes to build it.";
+// The founder readout (v22) — the plate reads the founder like a signal.
+// Labels + values are MY DRAFT, derived only from his own ABOUT paragraphs —
+// owner edits every word. The last channel deliberately never resolves (the
+// home field's lacuna — "leaving room for not knowing"): keep its value "—".
+export const ABOUT_PLATE_LABEL = "The founder";
+export const ABOUT_CHANNELS: { k: string; v: string }[] = [
+  { k: "Origin", v: "Nepal" },
+  { k: "Practice", v: "Vipassana — observing thought" },
+  { k: "Thread", v: "Mind ↔ machine" },
+  { k: "Structure", v: "Code that enforces itself" },
+  { k: "Pursuit", v: "AGI — in the real world" },
+  { k: "Form", v: "—" },
+];
 
 // ── Now — a living clock, no backend ─────────────────────────────
 export const NOW = {
@@ -139,10 +313,11 @@ export const NOW_UPDATED = "July 2026";
 export const LOCATION = "Dallas";
 export const TIMEZONE = "America/Chicago";
 
-// ── Work — a few things I've tried to build ──────────────────────
-export const WORK_LABEL = "Work";
-export const WORK_TITLE = "A few things I've tried to build";
-export const WORK_INTRO = "Not a portfolio. Just a few things I've tried to make, and why.";
+// ── Work ─────────────────────────────────────────────────────────
+export const WORK_LABEL = "Portfolio";
+export const WORK_TITLE = "Selected work";
+export const WORK_INTRO =
+  "Products and experiments across intelligent systems, financial interfaces, and human attention.";
 export const WORK: WorkItem[] = [
   {
     name: "Financial Terminal",
@@ -165,6 +340,14 @@ export const WORK: WorkItem[] = [
     description:
       "Everyone is told AI will understand them; almost no one gets to feel their own mind inside the machine. Sapien is a set of playable acts that let you touch the idea instead of read it. I built it to be left, not to trap. You leave a little more awake than you arrived.",
     forWhom: "For anyone who wants to understand the machine that understands them.",
+  },
+  {
+    name: "Buddhi",
+    status: "shipped",
+    description:
+      "Can a small language model learn to reason silently — holding facts together without showing its work? I replicated Anthropic's Global Workspace paper on open-weight models, then built a curriculum that trains silent multi-step composition from scratch. A 1.7B model solving two-hop arithmetic in four tokens, no chain of thought. The whole experiment is public and reproducible.",
+    forWhom: "For anyone who thinks understanding needs to be visible.",
+    url: "https://github.com/Disttern108/Buddhi-silent-workspace-",
   },
 ];
 
@@ -266,7 +449,7 @@ export const ROBOT = {
 };
 
 // ── Selected writing ─────────────────────────────────────────────
-export const WRITING_TITLE = "Things I've written";
+export const WRITING_TITLE = "Selected writing";
 export const ESSAY_DOOR_TITLE = "The Illusion of the Free";
 export const ESSAY_DOOR_SUB =
   "On why every system of power sells the feeling of freedom, and the one exit that can't be captured. If you want to sit with something longer.";
@@ -409,6 +592,33 @@ export const RAW_THOUGHTS: RawThought[] = [
   },
 ];
 
+// ── The 30-day thought pool (2026-07-23 v12) ─────────────────────
+// Tonight's-thought card rotates one entry per day. The first 14 are the
+// raw thoughts above, verbatim. OWNER: entries below are DRAFTS for your
+// editing — replace any line freely; add more entries to extend past 30.
+export const MORE_THOUGHTS: { title?: string; text: string }[] = [
+  { text: "Attention is the only money the mind has. Where I spend it is what my life becomes." },
+  { text: "Silence is not empty. It is where everything settles enough to be seen." },
+  { text: "Building is my way of thinking. The hands find what the head cannot." },
+  { text: "A question held long enough becomes a door." },
+  { text: "The breath was always there. Noticing it is the practice." },
+  { text: "Fear is the future asking for attention it has not earned." },
+  { text: "Mountains taught me scale. Code taught me patience." },
+  { text: "Time does not run out. It runs through. I am the one standing still." },
+  { text: "Creativity is not adding more. It is removing what was never yours." },
+  { text: "Money is stored energy. The question is what I let it become." },
+  { text: "Every tool I build ends up teaching me about the person using it." },
+  { text: "Walking is thinking with the whole body." },
+  { text: "The present moment is the only place anything has ever happened." },
+  { text: "What I water grows. True for gardens, true for thoughts." },
+  { text: "Home is not a place I go. It is a place I carry." },
+  { text: "The work is never finished. I am the one who gets finished, again and again, into someone new." },
+];
+export const DAILY_THOUGHTS: { title?: string; text: string }[] = [
+  ...RAW_THOUGHTS.map((t) => ({ title: t.title, text: t.short })),
+  ...MORE_THOUGHTS,
+];
+
 // ── Elsewhere ────────────────────────────────────────────────────
 export const ELSEWHERE_TITLE = "Find me elsewhere";
 export const ELSEWHERE: SocialLink[] = [
@@ -417,6 +627,55 @@ export const ELSEWHERE: SocialLink[] = [
   { name: "GitHub", url: "https://github.com/ayuda-chaos" },
   { name: "LinkedIn", url: "https://www.linkedin.com/in/aayush-timalsina-6023b328b/" },
 ];
+
+// ── The appointment desk (leads the Elsewhere room) ──────────────
+// DRAFT — Aayush, every word here is yours to rewrite. The desk is
+// email-first: a request becomes ONE email to your inbox (reply-to is the
+// visitor), and you answer personally with the meeting link. No calendars,
+// no scheduling SaaS, nothing stored, no tracking.
+export const MEETING_TYPES: MeetingType[] = [
+  { id: "intro", minutes: 30, name: "Intro call", line: "Say hello, show me what you're building." },
+  { id: "working", minutes: 60, name: "Working session", line: "One problem, worked through together." },
+];
+export const PLATFORMS: PlatformOption[] = [
+  { id: "meet", name: "Google Meet" },
+  { id: "zoom", name: "Zoom" },
+  { id: "phone", name: "Phone call" },
+];
+export const BOOKING = {
+  eyebrow: "appointment desk",
+  hours: "Fri & Sat · 11:00–20:00 Dallas",
+  // v24 the Closed Book — the desk opens as one act and unfolds on request.
+  foldedLead: "Weekends are for conversations. The rest is one button.",
+  foldedCta: "Book an appointment",
+  nextOpenLabel: "next open:",
+  weekendsOpenLabel: "weekends open",
+  lead: "Weekends are for conversations. Pick a time — the meeting link comes to you from my own inbox.",
+  kindLabel: "meeting",
+  platformLabel: "where",
+  calendarLabel: "pick a day",
+  slotsLabel: "pick a time",
+  slotsEmpty: "choose a lit day on the calendar",
+  tzNote: "times are shown in your local time",
+  ctNote: "the desk keeps Dallas time (CT)",
+  nameLabel: "name",
+  emailLabel: "email",
+  noteLabel: "anything I should read first (optional)",
+  back: "change the time",
+  submit: "request this slot",
+  sending: "sending…",
+  privacy: "Only what you type here reaches me — one email, nothing stored, no trackers.",
+  confirmedTitle: "Requested.",
+  confirmedBody: "I read these myself. The meeting link will land at {email} from my inbox.",
+  ics: "hold it in your calendar (.ics)",
+  again: "request another time",
+  expired: "that slot just closed — pick another.",
+  failed: "the request didn't go through — try once more.",
+  offlineTitle: "The desk is offline",
+  offlineBody: "Write to me instead — any door below reaches me.",
+  offlineEmail: "", // ← Aayush: your address for a direct mailto, or leave empty to point at the links below
+  socialLead: "and find me elsewhere",
+};
 
 // ── Footer ───────────────────────────────────────────────────────
 export const FOOTER_PLACE = "Nepal · United States";

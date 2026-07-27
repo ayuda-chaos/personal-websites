@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { animate } from "framer-motion";
 import { useWorld } from "./WorldProvider";
 
-const DIVE_S = 1.4;
+const DIVE_S = 2.25;
 
 /**
  * The gate's world-side timeline: Enter parts the clouds (dive → GateClouds
@@ -16,7 +16,7 @@ export function GateChoreo() {
 
   useEffect(() => {
     if (gatePhase !== "diving") return;
-    const anim = animate(world.dive, 1, { duration: DIVE_S, ease: [0.55, 0, 0.6, 1] });
+    const anim = animate(world.dive, 1, { duration: DIVE_S, ease: [0.22, 1, 0.36, 1] });
     const t = setTimeout(() => {
       world.dive.set(0); // reset while invisible
       setGatePhase("open");
