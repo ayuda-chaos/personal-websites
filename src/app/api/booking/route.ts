@@ -129,6 +129,7 @@ export async function POST(req: Request) {
   const key = process.env.RESEND_API_KEY;
   const to = process.env.BOOKING_TO_EMAIL;
   if (!key || !to) {
+    console.error("[booking] missing env", { hasKey: !!key, hasTo: !!to });
     return NextResponse.json({ off: true, reason: "no-provider" }, { status: 503 });
   }
 
@@ -167,6 +168,8 @@ export async function POST(req: Request) {
       cache: "no-store",
     });
     if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error("[booking] resend error", res.status, body);
       return NextResponse.json({ off: true, reason: "send-failed" }, { status: 503 });
     }
   } catch {
