@@ -176,5 +176,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ off: true, reason: "send-failed" }, { status: 503 });
   }
 
+  // Instant confirmation to the visitor — fire-and-forget so a failure here
+  // never blocks the booking (the owner already has the request).
+  const fromAddr = process.env.BOOKING_FROM_EMAIL || "Appointment Desk <onboarding@resend.dev>";
+  const visitorText = [
+    `Hi ${name},`,
+    "",
+    `Thank you for requesting an appointment.`,
+    "",
+    `${kindName} (${KIND_MINUTES[kind]} min)`,
+    `Platform: ${platformName}`,
+    ...(visitorLine ? [`Time: ${visitorLine}`] : [`Time: ${dallasRange(startMs, endMs)}`]),
+    "",
+    `I'll follow up shortly with the meeting link and any details you need.`,
+    "",
+    "— Aayush",
+  ].join("\n");
+
+  fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: fromAddr,
+      to: [email],
+      subject: `Appointment requested — ${kindName} · ${dallasSubject.format(startMs)}`,
+      text: visitorText,
+    }),
+    signal: AbortSignal.timeout(8_000),
+    cache: "no-store",
+  }).catch(() => {});
+
   return NextResponse.json({ ok: true });
 }
