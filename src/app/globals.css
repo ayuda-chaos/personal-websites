@@ -1112,18 +1112,25 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   .portfolio-orbit { width: clamp(272px, 21.5vw, 348px); max-width: 46svh; }
   .home-house-hint { display: block; }
 }
-/* v30 mobile redesign — tighten spacing, scale the dial, use full width */
+/* v31 mobile redesign — compact identity, single-row socials, orbit near fold */
 @media (max-width: 767px) {
-  .home-stage { gap: 1.2rem; }
+  .home-stage { gap: 0.9rem; }
   .home-identity { padding-top: 0.5rem; }
   .home-idplate { max-width: 100%; }
   .thought-wrap { width: 100%; }
-  .home-book { margin-top: 0.6rem; }
-  .home-divider { margin-top: 0.75rem; }
-  .home-socials { margin-top: 0.9rem; }
+  .home-book { margin-top: 0.45rem; }
+  .home-divider { margin-top: 0.6rem; }
+  .home-socials {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.3rem;
+    margin-top: 0.7rem;
+  }
+  .home-social-card { padding: 0.5rem 0.2rem 0.45rem; gap: 0.2rem; }
+  .home-social-card > svg { width: 15px; height: 15px; }
+  .home-social-card > span { font-size: 7px; letter-spacing: 0.08em; }
   .thought-card {
-    margin-top: 0.6rem;
-    padding: 0.7rem 0.85rem 0.75rem;
+    margin-top: 0.4rem;
+    padding: 0.6rem 0.8rem 0.65rem;
   }
   .portfolio-orbit { width: clamp(210px, 60vw, 264px); }
   .portfolio-orbit-node {
@@ -2994,6 +3001,32 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   .desk-cal-day { min-height: 44px; }
   .desk-slots { max-height: none; overflow: visible; }
   .desk-slot { min-height: 44px; }
+}
+
+/* v31 — Mind layer labels: desktop right-side, mobile bottom-center.
+   Always visible so every width sees the traversal layer names. */
+.mind-layers {
+  right: 10%;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: right;
+}
+@media (max-width: 1023px) {
+  .mind-layers {
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: 12%;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .mind-layers .t-display { font-size: clamp(26px, 7vw, 40px); }
+  .mind-layers p { margin-inline: auto; }
+  .mind-layers > div > span {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes door-breath {

@@ -149,7 +149,7 @@ function LayerLabels() {
   return (
     // right-[10%], not tighter: at 1440 the caption's last line slid behind
     // AT-01's fixed corner chip at 5%
-    <div className="pointer-events-none absolute right-[10%] top-1/2 hidden -translate-y-1/2 text-right lg:block">
+    <div className="mind-layers pointer-events-none absolute">
       {/* soft dark veil so the words land legibly over the bright shells */}
       <div
         aria-hidden
