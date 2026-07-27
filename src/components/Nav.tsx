@@ -3,12 +3,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { ELSEWHERE, NAME, ROOM_NAV } from "@/lib/content";
-import { NavThread } from "@/components/NavThread";
 
 const DESTINATION_ROOMS = ROOM_NAV.filter((room) => room.hash !== null);
 
-/** The silk rule under the bar warms to the active room's color — the nav
- *  carries a thread of the world you're standing in. */
 function silkVar(active: string) {
   return active === "hero" ? "var(--cloud-light)" : `var(--door-${active})`;
 }
@@ -90,21 +87,6 @@ export function Nav() {
         </div>
 
         <div className="nav-primary nav-desktop-links">
-          {/* v27 the Orbit Thread — the oracle dial flattened into the
-              masthead: one engraved hairline, a tick per room, and the lit
-              node sliding to wherever you stand. The home station at the
-              origin keeps every transition a slide (the old underline
-              unmounted on #hero and popped). */}
-          <NavThread />
-          <span className="nav-thread-home" aria-hidden>
-            {active === "hero" && (
-              <motion.i
-                layoutId="nav-orbit-node"
-                className="nav-thread-node"
-                transition={{ type: "spring", stiffness: 480, damping: 42 }}
-              />
-            )}
-          </span>
           {DESTINATION_ROOMS.map((room) => (
             <a
               key={room.id}
@@ -113,14 +95,10 @@ export function Nav() {
               className={`nav-link ${active === room.id ? "nav-link-active" : ""}`}
             >
               {room.label}
-              {/* v28b the ghost node — hovering condenses a dim possibility
-                  under the link before you commit; clicking collapses it
-                  into the real node's slide */}
-              <i className="nav-thread-ghost" aria-hidden />
               {active === room.id && (
                 <motion.i
-                  layoutId="nav-orbit-node"
-                  className="nav-thread-node"
+                  layoutId="nav-active-bar"
+                  className="nav-active-bar"
                   aria-hidden
                   transition={{ type: "spring", stiffness: 480, damping: 42 }}
                 />

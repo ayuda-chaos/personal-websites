@@ -72,16 +72,9 @@ export const ORBIT_NAV = ROOM_NAV.filter((room) => room.inOrbit);
 export const GATE_LINES = [
   "Everywhere at once,",
   "until something looks.",
-  "Come in — it settles.",
 ] as const;
-/** The pre-v14 entrance lines, kept so the swap back is one edit. */
-export const GATE_LINES_PREV = [
-  "A quiet place",
-  "to think",
-  "out loud.",
-] as const;
-export const GATE_ENTER = "Come in";
-export const GATE_META = "est. 2026 · dallas";
+export const GATE_ENTER = "Enter";
+export const GATE_META = "dallas · 2026";
 
 // ── Hero art — the collage (lives in About) ──────────────────────
 export const HERO_ART_CAPTION = "Full Circle — a collage I made in college";

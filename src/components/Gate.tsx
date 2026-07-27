@@ -24,16 +24,6 @@ function useGateShouldShow() {
   );
 }
 
-/**
- * The Arrival — a film-ident entrance. A gold hairline draws itself, the
- * monogram rises, the name letterspaces open, and the three lines stand
- * inside a tall hairline door with the hearth-gold seam breathing at its
- * foot. Enter dollies the camera through the cloud corridor onto the
- * already-rising house — one continuous shot, not a cut.
- *
- * The sequence is pure CSS so it plays on first paint, before hydration;
- * reduced motion collapses it to a simple fade (globals.css neutralizes).
- */
 export function Gate() {
   const shouldShow = useGateShouldShow();
   const [dismissed, setDismissed] = useState(false);
@@ -67,9 +57,7 @@ export function Gate() {
     setExiting(true);
     try {
       sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // A blocked storage API should never block the visit.
-    }
+    } catch {}
     (window as unknown as Record<string, () => void>).__startMusic?.();
     if (live) setGatePhase("diving");
 
@@ -92,38 +80,26 @@ export function Gate() {
     >
       <div className="gate-vignette" aria-hidden />
       <div className="gate-interface">
-        <div className="gate-rule" aria-hidden />
-        <div className="gate-monogram" aria-label={NAME}>
-          <span>A</span>
-          <i aria-hidden />
-          <span>T</span>
-        </div>
-        <p className="gate-wordmark" aria-hidden>{NAME}</p>
-
-        <div className="gate-door">
-          <p className="gate-lines">
-            {GATE_LINES.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-          </p>
-          <button
-            className="gate-enter-portal"
-            type="button"
-            onClick={enter}
-            disabled={exiting}
-            onPointerEnter={() => setGateDoorHover(true)}
-            onPointerLeave={() => setGateDoorHover(false)}
-            onFocus={() => setGateDoorHover(true)}
-            onBlur={() => setGateDoorHover(false)}
-          >
-            <span>{exiting ? "Entering" : GATE_ENTER}</span>
-            <svg aria-hidden viewBox="0 0 24 24" fill="none">
-              <path d="M5 12h13M14 7l5 5-5 5" />
-            </svg>
-          </button>
-          <i className="gate-door-seam" aria-hidden />
-        </div>
-
+        <i className="gate-rule" aria-hidden />
+        <h1 className="gate-name">{NAME}</h1>
+        <p className="gate-lines">
+          {GATE_LINES.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
+        <button
+          className="gate-enter"
+          type="button"
+          onClick={enter}
+          disabled={exiting}
+          onPointerEnter={() => setGateDoorHover(true)}
+          onPointerLeave={() => setGateDoorHover(false)}
+          onFocus={() => setGateDoorHover(true)}
+          onBlur={() => setGateDoorHover(false)}
+        >
+          {exiting ? "Entering" : GATE_ENTER}
+          <span aria-hidden>→</span>
+        </button>
         <p className="gate-meta">{GATE_META}</p>
       </div>
     </div>
