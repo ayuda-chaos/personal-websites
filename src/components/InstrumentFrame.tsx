@@ -151,7 +151,7 @@ export function InstrumentFrame() {
 
   return (
     <aside aria-label="Live information" className="home-instruments rise rise-1" data-no-drag>
-      <section aria-label={`${LOCATION} weather`} className="home-inst">
+      <section aria-label={`${LOCATION} weather`} className="home-inst home-inst-conditions">
         <header className="home-inst-head">
           <span>{LOCATION}</span>
           {weatherLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
@@ -163,7 +163,16 @@ export function InstrumentFrame() {
         {weather.high !== null && weather.low !== null && (
           <p className="home-inst-hl">H {weather.high}° · L {weather.low}°</p>
         )}
-        {micro.length > 0 && <p className="home-inst-micro">{micro.join(" · ")}</p>}
+        {micro.length > 0 && (
+          <p className="home-inst-micro">
+            {micro.map((item, index) => (
+              <span className="home-inst-detail" key={item}>
+                {index > 0 && <span className="home-inst-detail-separator" aria-hidden> · </span>}
+                {item}
+              </span>
+            ))}
+          </p>
+        )}
         <SunArc sunrise={weather.sunrise} sunset={weather.sunset} minutes={time.dallasMinutes} />
       </section>
 
@@ -175,16 +184,18 @@ export function InstrumentFrame() {
           </span>
           {clockLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
         </header>
-        <p className="home-inst-primary home-inst-clock">
-          <span className="home-inst-time">{time.dallas}</span>
-          <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
-          {weatherLive && <DayDot day={!weather.isNight} />}
-        </p>
-        <p className="home-inst-primary home-inst-clock">
-          <span className="home-inst-time">{time.kathmandu}</span>
-          <em>NPT · Kathmandu</em>
-          {time.kathmanduHour >= 0 && <DayDot day={kathmanduDay} />}
-        </p>
+        <div className="home-inst-clocks">
+          <p className="home-inst-primary home-inst-clock">
+            <span className="home-inst-time">{time.dallas}</span>
+            <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
+            {weatherLive && <DayDot day={!weather.isNight} />}
+          </p>
+          <p className="home-inst-primary home-inst-clock">
+            <span className="home-inst-time">{time.kathmandu}</span>
+            <em>NPT · Kathmandu</em>
+            {time.kathmanduHour >= 0 && <DayDot day={kathmanduDay} />}
+          </p>
+        </div>
         {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (
           <p className="home-inst-meta">Kathmandu is already {time.kathmanduDate}</p>
         )}

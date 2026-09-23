@@ -803,6 +803,7 @@
   font-weight: 540;
   color: var(--ink-faint);
 }
+.home-inst-clocks { display: contents; }
 .home-inst-clock {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) 0.5rem;
@@ -837,6 +838,7 @@
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
 }
+.home-inst-detail { white-space: nowrap; }
 /* The day's real arc — sunrise → sunset, the dot where the sun actually is. */
 .home-sun {
   display: flex;
@@ -867,21 +869,69 @@
 @media (max-width: 767px) {
   .home-instruments {
     display: grid;
-    order: 3;
+    order: 1;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--divider);
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   .home-inst {
     min-width: 0;
     max-width: none;
-    padding: 0.65rem 0.7rem 0.7rem;
+    padding: 0.85rem 0.9rem;
   }
-  .home-inst-right .home-inst-status { margin-top: 0.3rem; padding-top: 0.3rem; }
-  .home-inst-head { gap: 0.35rem; font-size: var(--type-meta); }
-  .home-live { font-size: var(--type-meta); }
+  .home-inst-head { align-items: center; gap: 0.5rem; }
+  .home-inst-conditions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+  }
+  .home-inst-conditions > .home-inst-head,
+  .home-inst-conditions > .home-inst-micro,
+  .home-inst-conditions > .home-sun { grid-column: 1 / -1; }
+  .home-inst-conditions > .home-inst-weather { align-self: center; }
+  .home-inst-conditions > .home-inst-hl {
+    align-self: center;
+    justify-self: end;
+    text-align: end;
+    white-space: nowrap;
+  }
+  .home-inst-weather { margin-top: 0.45rem; }
+  .home-inst-micro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    margin-top: 0.45rem;
+  }
+  .home-inst-detail-separator { display: none; }
+  .home-sun { justify-content: space-between; margin-top: 0.5rem; }
+  .home-sun svg { flex: 1; max-width: 100px; }
+  .home-inst-clocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+    gap: 0.65rem 0.8rem;
+    margin-block: 0.65rem 0.4rem;
+  }
+  .home-inst-clock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.1rem 0.35rem;
+    margin: 0;
+  }
+  .home-inst-clock + .home-inst-clock { margin-top: 0; }
+  .home-inst-time { grid-column: 1; grid-row: 1; font-size: var(--type-body); }
+  .home-inst-clock em {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: var(--type-meta);
+    line-height: 1.5;
+    overflow-wrap: normal;
+  }
+  .home-inst-clock .home-dn { grid-column: 2; grid-row: 1; }
+  .home-inst-right .home-inst-status { margin-top: 0.6rem; padding-top: 0.6rem; }
+  .home-inst-meta { line-height: 1.5; overflow-wrap: anywhere; }
+  [data-home-index] { display: none; }
 }
 /* Per-city day/night — gold and lit for day, hollow for night. */
 .home-dn {
@@ -1171,7 +1221,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 /* The phone opens on the person and the villa. The dial, thought and live
    instruments follow as distinct chapters instead of crowding one frame. */
 @media (max-width: 767px) {
-  .home-hero { padding-top: 68px; }
+  .home-hero { padding-top: calc(var(--nav-height, 76px) + 1rem + env(safe-area-inset-top, 0px)); }
   .home-stage { gap: 0; align-content: start; padding-bottom: 0; }
   .home-identity { display: contents; }
   .home-idplate { order: 1; max-width: 100%; padding-top: 1.5rem; }
@@ -1223,6 +1273,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 /* under 360 the 68px nodes would collide on the dial — 64px, still 56 tall */
 @media (max-width: 360px) {
   .portfolio-orbit-node { width: 64px; }
+  .home-inst-conditions { grid-template-columns: minmax(0, 1fr); }
+  .home-inst-conditions > .home-inst-hl { justify-self: start; text-align: start; }
 }
 /* v14 — walk the oracle dial off the villa's facade. Col 3 is the empty hole
    the villa occupies; widening it moves the dial (col 2) left. The dial does
@@ -1594,7 +1646,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     min-height: 76px;
     padding-block: 0.35rem;
   }
-  .nav-brand { grid-column: 1; grid-row: 1; }
+  .nav-brand { grid-column: 1; grid-row: 1; min-width: 0; }
+  .nav-wordmark { white-space: normal; overflow-wrap: anywhere; }
   .nav-actions { grid-column: 2; grid-row: 1; }
   .nav-current { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .nav-mobile-footer { align-items: flex-start; flex-direction: column; }
@@ -3544,6 +3597,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 /* the radial glow's negative bleed was the mobile horizontal-overflow
    offender — pin it inside the label box at every width */
 .mind-layers > [aria-hidden] { inset-inline: 0; }
+.journey-globe-space { display: none; }
 .journey-story-card,
 .mind-intro-card {
   position: relative;
@@ -3593,6 +3647,21 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   }
   #mind,
   #journey { padding-inline: 20px; }
+  .journey-stage {
+    position: relative;
+    top: auto;
+    padding-top: calc(var(--nav-height, 76px) + 1rem + env(safe-area-inset-top, 0px));
+    padding-bottom: 2rem;
+  }
+  .journey-globe-space {
+    display: flex;
+    min-height: clamp(260px, 52svh, 480px);
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 1.25rem;
+    text-align: center;
+  }
+  .journey-drag-story { display: none; }
   .mind-layers .t-display { font-size: clamp(26px, 7vw, 34px); }
 }
 

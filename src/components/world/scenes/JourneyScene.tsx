@@ -8,6 +8,7 @@ import { useWorld } from "../WorldProvider";
 import { useCompressedTexture } from "../assetPipeline";
 
 const R = 1;
+const GLOBE_PLANE = new THREE.Vector3(0, 0, 4);
 // lat/long (deg) → point on a sphere of radius r.
 function latLng(lat: number, lng: number, r = R) {
   const phi = (90 - lat) * THREE.MathUtils.DEG2RAD;
@@ -216,14 +217,21 @@ export function JourneyScene() {
     const enter = smooth(p, 0.08, 0.3);
     const exit = smooth(p, 0.72, 0.88);
     const wide = size.width / size.height > 1.1;
+    const phone = size.width < 768;
+    const frame = state.viewport.getCurrentViewport(state.camera, GLOBE_PLANE);
+    const phoneScale = Math.min(frame.width * 0.33, frame.height * 0.19);
 
     // rises early, holds whole beside the story, sinks away at the end
     g.position.set(
-      wide ? 2.4 : 0,
-      (wide ? -6 + enter * 5.9 : -4.7 + enter * 5.6) - exit * 4.5,
+      phone ? 0 : wide ? 2.4 : 0,
+      phone
+        ? frame.height * 0.04 - (1 - enter) * frame.height * 0.9 - exit * frame.height * 0.75
+        : (wide ? -6 + enter * 5.9 : -4.7 + enter * 5.6) - exit * 4.5,
       4,
     );
-    g.scale.setScalar(wide ? 1.2 + enter * 0.6 : 0.78 + enter * 0.32);
+    g.scale.setScalar(
+      phone ? phoneScale * (0.85 + enter * 0.15) : wide ? 1.2 + enter * 0.6 : 0.78 + enter * 0.32,
+    );
     // the slow turn of the crossing + it leans to meet your attention,
     // plus whatever spin your hands have given it (drag on the Journey stage)
     const dragging = world.earthSpin.dragging.get();

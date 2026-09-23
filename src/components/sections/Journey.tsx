@@ -88,7 +88,6 @@ export function Journey() {
   const gesture = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (open || (e.target as HTMLElement).closest("button, a, [data-earth-no-drag]")) return;
-    e.preventDefault();
     gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -130,7 +129,7 @@ export function Journey() {
       <span className="mt-4 block t-label tabular-nums">{JOURNEY.coords}</span>
       {live && <FlightBar />}
       {live && <FlightEnds />}
-      {live && <span className="mt-3 block t-label italic">{JOURNEY.drag}</span>}
+      {live && <span className="journey-drag-story mt-3 block t-label italic">{JOURNEY.drag}</span>}
 
       {/* a little — the opening */}
       <p className={`mt-7 ${pClass}`}>{first}</p>
@@ -162,10 +161,16 @@ export function Journey() {
           const next = !open;
           setOpen(next);
           // the panel unsticks to read in full — land the reader at the section top
-          if (next && live)
-            requestAnimationFrame(() =>
-              document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" }),
-            );
+          if (next && live && window.matchMedia("(min-width: 768px)").matches)
+            requestAnimationFrame(() => {
+              const section = document.getElementById("journey");
+              if (!section) return;
+              const lenis = (window as unknown as {
+                __lenis?: { scrollTo: (target: HTMLElement) => void };
+              }).__lenis;
+              if (lenis) lenis.scrollTo(section);
+              else section.scrollIntoView({ behavior: "smooth" });
+            });
         }}
         aria-expanded={open}
         className="mt-6 inline-flex min-h-11 items-center gap-2 t-label text-accent transition-colors hover:text-accent-hover"
@@ -185,10 +190,10 @@ export function Journey() {
   }
 
   return (
-    <section id="journey" className="relative min-h-[180vh] px-6 sm:min-h-[200vh]">
+    <section id="journey" className="journey-live relative min-h-[180vh] px-6 sm:min-h-[200vh]">
       {/* stays put while the Earth crosses; unsticks when opened to read in full */}
       <div
-        className={`${open ? "" : "sticky top-0 min-h-svh cursor-grab active:cursor-grabbing"} touch-pan-y py-20 md:py-32`}
+        className={`journey-stage ${open ? "" : "sticky top-0 min-h-svh cursor-grab active:cursor-grabbing"} touch-pan-y py-20 md:py-32`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -196,6 +201,9 @@ export function Journey() {
       >
         <div className="mx-auto max-w-[920px]">
           <SectionLabel>Journey</SectionLabel>
+          <div className="journey-globe-space">
+            <span className="t-label">{JOURNEY.drag}</span>
+          </div>
           {/* window-seat glass — the story reads over the night flight */}
           <div
             data-earth-no-drag

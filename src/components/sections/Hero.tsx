@@ -224,7 +224,7 @@ function PortfolioOrbit({
       <div className="portfolio-orbit-core" aria-live="polite">
         <span>AT / Index</span>
         <strong>{focused.label}</strong>
-        <p>{focused.index}</p>
+        <p data-home-index={focused.hash === null || undefined}>{focused.index}</p>
       </div>
 
       {ORBIT_ROOMS.map((room) => {
@@ -253,7 +253,7 @@ function PortfolioOrbit({
             style={{ left: `${left}%`, top: `${top}%` }}
           >
             <RoomGlyphIcon glyph={room.glyph} />
-            <span className="portfolio-orbit-number">{room.index}</span>
+            <span className="portfolio-orbit-number" data-home-index={room.hash === null || undefined}>{room.index}</span>
             <span>{room.label}</span>
           </button>
         );

@@ -15,6 +15,7 @@ export function Nav() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const update = () => {
@@ -24,6 +25,21 @@ export function Nav() {
     update();
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
+  }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      document.documentElement.style.setProperty("--nav-height", `${nav.getBoundingClientRect().height}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--nav-height");
+    };
   }, []);
 
   useEffect(() => {
@@ -70,6 +86,7 @@ export function Nav() {
 
   return (
     <nav
+      ref={navRef}
       aria-label="Primary navigation"
       className="gate-chrome nav-root fixed inset-x-0 top-0 z-50"
       style={{ "--nav-silk": silkVar(active) } as CSSProperties}
@@ -82,7 +99,7 @@ export function Nav() {
         </div>
 
         <div className="nav-current nav-mobile-current" aria-live="polite">
-          <span>{current.index}</span>
+          <span data-home-index={current.hash === null || undefined}>{current.index}</span>
           {current.label}
         </div>
 
@@ -156,7 +173,7 @@ export function Nav() {
                   className={`nav-mobile-link ${active === room.id ? "nav-mobile-link-active" : ""}`}
                   style={{ "--door": silkVar(room.id) } as CSSProperties}
                 >
-                  <span>{room.index}</span>
+                  <span data-home-index={room.hash === null || undefined}>{room.index}</span>
                   <strong>{room.label}</strong>
                   <small>{room.line}</small>
                   <i aria-hidden>↗</i>
