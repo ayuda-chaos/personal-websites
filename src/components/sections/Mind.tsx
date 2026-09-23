@@ -245,12 +245,12 @@ export function Mind() {
       className={
         live
           ? // window-seat glass (Journey's pattern) — the words must read over the shells
-            "max-w-[560px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-8"
+            "mind-intro-card max-w-[560px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-8"
           : "max-sm:order-first"
       }
       data-mind-no-drag
     >
-      <h2 className={live ? "t-display" : "t-topic"}>{MIND.title}</h2>
+      <h1 className="t-display">{MIND.title}</h1>
 
       <div className="mt-7 flex flex-col gap-5">
         {MIND.intro.map((p) => (
@@ -271,7 +271,7 @@ export function Mind() {
             );
         }}
         aria-expanded={open}
-        className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-accent px-6 py-2.5 t-label text-accent transition-colors hover:bg-accent-soft"
+        className="mt-8 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-accent px-6 py-2.5 t-label text-accent transition-colors hover:bg-accent-soft"
       >
         <span className="h-1 w-1 rounded-full bg-accent" aria-hidden />
         {open ? `${MIND.readLess} −` : `${MIND.readMore} +`}
@@ -289,7 +289,7 @@ export function Mind() {
           transition={{ duration: 0.8, ease: EASE }}
           className="overflow-hidden"
         >
-          <article ref={articleRef} className="mx-auto max-w-[780px] pt-16">
+          <article ref={articleRef} className="mx-auto max-w-[68ch] pt-16">
             {/* the read system's header — derived, the words below stay verbatim */}
             <p className="mb-14 text-center t-label">
               {CHAPTERS.length} chapters · about {READ_MIN} min
@@ -311,7 +311,7 @@ export function Mind() {
                   <span className="t-label text-accent">{ROMAN[i]}</span>
                   <span className="h-px flex-1 bg-divider" />
                 </motion.div>
-                <motion.h3 variants={reveal} className="t-display mb-12 mt-8 text-center font-semibold">
+                <motion.h3 variants={reveal} className="t-topic mb-8 mt-6 text-center">
                   {ch.title}
                 </motion.h3>
 
@@ -320,7 +320,7 @@ export function Mind() {
                     // the one set-piece — a breathing dot over the line that stays
                     <motion.figure key={j} variants={reveal} className="my-20 text-center">
                       <span className="animate-soft-breath mx-auto mb-8 block h-1.5 w-1.5 rounded-full bg-accent" />
-                      <blockquote className="t-display italic">{block.text}</blockquote>
+                      <blockquote className="t-topic italic">{block.text}</blockquote>
                     </motion.figure>
                   ) : (
                     <motion.p key={j} variants={reveal} className="mb-6 t-body text-ink">
@@ -349,7 +349,7 @@ export function Mind() {
 
   if (!live) {
     return (
-      <section id="mind" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+      <section id="mind" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
         <SectionLabel>The mind</SectionLabel>
         <div className="grid items-center gap-12 sm:grid-cols-[320px_1fr]">
           <motion.div
@@ -377,13 +377,13 @@ export function Mind() {
           Stays positioned in BOTH states so LayerLabels resolves against this
           full-width wrapper, not the 200vh section. */}
       <div
-        className={`${open ? "relative" : "sticky top-0 cursor-grab active:cursor-grabbing"} touch-pan-y`}
+        className={`mind-stage ${open ? "relative" : "sticky top-0 cursor-grab active:cursor-grabbing"} touch-pan-y`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
-        <div className="relative mx-auto max-w-[920px] py-28 sm:py-32">
+        <div className="mind-intro-region relative mx-auto max-w-[920px] py-20 md:py-32">
           <SectionLabel>The mind</SectionLabel>
           {intro}
         </div>

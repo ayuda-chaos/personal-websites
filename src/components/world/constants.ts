@@ -3,6 +3,30 @@
 export const CAMERA_Z = 11;
 export const CAMERA_FOV = 46;
 
+/** The entrance should feel like a threshold, not a loading screen.
+ *  Pacing rebuilt on omswami.com's choreography (decoded from their bundle):
+ *  two acts — the copy lifts away first, THEN the field parts and the camera
+ *  travels through, ~3.4s total where v29 spent 1.26s. */
+export const GATE_DIVE_S = 2.6;
+export const GATE_DISMISS_MS = 3300;
+/** The gate world condenses out of black on first paint (their clouds_set
+ *  fade-in, 1.5s power3.out). */
+export const GATE_ARRIVE_S = 1.7;
+/** "Preparing the world" is a beat, not a spinner: even when every asset and
+ *  shader lands early, the reveal holds to this floor so the condensation
+ *  reads as staging instead of a race. On slow systems the wait simply runs
+ *  past it — the floor never extends a genuinely long load. */
+export const GATE_MIN_PREPARE_MS = 4200;
+/** Enter is withheld until the world has actually compiled (their
+ *  `body.wait` contract — the button rises only when everything behind the
+ *  door exists). A hard ceiling arms it anyway: a slow network must never
+ *  trap a visitor on the doorstep. Sized past the prepare floor plus the
+ *  compile ceiling so the escape hatch stays an escape hatch. */
+export const GATE_ARM_TIMEOUT_MS = 9000;
+/** If the canvas never reaches a painted frame, drop to the CSS threshold
+ *  instead of leaving the visitor staring at a dead loader. */
+export const GATE_BOOT_WATCHDOG_MS = 6000;
+
 export const COLOR_BG = "#191714";
 export const COLOR_INK = "#F3EDE1";
 export const COLOR_ACCENT = "#C77857";

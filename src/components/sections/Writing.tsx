@@ -22,17 +22,17 @@ const container = { hidden: {}, visible: { transition: { staggerChildren: 0.1 } 
  */
 export function Writing() {
   return (
-    <section id="writing" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+    <section id="writing" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
       <SectionLabel>Selected writing</SectionLabel>
-      <motion.h2
+      <motion.h1
         variants={reveal}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, margin: "-100px" }}
-        className="mb-12 t-display"
+        className="mb-9 t-display md:mb-12"
       >
         {WRITING_TITLE}
-      </motion.h2>
+      </motion.h1>
 
       {/* the open book — the featured essay lives on-site; the center
           hairline is the book's gutter */}
@@ -46,13 +46,13 @@ export function Writing() {
           href="/essay"
           className="group grid overflow-hidden rounded-md border border-border bg-ink/[0.03] transition-colors hover:border-accent/70 md:grid-cols-[1.1fr_1fr]"
         >
-          <div className="flex flex-col justify-between gap-10 p-8 sm:p-10">
+          <div className="flex flex-col justify-between gap-6 p-5 sm:p-8">
             <span className="t-label text-accent">Featured · read on-site</span>
-            <span className="t-topic text-ink transition-colors group-hover:text-accent">
+            <span className="t-topic writing-feature-title text-ink transition-colors group-hover:text-accent">
               {ESSAY_DOOR_TITLE}
             </span>
           </div>
-          <div className="flex flex-col justify-between gap-8 border-t border-border p-8 sm:p-10 md:border-l md:border-t-0">
+          <div className="flex flex-col justify-between gap-6 border-t border-border p-5 sm:p-8 md:border-l md:border-t-0">
             <p className="t-body italic">{ESSAY_DOOR_SUB}</p>
             <span className="t-label text-accent transition-colors group-hover:text-accent-hover">
               Read it here →
@@ -73,7 +73,7 @@ export function Writing() {
         {WRITINGS.map((w) => {
           const inner = (
             <>
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                 <span className="t-body text-ink transition-colors group-hover:text-accent">
                   {w.title}
                 </span>
@@ -82,7 +82,7 @@ export function Writing() {
                   {w.url && " ↗"}
                 </span>
               </div>
-              {w.excerpt && <p className="mt-2 t-label italic">{w.excerpt}</p>}
+              {w.excerpt && <p className="mt-2 t-label writing-excerpt">{w.excerpt}</p>}
             </>
           );
           return w.url ? (
@@ -92,7 +92,7 @@ export function Writing() {
               href={w.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block border-b border-border py-6 transition-all duration-300 first:border-t hover:pl-2"
+              className="group block border-b border-border py-6 transition-colors first:border-t"
             >
               {inner}
             </motion.a>
@@ -113,7 +113,7 @@ export function Writing() {
           href={WRITING_MORE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="t-label text-accent transition-colors hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center t-label text-accent transition-colors hover:text-accent-hover"
         >
           More on Substack →
         </a>

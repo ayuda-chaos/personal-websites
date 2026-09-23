@@ -34,7 +34,7 @@ function domain(url: string) {
  */
 export function Work() {
   return (
-    <section id="work" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+    <section id="work" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
       <SectionLabel>{WORK_LABEL}</SectionLabel>
 
       <motion.div
@@ -43,8 +43,8 @@ export function Work() {
         whileInView="visible"
         viewport={{ once: true, margin: "-100px" }}
       >
-        <h2 className="t-display">{WORK_TITLE}</h2>
-        <p className="mt-4 mb-12 t-body">{WORK_INTRO}</p>
+        <h1 className="t-display">{WORK_TITLE}</h1>
+        <p className="mt-4 mb-10 t-body md:mb-12">{WORK_INTRO}</p>
       </motion.div>
 
       {/* animate on mount — stagger parents that mount in-view never
@@ -59,7 +59,7 @@ export function Work() {
           <motion.article
             key={item.name}
             variants={reveal}
-            className={`group relative overflow-hidden rounded-2xl border border-border bg-[linear-gradient(145deg,rgba(255,250,242,0.055),rgba(255,250,242,0.012)_55%)] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-ink/25 hover:shadow-[0_24px_70px_-36px_rgba(229,138,99,0.55)] sm:p-9 ${
+            className={`work-project group relative overflow-hidden rounded-xl border border-border bg-[linear-gradient(145deg,rgba(255,250,242,0.055),rgba(255,250,242,0.012)_55%)] p-5 transition-[border-color,box-shadow] duration-300 hover:border-ink/25 hover:shadow-[0_24px_70px_-36px_rgba(229,138,99,0.55)] sm:p-8 ${
               i === 0 ? "md:col-span-2" : ""
             }`}
           >
@@ -68,15 +68,15 @@ export function Work() {
               className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-accent/[0.08] blur-3xl transition-transform duration-500 group-hover:scale-125"
             />
 
-            <header className="relative flex items-center justify-between gap-6 border-b border-divider pb-5">
-              <span className="font-mono text-[11px] font-semibold tabular-nums tracking-[0.12em] text-ink-faint">
+            <header className="relative flex items-center justify-between gap-3 border-b border-divider pb-5">
+              <span className="t-label tabular-nums text-ink-faint">
                 0{i + 1} / 0{WORK.length}
               </span>
               <Status status={item.status} />
             </header>
 
             <div className={`relative mt-7 ${i === 0 ? "md:grid md:grid-cols-[0.72fr_1.28fr] md:gap-12" : ""}`}>
-              <h3 className={`${i === 0 ? "text-[clamp(34px,5vw,64px)]" : "text-[30px]"} font-bold leading-[0.98] tracking-[-0.05em] text-ink`}>
+              <h3 className="t-topic work-project-title">
                 {item.name}
               </h3>
               <div className={i === 0 ? "mt-6 md:mt-0" : "mt-6"}>
@@ -88,9 +88,9 @@ export function Work() {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 t-label text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border px-4 t-label text-ink transition-colors hover:border-accent hover:text-accent"
                     >
-                      {domain(item.url)} <span aria-hidden>↗</span>
+                      <span className="break-all">{domain(item.url)}</span> <span aria-hidden>↗</span>
                     </a>
                   )}
                 </div>

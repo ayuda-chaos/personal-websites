@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWorld } from "./WorldProvider";
+import { GATE_STAGE } from "./gateBridge";
 
 /**
  * The Arrival (v14) — the entrance, re-registered to the field.
@@ -27,8 +28,8 @@ import { useWorld } from "./WorldProvider";
  * finite, a gate, and at that gate there is always a human standing." The
  * cool medium everywhere, one warm human aperture. Don't cool the core.
  *
- * Driven entirely by `world.dive` (0 -> 1 over GateChoreo's DIVE_S = 2.25s).
- * Timing is owned there and by Gate.tsx's 2350ms dismiss — not here.
+ * Driven entirely by `world.dive` (0 -> 1 over the shared gate duration).
+ * Timing is owned by constants.ts and Gate.tsx — not here.
  */
 
 const VERT = /* glsl */ `
@@ -42,7 +43,8 @@ void main() {
 const FRAG = /* glsl */ `
 precision mediump float;
 
-uniform float uTime, uDive, uAspect, uLat;
+uniform float uTime, uDive, uAspect, uLat, uArrive;
+uniform vec2  uGateCenter;
 varying vec2  vUv;
 
 // This layer sits ON TOP of everything (renderOrder 100, depthTest off) and is
@@ -58,17 +60,21 @@ float wv(vec2 p, vec2 d, float f, float s, float ph) {
 }
 
 void main() {
-  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+  vec2 p = (vUv - uGateCenter) * vec2(uAspect, 1.0);
   float r = length(p);
 
   // GateChoreo animates the dive MotionValue with ease [0.22,1,0.36,1] — an
-  // easeOutQuint that is ~65% complete 430ms into its 2.25s. Read raw, the
+  // fast ease that moves immediately while still preserving a visible collapse. Read raw, the
   // aperture was wide open before the collapse could be seen at all (captured
   // live). This power curve pushes the visual response back so the STILLING
   // reads first and the opening happens second. Never read uDive directly.
   // (NB: no backticks in this shader's comments — the whole FRAG is a JS
   // template literal and a stray backtick closes it. Cost one 500 here.)
   float d = pow(uDive, 2.6);
+
+  // the condensation — the medium wakes up soft and loudens into full
+  // agitation as it fades in (arrive), instead of popping at full amplitude
+  float arr = uArrive;
 
   // the collapse — one curve drives everything below
   float col_ = smoothstep(0.0, 0.75, d);
@@ -88,7 +94,7 @@ void main() {
   float w1 = wv(p, normalize(vec2( 0.22, 1.00)), 15.0 * spread, 0.075 * drift, 0.0);
   float w2 = wv(p, normalize(vec2( 1.00, 0.34)), 21.5 * spread, 0.052 * drift, 1.7);
   float w3 = wv(p, normalize(vec2(-0.62, 0.78)), 10.5 * spread, 0.034 * drift, 4.1);
-  float s = ((w1 + w2 + w3) / 3.0) * amp;
+  float s = ((w1 + w2 + w3) / 3.0) * amp * (0.55 + 0.45 * arr);
 
   // As it collapses everything folds toward ONE held band. The band must stay
   // a real band: at 0.42 amplitude the frame flattened into a uniform wash for
@@ -137,7 +143,7 @@ void main() {
   float veil = smoothstep(apert - 0.55, apert + 0.5, r);
   float fade = 1.0 - smoothstep(0.88, 1.0, d);
 
-  gl_FragColor = vec4(c, veil * fade);
+  gl_FragColor = vec4(c, veil * fade * arr);
 }
 `;
 
@@ -168,6 +174,8 @@ export function GateField() {
       uDive: { value: 0 },
       uAspect: { value: 1 },
       uLat: { value: world.tier === "full" ? 1 : 0 },
+      uArrive: { value: 0 },
+      uGateCenter: { value: new THREE.Vector2(0.5, 0.5) },
     }),
     [world.tier],
   );
@@ -177,7 +185,14 @@ export function GateField() {
     if (!m) return;
     m.uniforms.uTime.value = state.clock.elapsedTime;
     m.uniforms.uDive.value = world.dive.get();
+    m.uniforms.uArrive.value = world.arrive.get();
     m.uniforms.uAspect.value = size.width / Math.max(size.height, 1);
+    // the aperture follows the measured doorway, not the quad's centre
+    // (the quad is 1.06× the viewport — undo that overscan)
+    m.uniforms.uGateCenter.value.set(
+      0.5 + (GATE_STAGE.x - 0.5) / 1.06,
+      0.5 + (0.5 - GATE_STAGE.y) / 1.06,
+    );
   });
 
   if (world.gatePhase === "open") return null;

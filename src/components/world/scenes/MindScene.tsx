@@ -333,7 +333,7 @@ export function MindScene() {
     // is ~2.7 world, and at a fixed 2.3 its left lobe slid under the intro
     // card on wide screens (owner report) — the v14 scene-vs-DOM lesson.
     const halfW = state.viewport.width / 2;
-    g.position.set((wide ? halfW * 0.5 : 0) * (1 - travel * 0.85), 0, travel * TRAVEL_Z);
+    g.position.set((wide ? halfW * 0.5 : 0) * (1 - travel * 0.85), wide ? 0 : -0.7, travel * TRAVEL_Z);
     // no idle rotation (owner: fixed but flexible) — the brain holds its pose
     // until dragged (Mind.tsx writes mindSpin, the earthSpin pattern) and
     // stays where you leave it
@@ -410,3 +410,7 @@ export function MindScene() {
     </group>
   );
 }
+
+// fetch the brain as soon as the chunk lands — it is small (meshopt ~260K)
+// and the room may open before its own suspense finishes
+useGLTF.preload(BRAIN_URL);

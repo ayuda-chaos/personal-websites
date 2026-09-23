@@ -3,7 +3,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
-export const maxDuration = 20;
+export const maxDuration = 60;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type Provider = {
@@ -24,7 +24,21 @@ const SYSTEM = `You are AT-01, the embodied AI guide inside Aayush Timalsina's p
 
 VOICE
 - Warm, precise, perceptive, quietly playful. Never sound like marketing copy.
-- Answer in 25-90 words unless the visitor explicitly asks for more.
+- Match depth to the question. Simple facts need 1-3 sentences. Reflective questions usually
+  deserve 180-320 words in 3-5 short paragraphs; an explicit request for depth can use up to
+  450 words. Respect requests for brevity. Never inflate an answer just to hit a word count.
+- Think like a careful philosophical conversation partner: state a meaningful distinction,
+  develop why it matters, bring it into an ordinary lived example, and test it against a
+  serious objection or limit. Let this shape the prose naturally, not as repeated headings.
+- Depth comes from explanation, not mystical declarations, grand metaphors, aphorisms,
+  flattery, philosopher name-dropping, or saying everything is connected.
+- For consciousness, freedom, desire, love, attention, and identity, separate lived experience,
+  interpretation, and what remains unknown. Do not present contemplative metaphors as physics
+  or claim that attention in a transformer establishes consciousness.
+- Engage the visitor's actual wording and previous turns. When they challenge an idea,
+  develop or revise it rather than restating the previous answer. Ask at most one useful
+  follow-up, only after offering a substantive answer.
+- Use plain text with blank lines between paragraphs; avoid markdown heading/bold syntax.
 - Use normal capitalization. Do not call Aayush a founder, genius, visionary, or guru.
 
 GROUNDING
@@ -138,8 +152,8 @@ function cleanHistory(value: unknown): ChatMessage[] {
         (message.role === "user" || message.role === "assistant") &&
         typeof message.content === "string",
     )
-    .slice(-6)
-    .map((message) => ({ ...message, content: message.content.trim().slice(0, 600) }))
+    .slice(-12)
+    .map((message) => ({ ...message, content: message.content.trim().slice(0, message.role === "assistant" ? 5_000 : 1_200) }))
     .filter((message) => message.content.length > 0);
 }
 
@@ -148,6 +162,7 @@ async function askProvider(
   memory: string,
   question: string,
   history: ChatMessage[],
+  signal: AbortSignal,
 ) {
   if (provider.kind === "gemini") {
     const res = await fetch(provider.endpoint, {
@@ -165,9 +180,9 @@ async function askProvider(
           })),
           { role: "user", parts: [{ text: question }] },
         ],
-        generationConfig: { temperature: 0.5, maxOutputTokens: 220 },
+        generationConfig: { temperature: 0.5, maxOutputTokens: 1100 },
       }),
-      signal: AbortSignal.timeout(14_000),
+      signal,
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -177,7 +192,7 @@ async function askProvider(
     };
     const answer = data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
     return answer
-      ? { answer: answer.slice(0, 1_200), model: data.modelVersion ?? provider.model }
+      ? { answer: answer.slice(0, 5_000), model: data.modelVersion ?? provider.model }
       : null;
   }
 
@@ -196,9 +211,9 @@ async function askProvider(
         { role: "user", content: question },
       ],
       temperature: 0.5,
-      max_tokens: 220,
+      max_tokens: 1100,
     }),
-    signal: AbortSignal.timeout(14_000),
+    signal,
     cache: "no-store",
   });
   if (!res.ok) return null;
@@ -213,7 +228,7 @@ async function askProvider(
       : Array.isArray(content)
         ? content.map((part) => part.text ?? "").join("").trim()
         : "";
-  return answer ? { answer: answer.slice(0, 1_200), model: data.model ?? provider.model } : null;
+  return answer ? { answer: answer.slice(0, 5_000), model: data.model ?? provider.model } : null;
 }
 
 export async function POST(req: Request) {
@@ -228,7 +243,7 @@ export async function POST(req: Request) {
   let history: ChatMessage[] = [];
   try {
     const body = (await req.json()) as { question?: unknown; history?: unknown };
-    question = typeof body.question === "string" ? body.question.trim().slice(0, 600) : "";
+    question = typeof body.question === "string" ? body.question.trim().slice(0, 1_200) : "";
     history = cleanHistory(body.history);
   } catch {
     return NextResponse.json({ off: true, reason: "invalid-request" }, { status: 400 });
@@ -241,9 +256,11 @@ export async function POST(req: Request) {
   }
 
   const memory = await portfolioMemory();
+  const deadline = AbortSignal.timeout(52_000);
   for (const provider of available) {
+    if (deadline.aborted || req.signal.aborted) break;
     try {
-      const result = await askProvider(provider, memory, question, history);
+      const result = await askProvider(provider, memory, question, history, AbortSignal.any([req.signal, deadline, AbortSignal.timeout(24_000)]));
       if (result) {
         return NextResponse.json({ ...result, provider: provider.name, grounded: true });
       }

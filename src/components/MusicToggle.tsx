@@ -66,11 +66,15 @@ export function MusicToggle() {
 
   // Expose start method on the element for Gate to call
   useEffect(() => {
+    if (missing) {
+      delete (window as unknown as Record<string, unknown>).__startMusic;
+      return;
+    }
     (window as unknown as Record<string, () => void>).__startMusic = fadeIn;
     return () => {
       delete (window as unknown as Record<string, unknown>).__startMusic;
     };
-  }, [fadeIn]);
+  }, [fadeIn, missing]);
 
   if (missing) return null;
 

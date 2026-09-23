@@ -1,23 +1,36 @@
 "use client";
 
-import { Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { EffectComposer, Bloom, N8AO, SMAA, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { EffectComposer as PostEffectComposer, Bloom, N8AO, SMAA, ToneMapping } from "@react-three/postprocessing";
+import { EffectComposer, ToneMappingMode } from "postprocessing";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { Atmosphere } from "./Atmosphere";
+import { KTX2Support, TextureFallback } from "./assetPipeline";
 import { Backdrop } from "./Backdrop";
 import { CAMERA_Z } from "./constants";
 import { GateField } from "./GateField";
+import { GateMist } from "./GateMist";
 import { GateDoor } from "./GateDoor";
 import { FieldScene } from "./scenes/FieldScene";
-import { GroundsScene } from "./scenes/GroundsScene";
-import { HomeScene } from "./scenes/HomeScene";
-import { JourneyScene } from "./scenes/JourneyScene";
-import { MindScene } from "./scenes/MindScene";
 import { SkyScene } from "./scenes/SkyScene";
 import { useWorld } from "./WorldProvider";
+
+// The threshold renders from a small critical chunk. The detailed estate and
+// room-specific worlds download in parallel without delaying the first gate.
+const GroundsScene = lazy(() =>
+  import("./scenes/GroundsScene").then((module) => ({ default: module.GroundsScene })),
+);
+const HomeScene = lazy(() =>
+  import("./scenes/HomeScene").then((module) => ({ default: module.HomeScene })),
+);
+const JourneyScene = lazy(() =>
+  import("./scenes/JourneyScene").then((module) => ({ default: module.JourneyScene })),
+);
+const MindScene = lazy(() =>
+  import("./scenes/MindScene").then((module) => ({ default: module.MindScene })),
+);
 
 /** Subtle pointer parallax — the world leans toward your attention. Enter at
  *  the gate pushes the camera through the aperture and back to rest. */
@@ -32,26 +45,102 @@ function CameraRig() {
     // then GateChoreo's `dive.set(0)` snapped the target back to CAMERA_Z —
     // the house appeared to zoom out right after the gate cleared (owner
     // report; visible in the screencast). This curve goes IN and back OUT
-    // within the dive itself: 0 at dive 0, peak ~675ms, 0 again at dive 1, so
+    // within the dive itself: 0 at dive 0, one brief push, 0 again at dive 1, so
     // the reset is a no-op and there is no discontinuity to see. The exponent
     // places the closest point where the veil actually clears — raising it
     // pushes the peak later, lowering it earlier.
     const push = Math.sin(Math.pow(THREE.MathUtils.clamp(world.dive.get(), 0, 1), 4.6) * Math.PI);
-    cam.position.z = THREE.MathUtils.damp(cam.position.z, CAMERA_Z - push * 1.4, 3, dt);
+    cam.position.z = THREE.MathUtils.damp(cam.position.z, CAMERA_Z - push * 1.6, 3, dt);
     cam.lookAt(0, 0, 0);
   });
   return null;
 }
 
+/** Build the full-quality post stack while the entrance still covers the
+ *  world. The first N8AO/SMAA render compiles a sizeable shader graph; paying
+ *  that cost after the door disappears creates a visible desktop freeze. */
+function PostEffects({
+  active,
+  prepare,
+  ambientOcclusion,
+  onPrepared,
+}: {
+  active: boolean;
+  prepare: boolean;
+  ambientOcclusion: boolean;
+  onPrepared: () => void;
+}) {
+  const composer = useRef<EffectComposer>(null);
+  const ambientPass = useRef<{ enabled: boolean } | null>(null);
+  const prepared = useRef(false);
+
+  useEffect(() => {
+    if (ambientPass.current) ambientPass.current.enabled = ambientOcclusion;
+  }, [ambientOcclusion]);
+
+  useFrame((state, delta) => {
+    if (active) return;
+    if (!prepare || prepared.current || !composer.current) {
+      // A positive render priority makes R3F skip its automatic render —
+      // this subscriber owns the frame. While the post stack is still
+      // warming (or worldReady never arrives), the scene must still paint:
+      // an early return here left the canvas permanently black (caught
+      // live — the gate, the door, the world, all dead behind the shell).
+      // If prepare never comes this keeps the whole site rendering at
+      // raw quality instead of a void.
+      state.gl.render(state.scene, state.camera);
+      return;
+    }
+    prepared.current = true;
+    composer.current.render(delta);
+    onPrepared();
+  }, 2);
+
+  return (
+    <PostEffectComposer ref={composer} enabled={active}>
+      <N8AO
+        ref={ambientPass}
+        halfRes
+        aoRadius={1.4}
+        intensity={2.1}
+        distanceFalloff={0.7}
+        color="#0d0a08"
+      />
+      <Bloom intensity={0.55} luminanceThreshold={0.8} luminanceSmoothing={0.3} mipmapBlur />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      <SMAA />
+    </PostEffectComposer>
+  );
+}
+
 export default function WorldCanvas() {
   const world = useWorld();
   const full = world.tier === "full";
+  const atGate = world.gatePhase !== "open";
+  const [effectsPrepared, setEffectsPrepared] = useState(false);
+  const [deferredPreparation, setDeferredPreparation] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("world-effects-ready", effectsPrepared);
+    return () => document.documentElement.classList.remove("world-effects-ready");
+  }, [effectsPrepared]);
+
+  useEffect(() => {
+    if (world.gatePhase !== "open" || effectsPrepared || !world.worldReady) {
+      return;
+    }
+    const timer = window.setTimeout(() => setDeferredPreparation(true), 900);
+    return () => window.clearTimeout(timer);
+  }, [effectsPrepared, world.gatePhase, world.worldReady]);
 
   return (
     <div aria-hidden className="world-fade pointer-events-none fixed inset-0 z-0">
       <Canvas
+        // Keep the full tier's shadow variants compiled behind the entrance.
+        // Toggling shadows only after the door closed caused the first visible
+        // home frame to stall while every material built its shadow program.
         shadows={full}
-        dpr={full ? [1, 1.5] : 1}
+        dpr={atGate ? 1 : full ? [1, 1.5] : 1}
         camera={{ fov: 46, position: [0, 0, 11], near: 0.1, far: 60 }}
         gl={{ antialias: false, powerPreference: "high-performance" }}
         onCreated={(state) => {
@@ -92,28 +181,31 @@ export default function WorldCanvas() {
         <Atmosphere />
         <CameraRig />
         <SkyScene />
-        <Suspense fallback={null}>
-          <GroundsScene />
-          <HomeScene />
-        </Suspense>
-        <GateField />
-        <GateDoor />
-        <Suspense fallback={null}>
-          <JourneyScene />
-        </Suspense>
-        <MindScene />
+        {/* Independent boundaries let the critical villa commit as soon as
+            its textures resolve; the decorative grounds never hold it back.
+            KTX2Support owns the one transcoder pool; TextureFallback retries
+            a subtree on the plain sources if the KTX2 path ever fails — one
+            scene's fallback never stalls the others. */}
+        <KTX2Support>
+          <Suspense fallback={null}><TextureFallback><HomeScene /></TextureFallback></Suspense>
+          <Suspense fallback={null}><TextureFallback><GroundsScene /></TextureFallback></Suspense>
+          <GateField />
+          <GateMist />
+          <GateDoor />
+          <Suspense fallback={null}>
+            <TextureFallback><JourneyScene /></TextureFallback>
+          </Suspense>
+          <Suspense fallback={null}><MindScene /></Suspense>
+        </KTX2Support>
+        {/* N8AO grounds every contact edge; Bloom keeps its raw-HDR threshold
+            semantics before ACES; SMAA finishes the antialias:false canvas. */}
         {full && (
-          <EffectComposer>
-            {/* N8AO grounds every contact edge; Bloom keeps its raw-HDR
-                threshold semantics BEFORE ToneMapping; ACES restores filmic
-                highlight rolloff (the composer otherwise disables the
-                renderer's tone mapping — the raw-clip speckle bug); SMAA
-                because the canvas runs antialias:false. */}
-            <N8AO halfRes aoRadius={1.4} intensity={2.1} distanceFalloff={0.7} color="#0d0a08" />
-            <Bloom intensity={0.55} luminanceThreshold={0.8} luminanceSmoothing={0.3} mipmapBlur />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-            <SMAA />
-          </EffectComposer>
+          <PostEffects
+            active={effectsPrepared}
+            prepare={world.worldReady && (world.gatePhase === "pending" || deferredPreparation)}
+            ambientOcclusion={world.gatePhase !== "diving"}
+            onPrepared={() => setEffectsPrepared(true)}
+          />
         )}
       </Canvas>
     </div>

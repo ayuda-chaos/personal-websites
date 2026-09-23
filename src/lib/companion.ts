@@ -1,3 +1,4 @@
+import { matchReflection } from "@/lib/companionReflections";
 import { COMPANION } from "@/lib/content";
 import { VOICE, VOICE_FALLBACK, type VoiceEntry } from "@/lib/companionVoice";
 
@@ -79,6 +80,9 @@ export function resolveIntent(raw: string): Intent {
 
   const dest = destinationMatch(q);
   if (dest && dest.score >= 3) return { kind: "nav", hash: dest.hash, label: dest.label };
+
+  const reflection = matchReflection(q);
+  if (reflection) return { kind: "say", entry: reflection };
 
   const said = voiceMatch(q);
   if (said) return { kind: "say", entry: said };

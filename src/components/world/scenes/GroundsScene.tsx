@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useWorld } from "../WorldProvider";
+import { useCompressedTexture } from "../assetPipeline";
 import { CAMERA_Z, mulberry32 } from "../constants";
 import { effNight } from "../sunScrub";
 import { collectParts, scaleUV, type PartsBag } from "./houseGeometry";
@@ -33,6 +33,19 @@ const FLY_COUNT = 6;
 const MOTH_COUNT = 9; // 3 per bollard
 const FLY_SKIES = new Set(["Clear", "Clouds", "Fog"]);
 const MAX_FLOWERS = 14;
+const GROUNDS_TEXTURES = {
+  concD: "/textures/concrete_floor_worn_02_diff_1k.jpg",
+  concN: "/textures/concrete_floor_worn_02_nor_gl_1k.jpg",
+  concR: "/textures/concrete_floor_worn_02_rough_1k.jpg",
+  concA: "/textures/concrete_floor_worn_02_ao_1k.jpg",
+  woodD: "/textures/brown_planks_09_diff_1k.jpg",
+  woodN: "/textures/brown_planks_09_nor_gl_1k.jpg",
+  woodR: "/textures/brown_planks_09_rough_1k.jpg",
+  metD: "/textures/metal009_color_1k.jpg",
+  metN: "/textures/metal009_nor_gl_1k.jpg",
+  metR: "/textures/metal009_rough_1k.jpg",
+  metM: "/textures/metal009_metal_1k.jpg",
+} as const;
 const PLATFORM_TOP = 0.1;
 // flagstones ride a gravel bed on the platform — this is the walking surface
 const GROUND = PLATFORM_TOP + 0.048;
@@ -566,21 +579,7 @@ export function GroundsScene() {
   useEffect(() => () => texture.dispose(), [texture]);
 
   // shared CC0 sets (drei-cached with HomeScene) + the procedural canvases
-  const pbr = useTexture({
-    concD: "/textures/concrete_floor_worn_02_diff_1k.jpg",
-    concN: "/textures/concrete_floor_worn_02_nor_gl_1k.jpg",
-    concR: "/textures/concrete_floor_worn_02_rough_1k.jpg",
-    concA: "/textures/concrete_floor_worn_02_ao_1k.jpg",
-    woodD: "/textures/brown_planks_09_diff_1k.jpg",
-    woodN: "/textures/brown_planks_09_nor_gl_1k.jpg",
-    woodR: "/textures/brown_planks_09_rough_1k.jpg",
-    // v19: metal_plate_02 replaced by the brushed Metal009 set (see
-    // HomeScene + SOURCES.md) — same keys, drei cache still shared
-    metD: "/textures/metal009_color_1k.jpg",
-    metN: "/textures/metal009_nor_gl_1k.jpg",
-    metR: "/textures/metal009_rough_1k.jpg",
-    metM: "/textures/metal009_metal_1k.jpg",
-  });
+  const pbr = useCompressedTexture(GROUNDS_TEXTURES);
   const foliage = useMemo(() => foliageTexture(), []);
   useEffect(() => () => foliage.dispose(), [foliage]);
   const bark = useMemo(() => barkTexture(), []);

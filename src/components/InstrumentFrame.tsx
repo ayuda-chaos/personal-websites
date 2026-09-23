@@ -150,36 +150,39 @@ export function InstrumentFrame() {
   const kathmanduDay = time.kathmanduHour >= 6 && time.kathmanduHour < 18;
 
   return (
-    <aside aria-label="Live information" className="home-instruments rise rise-1">
+    <aside aria-label="Live information" className="home-instruments rise rise-1" data-no-drag>
       <section aria-label={`${LOCATION} weather`} className="home-inst">
         <header className="home-inst-head">
           <span>{LOCATION}</span>
-          {weather.high !== null && weather.low !== null && (
-            <span className="home-inst-hl">H {weather.high}° · L {weather.low}°</span>
-          )}
           {weatherLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
         </header>
-        <p aria-live="polite" aria-atomic="true" className="home-inst-primary">
-          <strong className="home-inst-value">
-            {weather.temp === null ? "—" : weather.temp}°F
-          </strong>
+        <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-weather">
+          <strong className="home-inst-value">{weather.temp === null ? "—" : weather.temp}°F</strong>
           <span className="capitalize">{weather.description}</span>
         </p>
+        {weather.high !== null && weather.low !== null && (
+          <p className="home-inst-hl">H {weather.high}° · L {weather.low}°</p>
+        )}
         {micro.length > 0 && <p className="home-inst-micro">{micro.join(" · ")}</p>}
         <SunArc sunrise={weather.sunrise} sunset={weather.sunset} minutes={time.dallasMinutes} />
       </section>
 
       <section aria-label={HOME.statusLabel} className="home-inst home-inst-right">
         <header className="home-inst-head">
-          <span>{HOME.statusLabel}{time.dallasDate ? ` · ${time.dallasDate}` : ""}</span>
+          <span className="home-inst-heading">
+            {HOME.statusLabel}
+            {time.dallasDate && <span className="home-inst-date">{time.dallasDate}</span>}
+          </span>
           {clockLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
         </header>
         <p className="home-inst-primary home-inst-clock">
-          {time.dallas} <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
+          <span className="home-inst-time">{time.dallas}</span>
+          <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
           {weatherLive && <DayDot day={!weather.isNight} />}
         </p>
         <p className="home-inst-primary home-inst-clock">
-          {time.kathmandu} <em>NPT · Kathmandu</em>
+          <span className="home-inst-time">{time.kathmandu}</span>
+          <em>NPT · Kathmandu</em>
           {time.kathmanduHour >= 0 && <DayDot day={kathmanduDay} />}
         </p>
         {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (

@@ -11,18 +11,18 @@ const container = { hidden: {}, visible: { transition: { staggerChildren: 0.08 }
 /** The doorstep: the appointment desk leads, the links wait quietly beneath. */
 export function Elsewhere() {
   return (
-    <section id="links" className="mx-auto max-w-[1080px] px-6 py-28 sm:py-36">
+    <section id="links" className="room-reading mx-auto max-w-[1080px] px-6 py-20 md:py-36">
       <SectionLabel>Elsewhere</SectionLabel>
 
-      <motion.h2
+      <motion.h1
         variants={reveal}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, margin: "-100px" }}
-        className="mb-12 t-display"
+        className="mb-9 t-display md:mb-12"
       >
         {ELSEWHERE_TITLE}
-      </motion.h2>
+      </motion.h1>
 
       {/* animate on mount — stagger parents that mount in-view never
           propagate whileInView (rooms open at their top) */}

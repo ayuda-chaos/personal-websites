@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { motionValue, type MotionValue } from "framer-motion";
 import { computeTier, type Tier } from "./useQualityTier";
+import { GATE_MIN_PREPARE_MS } from "./constants";
 
 /** Sections the world listens to. Each drives one scene's 0→1 progress. */
 export const SECTION_IDS = [
@@ -27,13 +29,33 @@ export const SECTION_IDS = [
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export type GatePhase = "pending" | "diving" | "open";
+/** Staged load: assets still in flight → decoded + shaders warming → settled. */
+export type WorldPhase = "preparing" | "warming" | "ready";
 
 type World = {
   tier: Tier;
+  /** False during the SSR/off assumption window, true once computeTier() ran.
+   *  The gate must not arm Enter or show the off-tier copy before this — the
+   *  unresolved window used to flash "Lightweight entrance" + an armed
+   *  button on every load (caught live). */
+  tierReady: boolean;
   /** Flip the world off (reduced motion at runtime, WebGL context loss). */
   degrade: () => void;
   gatePhase: GatePhase;
   setGatePhase: (p: GatePhase) => void;
+  /** The lightweight gate shader + door have painted at least one frame. */
+  gateReady: boolean;
+  setGateReady: (ready: boolean) => void;
+  /** Critical home textures are decoded and their shaders are warmed. */
+  worldReady: boolean;
+  setWorldReady: (ready: boolean) => void;
+  /** Which beat of the staged load the world is in (drives the gate copy). */
+  worldPhase: WorldPhase;
+  setWorldPhase: (phase: WorldPhase) => void;
+  /** worldReady held to the GATE_MIN_PREPARE_MS floor — the gate shows
+   *  "World ready" and arms Enter on this, never on the raw compile flag, so
+   *  fast systems still get the full staged reveal. */
+  revealReady: boolean;
   /** Per-section scroll progress, 0 = section top at viewport bottom, 1 = bottom at top. */
   progress: Record<SectionId, MotionValue<number>>;
   /** Pointer in NDC: x right, y up, both -1..1. */
@@ -41,6 +63,8 @@ type World = {
   scrollY: MotionValue<number>;
   /** 0 = the field drifts freely, 1 = attention has stilled it (RawThoughts). */
   stillness: MotionValue<number>;
+  /** 0→1: the gate world condenses out of black once the canvas has painted. */
+  arrive: MotionValue<number>;
   /** 0→1: on Enter, the gate clouds part radially past the camera. */
   dive: MotionValue<number>;
   /** Manual Earth rotation from dragging the Journey stage; y unbounded, x clamped ±0.9 at write time. */
@@ -61,15 +85,52 @@ export function useWorld(): World {
 
 export function WorldProvider({ children }: { children: ReactNode }) {
   // Starts "off" (matches the server render), upgrades a frame after mount
-  // so the HTML paints before the canvas boots.
+  // so the HTML paints before the canvas boots. tierReady marks the end of
+  // the assumption window so consumers don't act on the guess.
   const [tier, setTier] = useState<Tier>("off");
+  const [tierReady, setTierReady] = useState(false);
   useEffect(() => {
-    const raf = requestAnimationFrame(() => setTier(computeTier()));
+    const raf = requestAnimationFrame(() => {
+      setTier(computeTier());
+      setTierReady(true);
+    });
     return () => cancelAnimationFrame(raf);
   }, []);
-  const degrade = useCallback(() => setTier("off"), []);
+  const [gateReady, setGateReady] = useState(false);
+  const [worldReady, setWorldReady] = useState(false);
+  const [worldPhase, setWorldPhase] = useState<WorldPhase>("preparing");
+  const [revealReady, setRevealReady] = useState(false);
+  // when the live gate took the stage — the prepare floor is measured from
+  // here so a visitor who replays (?intro) mid-session isn't re-held
+  const gateBootAt = useRef(0);
+  const degrade = useCallback(() => {
+    setTier("off");
+    setGateReady(false);
+    setWorldReady(false);
+    setWorldPhase("preparing");
+    setRevealReady(false);
+  }, []);
 
   const [gatePhase, setGatePhase] = useState<GatePhase>("open");
+
+  useEffect(() => {
+    if (gatePhase === "pending" && !gateBootAt.current) {
+      gateBootAt.current = performance.now();
+    }
+  }, [gatePhase]);
+
+  // The reveal is held, never the work: the engine reports ready when it is,
+  // but the gate only shows "World ready" + arms Enter once the preparing
+  // beat has had its GATE_MIN_PREPARE_MS moment (or immediately, on systems
+  // where loading genuinely took longer). This is the deliberate long-beat
+  // the reference site gets from always loading a full asset pack — we get
+  // the same pacing while actually finishing early on fast machines.
+  useEffect(() => {
+    if (!worldReady || revealReady) return;
+    const wait = Math.max(0, gateBootAt.current + GATE_MIN_PREPARE_MS - performance.now());
+    const t = window.setTimeout(() => setRevealReady(true), wait);
+    return () => window.clearTimeout(t);
+  }, [revealReady, worldReady]);
 
   const values = useMemo(
     () => ({
@@ -79,6 +140,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
       pointer: { x: motionValue(0), y: motionValue(0) },
       scrollY: motionValue(0),
       stillness: motionValue(0),
+      arrive: motionValue(0),
       dive: motionValue(0),
       earthSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
       houseSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
@@ -97,8 +159,22 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   }, [values]);
 
   const world = useMemo<World>(
-    () => ({ tier, degrade, gatePhase, setGatePhase, ...values }),
-    [tier, degrade, gatePhase, values],
+    () => ({
+      tier,
+      tierReady,
+      degrade,
+      gatePhase,
+      setGatePhase,
+      gateReady,
+      setGateReady,
+      worldReady,
+      setWorldReady,
+      worldPhase,
+      setWorldPhase,
+      revealReady,
+      ...values,
+    }),
+    [tier, tierReady, degrade, gatePhase, gateReady, worldReady, worldPhase, revealReady, values],
   );
 
   return <WorldContext.Provider value={world}>{children}</WorldContext.Provider>;

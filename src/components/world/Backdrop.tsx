@@ -86,11 +86,14 @@ export function Backdrop() {
       1.5,
       dt,
     );
-    // the gate's aperture stays deep until you've come in
+    // Keep the untouched gate deep, then lift the home exposure as soon as
+    // the visitor enters so the opening reveals a world rather than a dark
+    // interval. The field itself still owns the visual cover before Enter.
+    const entering = world.gatePhase === "diving";
     m.uniforms.uDim.value = THREE.MathUtils.damp(
       m.uniforms.uDim.value,
-      world.gatePhase === "open" ? 1 : 0.5,
-      1.5,
+      world.gatePhase === "pending" ? 0.5 : 1,
+      entering ? 3.2 : 1.5,
       dt,
     );
   });

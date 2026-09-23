@@ -32,29 +32,28 @@ const container = { hidden: {}, visible: { transition: { staggerChildren: 0.14 }
  */
 export function About() {
   return (
-    <section id="about" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+    <section id="about" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
       <SectionLabel>About</SectionLabel>
-      <motion.h2
+      <motion.h1
         variants={reveal}
         initial="hidden"
         whileInView="visible"
         viewport={{ once: true, margin: "-100px" }}
-        className="mb-14 t-display"
+        className="mb-9 t-display md:mb-14"
       >
         {ABOUT_TITLE}
-      </motion.h2>
+      </motion.h1>
 
-      <div className="grid gap-12 lg:grid-cols-[340px_1fr] lg:gap-16">
+      <div className="about-layout">
         {/* the founder readout, with Full Circle under it (owner, 2026-07-26:
             "move this to down of boxes… not written at bottom"). NOT sticky —
             a sticky plate is what let the in-flow collage slide over it. */}
-        <div>
-          <motion.aside
+        <motion.aside
             variants={reveal}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-100px" }}
-            className="about-inst relative"
+            className="about-inst about-readout relative"
           >
             <p className="about-inst-head">
               <span>{ABOUT_PLATE_LABEL}</span>
@@ -73,19 +72,6 @@ export function About() {
             </ul>
           </motion.aside>
 
-          {/* Full Circle — his college collage, under the readout */}
-          <motion.figure
-            variants={reveal}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-80px" }}
-            className="mt-10 flex flex-col items-center"
-          >
-            <CollageCard />
-            <figcaption className="about-figcap">{HERO_ART_CAPTION}</figcaption>
-          </motion.figure>
-        </div>
-
         {/* the story — dark room, no panel */}
         {/* animate on mount: rooms open at their top (hub-and-spoke), and a
             stagger parent that mounts in-view never propagates whileInView */}
@@ -93,7 +79,7 @@ export function About() {
           variants={container}
           initial="hidden"
           animate="visible"
-          className="flex flex-col gap-8"
+          className="about-story"
         >
           {ABOUT.map((p) => (
             <motion.p key={p} variants={reveal} className="t-body text-ink">
@@ -101,6 +87,18 @@ export function About() {
             </motion.p>
           ))}
         </motion.div>
+
+        {/* Full Circle — his college collage, under the readout */}
+        <motion.figure
+          variants={reveal}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-80px" }}
+          className="about-art flex flex-col items-center"
+        >
+          <CollageCard />
+          <figcaption className="about-figcap">{HERO_ART_CAPTION}</figcaption>
+        </motion.figure>
       </div>
     </section>
   );

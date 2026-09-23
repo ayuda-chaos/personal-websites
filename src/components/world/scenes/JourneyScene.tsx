@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useTexture, Html } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { useWorld } from "../WorldProvider";
+import { useCompressedTexture } from "../assetPipeline";
 
 const R = 1;
 // lat/long (deg) → point on a sphere of radius r.
@@ -22,6 +23,12 @@ const DALLAS = latLng(32.8, -96.8);
 // ×2.5 into HDR so the high bloom threshold catches ONLY these brights
 const ARC = new THREE.Color("#D97757").multiplyScalar(2.2);
 const BRIGHT = new THREE.Color("#F0A987").multiplyScalar(2.5);
+// deferred world — .ktx2 while the session supports it, sources otherwise
+const EARTH_TEXTURES = {
+  day: "/textures/earth_day.jpg",
+  clouds: "/textures/earth_clouds.jpg",
+  lights: "/textures/earth_lights.png",
+} as const;
 
 const smooth = (v: number, a: number, b: number) => {
   const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1);
@@ -115,14 +122,10 @@ export function JourneyScene() {
   const arcMat = useRef<THREE.MeshBasicMaterial>(null);
   const size = useThree((s) => s.size);
   const leanK = useRef(1);
-  const [day, clouds, lights] = useTexture(
-    ["/textures/earth_day.jpg", "/textures/earth_clouds.jpg", "/textures/earth_lights.png"],
-    (txs) => {
-      const arr = txs as THREE.Texture[];
-      arr[0].colorSpace = THREE.SRGBColorSpace; // day + lights feed the custom
-      arr[2].colorSpace = THREE.SRGBColorSpace; // shader; clouds stay as-is
-    },
-  );
+  const { day, clouds, lights } = useCompressedTexture(EARTH_TEXTURES, (t) => {
+    t.day.colorSpace = THREE.SRGBColorSpace; // day + lights feed the custom
+    t.lights.colorSpace = THREE.SRGBColorSpace; // shader; clouds stay as-is
+  });
   const occluders = [globe] as unknown as RefObject<THREE.Object3D>[];
 
   const globeUniforms = useMemo(
@@ -215,8 +218,12 @@ export function JourneyScene() {
     const wide = size.width / size.height > 1.1;
 
     // rises early, holds whole beside the story, sinks away at the end
-    g.position.set(wide ? 2.4 : 0, -6 + enter * (wide ? 5.9 : 5.2) - exit * 4.5, 4);
-    g.scale.setScalar(wide ? 1.2 + enter * 0.6 : 1.0 + enter * 0.4);
+    g.position.set(
+      wide ? 2.4 : 0,
+      (wide ? -6 + enter * 5.9 : -4.7 + enter * 5.6) - exit * 4.5,
+      4,
+    );
+    g.scale.setScalar(wide ? 1.2 + enter * 0.6 : 0.78 + enter * 0.32);
     // the slow turn of the crossing + it leans to meet your attention,
     // plus whatever spin your hands have given it (drag on the Journey stage)
     const dragging = world.earthSpin.dragging.get();
@@ -328,7 +335,7 @@ export function JourneyScene() {
 
         {active && (
           <>
-            <Html position={KATHMANDU.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none select-none">
+            <Html position={KATHMANDU.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none hidden select-none md:block">
               {/* offset right of the dot (md+) so the chip clears the story
                   card and sits over the dark globe; on phones the card overlays
                   the globe anyway — an offset would push the chip offscreen */}
@@ -337,7 +344,7 @@ export function JourneyScene() {
                 Nepal
               </span>
             </Html>
-            <Html position={DALLAS.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none select-none">
+            <Html position={DALLAS.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none hidden select-none md:block">
               <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/70 px-3 py-1 t-label text-ink backdrop-blur-sm shadow-[0_2px_14px_rgba(0,0,0,0.55)]">
                 <span className="animate-soft-breath h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
                 USA

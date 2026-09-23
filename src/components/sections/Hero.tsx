@@ -265,21 +265,62 @@ function PortfolioOrbit({
 function StaticHouse() {
   return (
     <div className="home-static-house" aria-hidden>
-      <svg viewBox="0 0 320 300">
+      <svg viewBox="0 0 420 280">
         <defs>
           <linearGradient id="static-house-wall" x1="0" y1="0" x2="1" y2="1">
-            <stop stopColor="#8c7459" />
-            <stop offset="1" stopColor="#4f4032" />
+            <stop stopColor="#a88a6c" />
+            <stop offset="1" stopColor="#66503e" />
           </linearGradient>
+          <linearGradient id="static-house-glass" x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#f0c27a" stopOpacity=".72" />
+            <stop offset=".45" stopColor="#8f7155" stopOpacity=".58" />
+            <stop offset="1" stopColor="#191a1b" stopOpacity=".9" />
+          </linearGradient>
+          <filter id="static-house-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
         </defs>
-        <ellipse cx="160" cy="265" rx="124" ry="22" fill="#090807" opacity=".42" />
-        <path d="M48 122 160 35l112 87v128H48z" fill="url(#static-house-wall)" stroke="#d6b58f" strokeOpacity=".28" />
-        <path d="M30 128 160 20l130 108" fill="none" stroke="#a75a41" strokeWidth="17" strokeLinecap="round" />
-        <path d="M132 250v-85h56v85" fill="#211913" stroke="#e7bf79" strokeOpacity=".4" />
-        {[72, 114, 206, 248].map((x, index) => (
-          <rect key={x} x={x} y={index % 2 ? 140 : 158} width="25" height="34" fill="#e7bf79" opacity={0.42 + index * 0.08} />
+        <ellipse cx="216" cy="252" rx="174" ry="19" fill="#050505" opacity=".52" />
+        <ellipse cx="270" cy="228" rx="82" ry="24" fill="#e9ad68" opacity=".12" filter="url(#static-house-glow)" />
+
+        {/* lower floor + cantilevered upper volume */}
+        <rect x="92" y="142" width="238" height="96" fill="url(#static-house-wall)" stroke="#d7baa0" strokeOpacity=".32" />
+        <rect x="42" y="63" width="302" height="101" fill="url(#static-house-wall)" stroke="#d7baa0" strokeOpacity=".34" />
+        <rect x="34" y="56" width="320" height="10" rx="2" fill="#6d4a34" />
+        <rect x="84" y="234" width="262" height="8" fill="#493a30" />
+
+        {/* glass rooms */}
+        {[60, 137, 214].map((x) => (
+          <g key={x}>
+            <rect x={x} y="79" width="62" height="68" fill="url(#static-house-glass)" stroke="#d8b88e" strokeOpacity=".42" />
+            <line x1={x + 31} y1="82" x2={x + 31} y2="145" stroke="#171819" strokeOpacity=".55" />
+          </g>
         ))}
-        <circle cx="160" cy="105" r="18" fill="#e58a63" opacity=".6" />
+        {[111, 190].map((x) => (
+          <g key={x}>
+            <rect x={x} y="157" width="64" height="66" fill="url(#static-house-glass)" stroke="#d8b88e" strokeOpacity=".36" />
+            <line x1={x + 32} y1="160" x2={x + 32} y2="221" stroke="#171819" strokeOpacity=".55" />
+          </g>
+        ))}
+
+        {/* entry wing, villa slats and lit seam */}
+        <rect x="330" y="119" width="56" height="119" fill="#49382d" stroke="#be9874" strokeOpacity=".35" />
+        {[337, 346, 355, 364, 373].map((x) => (
+          <rect key={x} x={x} y="128" width="4" height="103" fill="#7a5031" />
+        ))}
+        <rect x="344" y="157" width="33" height="75" fill="#242124" stroke="#c39a70" strokeOpacity=".45" />
+        <rect x="345" y="156" width="31" height="3" fill="#f0c27a" opacity=".9" />
+        <rect x="370" y="181" width="2" height="19" fill="#d0a46d" />
+
+        {/* roof room, solar plane and terrace rail */}
+        <rect x="88" y="29" width="48" height="29" fill="#6b594b" stroke="#c9ab8d" strokeOpacity=".32" />
+        <rect x="94" y="35" width="36" height="18" fill="#28282a" />
+        <path d="M188 49h78l-12 7h-78z" fill="#313236" stroke="#d5b176" strokeOpacity=".2" />
+        <path d="M344 112v-31m0 3h43m-33 28V90m11 22V90m11 22V90m11 22V84" fill="none" stroke="#a98869" strokeOpacity=".65" />
+        <path d="M382 82h12" stroke="#e58a63" strokeWidth="3" />
+
+        {/* entry steps */}
+        <path d="M340 239h52m-45 7h52m-44 7h48" stroke="#665345" strokeWidth="5" strokeLinecap="round" />
       </svg>
     </div>
   );
@@ -288,7 +329,10 @@ function StaticHouse() {
 export function Hero() {
   const world = useWorld();
   const [hot, setHot] = useState<RoomHash | "door" | null>(null);
-  const live = world.tier !== "off";
+  // Keep the code-native villa in place until textures are decoded and the
+  // WebGL house shaders are compiled. The handoff is then a clean swap rather
+  // than a blank stage on cold mobile loads.
+  const live = world.tier !== "off" && world.worldReady;
   const spotRefs = useRef<Partial<Record<RoomHash | "door", HTMLAnchorElement | HTMLButtonElement | null>>>({});
 
   useEffect(() => {
@@ -445,6 +489,8 @@ export function Hero() {
                   ))}
                 </span>
               </h1>
+              {/* v27 — no role line (owner: "I am myself, that is enough").
+                  The name alone carries the identity. */}
               {/* v26 — the one written act under the name: straight to the
                   appointment desk, which arrives unfolded (deskBridge). Plain
                   hash anchor (the ThoughtCard precedent) — no dive veil. */}
@@ -457,30 +503,35 @@ export function Hero() {
               <div className="home-divider" aria-hidden>
                 <Pulse />
               </div>
-              {/* the channel bank (v17) — four ports on the instrument, not
-                  four app buttons. Mark + name so it reads without English.
-                  The visible label IS the accessible name (no aria-label). */}
-              <nav data-no-drag aria-label="Social links" className="home-socials">
-                {ELSEWHERE.map((link, i) => (
-                  <a
-                    key={link.name}
-                    className="home-social-card"
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ "--si": i } as CSSProperties}
-                  >
-                    <SocialGlyph name={link.name} />
-                    <span>{link.name.replace(" (Twitter)", "")}</span>
-                  </a>
-                ))}
-              </nav>
             </div>
+            {/* The four channel ports stay in the identity column on desktop;
+                phones give the house and room dial the middle of the page. */}
+            <nav data-no-drag aria-label="Social links" className="home-socials">
+              {ELSEWHERE.map((link, i) => (
+                <a
+                  key={link.name}
+                  className="home-social-card"
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ "--si": i } as CSSProperties}
+                >
+                  <SocialGlyph name={link.name} />
+                  <span>{link.name.replace(" (Twitter)", "")}</span>
+                </a>
+              ))}
+            </nav>
             <ThoughtCard />
             {/* invisible bookkeeper: visit count + last-sky memory (feeds the
                 garden and the foyer's "you were here last time") */}
             <HouseMemory />
           </header>
+
+          {/* A real interval for the villa in the phone's reading order. The
+              world remains one fixed canvas; this gives it a clear stage. */}
+          <div className="home-scenic-window" aria-hidden>
+            {!live && <StaticHouse />}
+          </div>
 
           <PortfolioOrbit
             onEnter={enterRoom}
@@ -489,7 +540,6 @@ export function Hero() {
           />
 
           <p className="home-house-hint rise rise-3">{HOME.directoryHint}</p>
-          {!live && <StaticHouse />}
         </div>
 
       </div>

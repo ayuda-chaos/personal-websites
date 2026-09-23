@@ -112,8 +112,7 @@ export const HOME = {
   eyebrow: "aayush's home",
   // the establishment line under the founder lockup (identity, not work)
   est: "Est. 2026 · Dallas — Kathmandu",
-  // the title block under the stacked name — first person, plain
-  role: "I build instruments for markets and minds.",
+  // no role line — v27, owner: "I am myself, that is enough"
   directoryHint: "drag the house · open a room",
   // pre-hydration form of the live line (weather + both cities' hours)
   liveStatic: "dallas — kathmandu",

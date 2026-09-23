@@ -2,18 +2,18 @@
 
 /* Aayush's portfolio — near-black architecture, warm light, one clay accent. */
 :root {
-  --bg: #11110f;
-  --bg-2: #191815;
-  --card: #1d1c19;
+  --bg: #101112;
+  --bg-2: #17191a;
+  --card: #1c1f20;
   --ink: #fffaf2;
-  --ink-soft: #d0c9bd;
-  --ink-faint: #938c81;
+  --ink-soft: #dcd5ca;
+  --ink-faint: #aaa298;
   --accent: #e58a63;
   --accent-hover: #ffc08f;
   --accent-soft: rgba(229, 138, 99, 0.12);
   --cloud-light: #f0c27a;
-  --border: rgba(255, 250, 242, 0.14);
-  --divider: rgba(255, 250, 242, 0.10);
+  --border: rgba(255, 250, 242, 0.17);
+  --divider: rgba(255, 250, 242, 0.11);
   --now: #9cc4a3;
 
   /* The hall's under-door light — each room's silkGlow, mirrored from the
@@ -26,6 +26,15 @@
   --door-thoughts: #2B1C28;
   --door-work: #302214;
   --door-links: #2B1F13;
+
+  /* Shared type scale behind the four .t-* roles (18px root retained) */
+  --type-display: clamp(2.4444rem, 1.9rem + 2.8vw, 4.2222rem);
+  --type-topic: clamp(1.3333rem, 1.05rem + 1.4vw, 1.7778rem);
+  --type-body: clamp(0.9444rem, 0.9rem + 0.2vw, 1.0556rem);
+  --type-label: 0.7778rem;
+  --type-meta: 0.6667rem;
+  --type-micro: 0.6667rem;
+  --type-input: 0.8889rem;
 }
 
 @theme inline {
@@ -55,6 +64,7 @@
     /* smooth scrolling is Lenis's job; CSS smooth would fight its RAF loop */
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   ::selection {
@@ -83,38 +93,85 @@
 @layer components {
   .t-display {
     font-family: var(--font-display);
-    font-size: clamp(44px, 6vw, 76px);
-    font-weight: 640;
-    line-height: 1.0;
-    letter-spacing: -0.018em;
+    font-size: var(--type-display);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
     /* Fraunces: letterpress warmth, composed titles — opsz stays on auto */
     font-variation-settings: "SOFT" 30, "WONK" 0;
     color: var(--ink);
   }
   .t-topic {
     font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-    font-size: clamp(24px, 3vw, 32px);
-    font-weight: 720;
-    line-height: 1.18;
-    letter-spacing: -0.035em;
+    font-size: var(--type-topic);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
     color: var(--ink);
   }
   .t-body {
     font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-    font-size: clamp(17px, 1.55vw, 19px);
-    font-weight: 470;
-    line-height: 1.72;
-    letter-spacing: -0.012em;
+    font-size: var(--type-body);
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+    overflow-wrap: break-word;
     color: var(--ink-soft);
   }
   .t-label {
-    font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-    font-size: 13px;
-    font-weight: 620;
-    line-height: 1.4;
-    letter-spacing: 0.025em;
+    font-family: var(--font-space), var(--font-ui), sans-serif;
+    font-size: var(--type-label);
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
     color: var(--ink-faint);
   }
+}
+
+/* The shared reading gutters — roomy on desktop, 20px on phones. */
+.room-reading {
+  padding-inline: clamp(20px, 4vw, 36px);
+}
+.essay-section-title,
+.essay-pull {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 36, "WONK" 0;
+  color: var(--ink);
+}
+.essay-section-title {
+  max-width: 23ch;
+  font-size: clamp(1.55rem, 1.35rem + 1vw, 2rem);
+  font-weight: 560;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.essay-pull {
+  font-size: clamp(1.22rem, 1.08rem + 0.65vw, 1.55rem);
+  font-weight: 430;
+  line-height: 1.45;
+}
+@media (max-width: 767px) {
+  .room-reading {
+    padding-block: 5.5rem 4rem;
+  }
+}
+@media (max-width: 639px) {
+  .raw-thought-mobile { gap: 0; }
+  .raw-thought-card {
+    min-height: 148px;
+    border-width: 1px 0 0;
+    border-color: var(--divider);
+    border-radius: 0;
+    background: transparent;
+    padding: 1.55rem 0.2rem 1.75rem;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .raw-thought-card:last-child { border-bottom-width: 1px; }
+  .raw-thought-card:hover { transform: none; background: transparent; box-shadow: none; }
 }
 
 /* The Estate — the home composition: the title block and the Directory in
@@ -159,7 +216,7 @@
      76px cap = the site's .t-display cap; the one name is never smaller than
      a room title. "Aayush" ≈ 270px at 76px, still inside the 380px column so
      the right-edge alignment rule holds. Display size wants tighter tracking. */
-  font-size: clamp(42px, 4vw, 76px);
+  font-size: clamp(50px, 5.1vw, 76px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -183,15 +240,18 @@
    the idplate's .rise, so no reduced-motion pin is needed. */
 .home-book {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
   width: fit-content;
-  margin-top: 0.85rem;
+  margin-top: 0.45rem;
   padding-bottom: 3px;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-transform: none;
   color: var(--cloud-light);
   opacity: 0.9;
   transition: opacity 200ms ease;
@@ -221,62 +281,65 @@
    instruments and their right edges must align, or the 'precise system'
    register falls apart. Change both together. */
 .thought-wrap { width: min(100%, 380px); }
+.home-layout {
+  --home-panel-fill: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  --home-panel-edge: color-mix(in srgb, var(--ink) 16%, transparent);
+  --home-panel-highlight: color-mix(in srgb, var(--cloud-light) 10%, transparent);
+  --home-panel-shadow: color-mix(in srgb, var(--bg) 36%, transparent);
+  --home-panel-hover: color-mix(in srgb, var(--cloud-light) 6%, transparent);
+}
+.home-inst,
+.home-social-card,
+.thought-card {
+  border: 1px solid var(--home-panel-edge);
+  border-radius: 10px;
+  background: var(--bg-2);
+  box-shadow: inset 0 1px 0 var(--home-panel-highlight), 0 4px 16px var(--home-panel-shadow);
+  text-shadow: none;
+}
+@supports ((backdrop-filter: blur(6px)) or (-webkit-backdrop-filter: blur(6px))) {
+  .home-inst,
+  .home-social-card,
+  .thought-card {
+    background: var(--home-panel-fill);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+}
 .thought-card {
   position: relative;
   /* v16: the identity plate sits directly above and both are glass — flush
      against each other (measured 1px) they read as one broken panel */
-  margin-top: 0.85rem;
-  padding: 0.85rem 1.05rem 0.9rem;
+  margin-top: 1.1rem;
+  padding: 1rem 1.1rem 1.05rem;
   /* v20 "in a good box" (owner): the corner instruments' own plate recipe —
      double-gradient gold hairline, radius 6, deep glass — so the column's
      third panel is built like the two readouts instead of a flat slab. */
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background:
-    linear-gradient(145deg, rgba(18, 16, 13, 0.78), rgba(10, 9, 8, 0.58)) padding-box,
-    linear-gradient(145deg, rgba(240, 194, 122, 0.34), rgba(240, 194, 122, 0.07)) border-box;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 -1px 3px rgba(0, 0, 0, 0.25),
-    0 8px 28px rgba(0, 0, 0, 0.32);
   animation: thought-drift 18s ease-in-out infinite;
-  transition: box-shadow 300ms ease;
 }
 /* the drift animation owns transform — attention lifts the plate with light */
-.thought-card:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 -1px 3px rgba(0, 0, 0, 0.25),
-    0 12px 36px rgba(0, 0, 0, 0.44);
-}
-.thought-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.045) 0%, transparent 38%);
-  pointer-events: none;
-}
 .gate-pending .thought-card { animation-play-state: paused; }
+.thought-card:focus-within { animation-play-state: paused; }
+@media (hover: hover) {
+  .thought-card:hover { animation-play-state: paused; }
+}
 @keyframes thought-drift {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
 .thought-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--divider);
+  gap: 0.5rem;
+  padding-bottom: 0;
 }
 .thought-card-eyebrow {
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -284,13 +347,13 @@
 .thought-card-day {
   flex: none;
   padding: 0.14rem 0.38rem;
-  border: 1px solid rgba(240, 194, 122, 0.26);
+  border: 1px solid color-mix(in srgb, var(--cloud-light) 26%, transparent);
   border-radius: 3px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8.5px;
+  font-size: var(--type-meta);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -300,16 +363,17 @@
   margin-top: 0.7rem;
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: 15px;
+  font-size: var(--type-label);
   font-weight: 600;
   color: var(--ink);
 }
 .thought-card-main > p {
   margin-top: 0.4rem;
   font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 14px;
+  font-size: var(--type-label);
   font-weight: 500;
   line-height: 1.6;
+  text-wrap: pretty;
   color: var(--ink);
 }
 /* a titleless entry opens straight on the text — same air as a titled one */
@@ -320,9 +384,9 @@
   margin-top: 0.55rem;
   padding-bottom: 2px;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cloud-light);
   opacity: 0.8;
@@ -336,31 +400,37 @@
   bottom: 0;
   left: 0;
   height: 1.5px;
-  background: rgba(240, 194, 122, 0.7);
+  background: color-mix(in srgb, var(--cloud-light) 70%, transparent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 260ms cubic-bezier(0.62, 0, 0.2, 1);
 }
-.thought-card-main:hover > span,
 .thought-card-main:focus-visible > span { opacity: 1; }
-.thought-card-main:hover > span::after,
 .thought-card-main:focus-visible > span::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .thought-card-main:hover > span { opacity: 1; }
+  .thought-card-main:hover > span::after { transform: scaleX(1); }
+}
 .thought-card-essay {
   display: flex;
+  flex-wrap: wrap;
   /* flex-end seats the action on the title's line instead of floating it
      beside the label above */
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.6rem;
+  min-height: 44px;
   margin-top: 0.75rem;
   padding-top: 0.6rem;
   border-top: 1px solid var(--divider);
+  color: inherit;
 }
 .thought-card-essay p {
+  flex: 1 1 10rem;
   min-width: 0;
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: 13.5px;
+  font-size: var(--type-label);
   font-weight: 600;
   color: var(--ink);
 }
@@ -368,40 +438,42 @@
   display: block;
   margin-bottom: 0.2rem;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 8.5px;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
-.thought-card-essay > a {
+.thought-card-essay-action {
   position: relative;
   flex: none;
   padding-bottom: 2px;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cloud-light);
   transition: color 160ms ease;
 }
-.thought-card-essay > a::after {
+.thought-card-essay-action::after {
   content: "";
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   height: 1.5px;
-  background: rgba(240, 194, 122, 0.7);
+  background: color-mix(in srgb, var(--cloud-light) 70%, transparent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 260ms cubic-bezier(0.62, 0, 0.2, 1);
 }
-.thought-card-essay > a:hover,
-.thought-card-essay > a:focus-visible { color: var(--ink); }
-.thought-card-essay > a:hover::after,
-.thought-card-essay > a:focus-visible::after { transform: scaleX(1); }
+.thought-card-essay:focus-visible .thought-card-essay-action { color: var(--ink); }
+.thought-card-essay:focus-visible .thought-card-essay-action::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .thought-card-essay:hover .thought-card-essay-action { color: var(--ink); }
+  .thought-card-essay:hover .thought-card-essay-action::after { transform: scaleX(1); }
+}
 .home-hero {
   padding-top: 72px;
   padding-bottom: 24px;
@@ -414,6 +486,7 @@
   gap: 1.6rem;
   padding-bottom: 1.4rem;
 }
+.home-scenic-window { position: relative; min-width: 0; }
 .home-identity {
   position: relative;
   z-index: 5;
@@ -428,7 +501,7 @@
   font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: 12.5px;
+  font-size: var(--type-label);
   font-weight: 460;
   margin-top: 0.9rem;
 }
@@ -443,45 +516,44 @@
   display: grid;
   /* four across inside the plate's ~348px; folds to 2x2 on narrow by itself,
      so this needs no media query */
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  gap: 0.4rem;
+  container: home-social-bank / inline-size;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
   width: 100%;
-  margin-top: 1.3rem;
+  max-width: 380px;
+  margin-top: 1.25rem;
 }
 .home-social-card {
   display: grid;
+  grid-column: span 2;
   place-items: center;
   gap: 0.34rem;
+  min-width: 0;
+  min-height: 62px;
   padding: 0.62rem 0.3rem 0.55rem;
   position: relative;
   overflow: hidden;
   /* v20: the ports wear the plate glass too — the flat 0.16 outline was
      nearly invisible over the field. Hover brightness lives on ::before
      (gradients don't interpolate in a transition, they snap). */
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background:
-    linear-gradient(145deg, rgba(18, 16, 13, 0.6), rgba(10, 9, 8, 0.38)) padding-box,
-    linear-gradient(145deg, rgba(240, 194, 122, 0.3), rgba(240, 194, 122, 0.08)) border-box;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 3px 14px rgba(0, 0, 0, 0.22);
+  border-radius: 6px;
   color: var(--ink-soft);
   opacity: 0;
   animation: social-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(0.62s + var(--si) * 0.09s);
-  transition: color 180ms ease, transform 180ms ease;
+  transition: color 150ms ease;
+}
+@container home-social-bank (min-width: 352px) {
+  .home-social-card { grid-column: span 1; }
 }
 .home-social-card::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(145deg, rgba(240, 194, 122, 0.1), rgba(240, 194, 122, 0.03));
+  background: var(--home-panel-hover);
   opacity: 0;
-  transition: opacity 180ms ease;
+  transition: opacity 150ms ease;
   pointer-events: none;
 }
 @keyframes social-in {
@@ -490,16 +562,15 @@
 }
 .gate-pending .home-social-card { animation-play-state: paused; }
 .home-social-card > svg {
-  width: 18px;
-  height: 18px;
-  transition: transform 180ms ease;
+  width: 20px;
+  height: 20px;
 }
 .home-social-card > span {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.12em;
-  line-height: 1;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
   text-transform: uppercase;
   color: var(--ink-faint);
   transition: color 180ms ease;
@@ -513,31 +584,28 @@
   bottom: 0;
   left: 0;
   height: 1.5px;
-  background: rgba(240, 194, 122, 0.7);
+  background: color-mix(in srgb, var(--cloud-light) 70%, transparent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 260ms cubic-bezier(0.62, 0, 0.2, 1);
 }
-.home-social-card:hover,
-.home-social-card:focus-visible {
-  color: var(--cloud-light);
-  transform: translateY(-1px);
-}
-.home-social-card:hover::before,
+.home-social-card:focus-visible { color: var(--cloud-light); }
 .home-social-card:focus-visible::before { opacity: 1; }
-.home-social-card:hover > span,
 .home-social-card:focus-visible > span { color: var(--ink-soft); }
-.home-social-card:hover > svg,
-.home-social-card:focus-visible > svg { transform: scale(1.08); }
-.home-social-card:hover::after,
 .home-social-card:focus-visible::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .home-social-card:hover { color: var(--cloud-light); }
+  .home-social-card:hover::before { opacity: 1; }
+  .home-social-card:hover > span { color: var(--ink-soft); }
+  .home-social-card:hover::after { transform: scaleX(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .home-name-ch,
   .home-social-card { animation: none; opacity: 1; transform: none; }
   .home-social-card::after,
   .home-social-card::before,
   .thought-card-main > span::after,
-  .thought-card-essay > a::after { transition: none; }
+  .thought-card-essay-action::after { transition: none; }
   .thought-card { animation: none; }
 }
 /* The living divider (v12; unified 2026-07-25): the Pulse trace IS the whole
@@ -569,7 +637,7 @@
   margin-top: 6px;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -589,7 +657,7 @@
   bottom: 1.1rem;
   font-family: var(--font-ui), Arial, Helvetica, sans-serif;
   font-style: italic;
-  font-size: 10.5px;
+  font-size: var(--type-meta);
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--ink-faint);
@@ -619,47 +687,16 @@
   justify-content: space-between;
   gap: 0.7rem;
   padding-top: 0.35rem;
-  perspective: 800px;
+  cursor: auto;
 }
 .home-inst {
   position: relative;
   min-width: 0;
   flex: 0 1 auto;
   max-width: min(354px, 47%);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background:
-    linear-gradient(145deg, rgba(18,16,13,0.76), rgba(10,9,8,0.54)) padding-box,
-    linear-gradient(145deg, rgba(240,194,122,0.34), rgba(240,194,122,0.06)) border-box;
-  padding: 0.55rem 0.85rem 0.6rem;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.06),
-    inset 0 -1px 3px rgba(0,0,0,0.25),
-    0 4px 24px rgba(0,0,0,0.35),
-    0 1px 3px rgba(0,0,0,0.18);
-  transform: rotateY(2.5deg);
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease;
+  padding: 0.7rem 0.85rem;
 }
-.home-inst::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(175deg, rgba(255,255,255,0.05) 0%, transparent 35%);
-  pointer-events: none;
-}
-.home-inst:hover {
-  transform: rotateY(0deg) translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.09),
-    inset 0 -1px 3px rgba(0,0,0,0.25),
-    0 10px 36px rgba(0,0,0,0.45),
-    0 2px 8px rgba(0,0,0,0.25);
-}
-.home-inst-right { text-align: right; transform: rotateY(-2.5deg); }
-.home-inst-right:hover { transform: rotateY(0deg) translateY(-2px); }
+.home-inst-right { text-align: start; }
 .home-inst-right .home-inst-status {
   margin-top: 0.5rem;
   border-top: 1px solid var(--divider);
@@ -667,20 +704,30 @@
 }
 .home-inst-head {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  align-items: flex-start;
+  gap: 0.5rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
-.home-inst-head > span:first-child { margin-right: auto; }
+.home-inst-head > span:first-child { margin-inline-end: auto; min-width: 0; }
+.home-inst-heading { display: grid; gap: 0.12rem; }
+.home-inst-date {
+  font-family: var(--font-ui), sans-serif;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .home-inst-hl {
+  margin-top: 0.2rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
+  color: var(--ink-faint);
 }
 .home-inst-head i {
   width: 5px;
@@ -699,9 +746,9 @@
   gap: 0.34rem;
   flex: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9.5px;
+  font-size: var(--type-meta);
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.08em;
   color: var(--now);
 }
 .home-live i {
@@ -726,42 +773,55 @@
 }
 .home-inst-primary {
   margin-top: 0.3rem;
-  overflow: hidden;
+  overflow: visible;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 13.5px;
+  font-size: var(--type-label);
   font-weight: 620;
   letter-spacing: -0.01em;
   color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-overflow: clip;
+  white-space: normal;
 }
 .home-inst-primary em { font-style: normal; font-weight: 520; color: var(--ink-faint); }
+.home-inst-weather {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+}
 .home-inst-status {
-  overflow: hidden;
-  line-height: 1.32;
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
   white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 .home-inst-meta {
   margin-top: 0.14rem;
   font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 10.5px;
+  font-size: var(--type-meta);
   font-weight: 540;
   color: var(--ink-faint);
 }
 .home-inst-clock {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) 0.5rem;
+  align-items: baseline;
+  column-gap: 0.45rem;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 15px;
+  font-size: var(--type-label);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 .home-inst-clock + .home-inst-clock { margin-top: 0.1rem; }
+.home-inst-time { white-space: nowrap; }
+.home-inst-clock em { min-width: 0; overflow-wrap: anywhere; }
+.home-inst-clock .home-dn { margin-left: 0; }
 .home-inst-value {
-  margin-right: 0.45rem;
-  font-size: clamp(26px, 2vw, 32px);
+  margin-right: 0;
+  font-size: var(--type-topic);
+  line-height: 1.2;
   font-weight: 640;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -770,9 +830,10 @@
 .home-inst-micro {
   margin-top: 0.22rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9.5px;
+  font-size: var(--type-meta);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -794,7 +855,7 @@
 .home-sun-dot { fill: var(--cloud-light); }
 .home-sun-t {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-faint);
@@ -802,33 +863,25 @@
   white-space: nowrap;
 }
 /* Narrower cells: shrink the values before they truncate. */
-@media (max-width: 1023px) {
-  .home-inst-primary { font-size: 12.5px; }
-  .home-inst-value { font-size: 24px; }
-  .home-inst-clock { font-size: 14px; letter-spacing: 0; }
-}
 /* v30 mobile: side-by-side compact strip instead of full-width stacked */
-@media (max-width: 639px) {
-  .home-sun,
-  .home-inst-micro,
-  .home-inst-meta { display: none; }
-  .home-instruments { flex-wrap: nowrap; gap: 0.45rem; perspective: none; }
+@media (max-width: 767px) {
+  .home-instruments {
+    display: grid;
+    order: 3;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--divider);
+  }
   .home-inst {
-    flex: 1 1 0;
     min-width: 0;
     max-width: none;
-    padding: 0.4rem 0.6rem 0.45rem;
-    transform: none;
+    padding: 0.65rem 0.7rem 0.7rem;
   }
-  .home-inst:hover { transform: translateY(-2px); }
-  .home-inst-right { text-align: left; transform: none; }
-  .home-inst-right:hover { transform: translateY(-2px); }
   .home-inst-right .home-inst-status { margin-top: 0.3rem; padding-top: 0.3rem; }
-  .home-inst-primary { font-size: 11.5px; }
-  .home-inst-value { font-size: 20px; }
-  .home-inst-clock { font-size: 12px; letter-spacing: 0; }
-  .home-inst-clock + .home-inst-clock { display: none; }
-  .home-inst-head { gap: 0.35rem; }
+  .home-inst-head { gap: 0.35rem; font-size: var(--type-meta); }
+  .home-live { font-size: var(--type-meta); }
 }
 /* Per-city day/night — gold and lit for day, hollow for night. */
 .home-dn {
@@ -1010,10 +1063,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .portfolio-orbit-core > span {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 7px;
+  font-size: var(--type-micro);
   font-weight: 680;
   line-height: 1;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1021,7 +1074,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 0.36rem;
   font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: clamp(14px, 1.3vw, 18px);
+  font-size: 1rem;
   font-weight: 540;
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -1030,7 +1083,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .portfolio-orbit-core p {
   margin-top: 0.35rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 7px;
+  font-size: var(--type-micro);
   font-weight: 650;
   letter-spacing: 0.12em;
   color: var(--accent);
@@ -1040,7 +1093,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   z-index: 3;
   display: grid;
   width: clamp(58px, 5vw, 70px);
-  min-height: 52px;
+  min-height: 56px;
   transform: translate(-50%, -50%);
   cursor: pointer;
   place-items: center;
@@ -1050,11 +1103,11 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   border-radius: 12px;
   background: transparent;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: clamp(8.5px, 0.66vw, 10px);
-  font-weight: 640;
+  font-size: var(--type-meta);
+  font-weight: 550;
   line-height: 1.2;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-soft);
   text-align: center;
   text-shadow: 0 1px 10px rgba(10, 9, 7, 0.85);
@@ -1081,10 +1134,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .portfolio-orbit-node.is-active svg { color: var(--cloud-light); }
 .portfolio-orbit-number {
   position: absolute;
-  top: 1px;
-  right: 5px;
+  top: 0;
+  right: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 7px;
+  font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -1100,6 +1153,9 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     gap: 1rem;
     padding-bottom: 0;
   }
+  .home-identity { grid-column: 1; grid-row: 1; }
+  .portfolio-orbit { grid-column: 2; grid-row: 1; }
+  .home-scenic-window { grid-column: 3; grid-row: 1; min-height: 100%; }
   /* the nameplate opens above the dial's top edge, not centered with it */
   .home-identity {
     align-self: start;
@@ -1112,42 +1168,61 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   .portfolio-orbit { width: clamp(272px, 21.5vw, 348px); max-width: 46svh; }
   .home-house-hint { display: block; }
 }
-/* v31 mobile redesign — compact identity, single-row socials, orbit near fold */
+/* The phone opens on the person and the villa. The dial, thought and live
+   instruments follow as distinct chapters instead of crowding one frame. */
 @media (max-width: 767px) {
-  .home-stage { gap: 0.9rem; }
-  .home-identity { padding-top: 0.5rem; }
-  .home-idplate { max-width: 100%; }
-  .thought-wrap { width: 100%; }
-  .home-book { margin-top: 0.45rem; }
-  .home-divider { margin-top: 0.6rem; }
+  .home-hero { padding-top: 68px; }
+  .home-stage { gap: 0; align-content: start; padding-bottom: 0; }
+  .home-identity { display: contents; }
+  .home-idplate { order: 1; max-width: 100%; padding-top: 1.5rem; }
+  .home-name { font-size: clamp(54px, 14vw, 66px); }
+  .home-book { min-height: 44px; margin-top: 0.4rem; font-size: var(--type-label); }
+  .home-divider { margin-top: 0.3rem; }
+  .home-scenic-window { order: 2; min-height: clamp(230px, 38svh, 340px); }
+  .home-house-hint {
+    display: block;
+    position: relative;
+    order: 3;
+    right: auto;
+    bottom: auto;
+    margin: 0.1rem 0 0.5rem;
+    font-size: var(--type-label);
+    font-style: normal;
+    text-align: center;
+    color: var(--ink-soft);
+  }
+  .portfolio-orbit { order: 4; width: min(100%, 340px); max-width: 100%; margin-inline: auto; margin-block: 0.1rem 1.2rem; }
+  .thought-wrap { order: 5; width: 100%; }
+  .thought-card { margin-top: 0; padding: 1.1rem 1.15rem; }
   .home-socials {
+    order: 6;
     grid-template-columns: repeat(4, 1fr);
-    gap: 0.3rem;
-    margin-top: 0.7rem;
+    max-width: none;
+    gap: 0.45rem;
+    margin-top: 1rem;
   }
-  .home-social-card { padding: 0.5rem 0.2rem 0.45rem; gap: 0.2rem; }
-  .home-social-card > svg { width: 15px; height: 15px; }
-  .home-social-card > span { font-size: 7px; letter-spacing: 0.08em; }
-  .thought-card {
-    margin-top: 0.4rem;
-    padding: 0.6rem 0.8rem 0.65rem;
-  }
-  .portfolio-orbit { width: clamp(210px, 60vw, 264px); }
+  .home-social-card { min-height: 62px; padding: 0.6rem 0.2rem; gap: 0.25rem; }
+  .home-social-card > svg { width: 18px; height: 18px; }
+  .home-social-card > span { font-size: var(--type-meta); letter-spacing: 0.02em; }
   .portfolio-orbit-node {
-    width: clamp(46px, 12.5vw, 54px);
-    min-height: 42px;
-    font-size: 7.5px;
+    width: 68px;
+    min-height: 56px;
+    font-size: var(--type-meta);
   }
-  .portfolio-orbit-node svg { width: 14px; height: 14px; }
-  .portfolio-orbit-core strong { font-size: 12px; }
+  .portfolio-orbit-node svg { width: 16px; height: 16px; }
+  .portfolio-orbit-core strong { font-size: 1rem; }
   .home-static-house {
     position: relative;
     right: auto;
     top: auto;
-    width: min(54vw, 240px);
-    margin: 0.8rem auto 0;
+    width: min(82vw, 330px);
+    margin: 0 auto;
     transform: none;
   }
+}
+/* under 360 the 68px nodes would collide on the dial — 64px, still 56 tall */
+@media (max-width: 360px) {
+  .portfolio-orbit-node { width: 64px; }
 }
 /* v14 — walk the oracle dial off the villa's facade. Col 3 is the empty hole
    the villa occupies; widening it moves the dial (col 2) left. The dial does
@@ -1189,7 +1264,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   border-radius: 999px;
   padding: 0.7rem 1.2rem;
   font-family: var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 14px;
+  font-size: var(--type-label);
   font-weight: 680;
   letter-spacing: -0.01em;
   transition: transform 180ms ease, color 180ms ease, background-color 180ms ease, border-color 180ms ease;
@@ -1244,8 +1319,11 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .nav-brand,
 .nav-actions { display: flex; align-items: center; }
 .nav-wordmark {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
-  font-size: 16px;
+  font-size: 0.8889rem;
   font-weight: 560;
   font-variation-settings: "SOFT" 30, "WONK" 0;
   letter-spacing: 0.005em;
@@ -1260,7 +1338,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   justify-self: center;
   height: 100%;
   align-items: center;
-  gap: clamp(1.2rem, 2.2vw, 2rem);
+  gap: clamp(0.65rem, 1.4vw, 1.2rem);
 }
 .nav-desktop-links { display: none; }
 .nav-mobile-current { display: block; }
@@ -1273,10 +1351,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   padding: 0 0.15rem;
   color: var(--ink-soft);
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 11.5px;
-  font-weight: 660;
-  letter-spacing: 0.10em;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  text-transform: none;
   transition: color 160ms ease;
 }
 .nav-link:hover { color: var(--ink); }
@@ -1295,17 +1373,17 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .nav-ai-action,
 .nav-menu-button {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 44px;
   align-items: center;
   gap: 0.45rem;
   border: 0;
   background: transparent;
   padding: 0 0.8rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10.5px;
-  font-weight: 680;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--ink-soft);
 }
 .nav-ai-action {
@@ -1337,16 +1415,16 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10.5px;
-  font-weight: 660;
-  letter-spacing: 0.10em;
+  font-size: var(--type-meta);
+  font-weight: 550;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
 .nav-current span {
   margin-right: 0.4rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-micro);
   color: var(--accent);
 }
 .nav-menu-icon { position: relative; width: 16px; height: 12px; }
@@ -1388,21 +1466,22 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .nav-mobile-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.4rem 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid rgba(240, 194, 122, 0.28);
 }
 .nav-mobile-head p {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
 }
-.nav-mobile-head span { font-size: 10px; color: var(--ink-faint); }
+.nav-mobile-head span { font-size: var(--type-meta); color: var(--ink-faint); }
 .nav-mobile-list {
   position: relative;
   display: grid;
@@ -1411,10 +1490,11 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .nav-mobile-link {
   position: relative;
   display: grid;
-  min-height: 66px;
-  grid-template-columns: 32px minmax(90px, 0.42fr) 1fr 20px;
+  min-height: 72px;
+  grid-template-columns: 24px minmax(0, 1fr) 18px;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.3rem 0.65rem;
+  padding-block: 0.55rem;
   border-bottom: 1px solid var(--divider);
   border-left: 2px solid transparent;
   padding-left: 0.65rem;
@@ -1436,20 +1516,38 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .nav-mobile-list .nav-mobile-link:nth-child(7) { animation-delay: 0.35s; }
 .nav-mobile-list .nav-mobile-link:nth-child(8) { animation-delay: 0.4s; }
 .nav-mobile-link > span {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   color: var(--accent);
 }
 .nav-mobile-link strong {
+  grid-column: 2;
+  grid-row: 1;
   font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
-  font-size: clamp(21px, 5.2vw, 30px);
-  font-weight: 540;
+  font-size: 1.3333rem;
+  font-weight: 500;
   font-variation-settings: "SOFT" 30, "WONK" 0;
   letter-spacing: -0.012em;
   color: var(--ink);
 }
-.nav-mobile-link small { font-size: 10px; line-height: 1.3; color: var(--ink-faint); }
-.nav-mobile-link i { justify-self: end; font-size: 12px; font-style: normal; color: var(--ink-faint); }
+.nav-mobile-link small {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  font-size: var(--type-meta);
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+.nav-mobile-link i {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  font-size: var(--type-meta);
+  font-style: normal;
+  color: var(--ink-faint);
+}
 .nav-mobile-link:hover { background: rgba(229, 138, 99, 0.035); color: var(--ink); }
 .nav-mobile-link-active strong { color: var(--cloud-light); }
 .nav-mobile-footer {
@@ -1461,19 +1559,26 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .nav-mobile-footer button {
   display: inline-flex;
-  min-height: 38px;
+  min-height: 44px;
   align-items: center;
   gap: 0.45rem;
   border: 1px solid var(--border);
   border-radius: 2px;
   padding: 0 0.75rem;
-  font-size: 10px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   font-weight: 650;
   color: var(--ink-soft);
 }
 .nav-mobile-footer > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem 0.85rem; }
-.nav-mobile-footer a { font-size: 10px; color: var(--ink-faint); }
-@media (min-width: 1024px) {
+.nav-mobile-footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: var(--type-label);
+  color: var(--ink-faint);
+}
+@media (min-width: 1180px) {
   .nav-bar { grid-template-columns: 1fr auto 1fr; }
   .nav-desktop-links { display: flex; }
   .nav-mobile-current,
@@ -1481,10 +1586,17 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 @media (max-width: 640px) {
   .nav-ai-action { display: none; }
-  .nav-wordmark { font-size: 13.5px; }
-  .nav-mobile-link { grid-template-columns: 26px 1fr 18px; min-height: 54px; }
-  .nav-mobile-link strong { font-size: clamp(18px, 4.8vw, 26px); }
-  .nav-mobile-link small { display: none; }
+  /* two rows: the current-room readout wraps under brand + actions */
+  .nav-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    height: auto;
+    min-height: 76px;
+    padding-block: 0.35rem;
+  }
+  .nav-brand { grid-column: 1; grid-row: 1; }
+  .nav-actions { grid-column: 2; grid-row: 1; }
+  .nav-current { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .nav-mobile-footer { align-items: flex-start; flex-direction: column; }
   .nav-mobile-footer > div { justify-content: flex-start; }
 }
@@ -1539,7 +1651,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--divider);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1551,9 +1663,9 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 0.8rem;
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: clamp(18px, 1.5vw, 21px);
-  font-weight: 560;
-  line-height: 1.42;
+  font-size: 1.3333rem;
+  font-weight: 500;
+  line-height: 1.4;
   letter-spacing: -0.005em;
   color: var(--ink);
 }
@@ -1565,23 +1677,25 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .about-inst-channels li {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 0.8rem;
   padding: 0.5rem 0 0.45rem;
 }
 .about-inst-channels li + li { border-top: 1px solid var(--divider); }
 .about-inst-channels span {
+  flex-shrink: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 .about-inst-channels strong {
+  min-width: 0;
+  overflow-wrap: break-word;
   font-family: var(--font-space), var(--font-ui), Arial, Helvetica, sans-serif;
-  font-size: 13px;
-  font-weight: 560;
+  font-size: var(--type-label);
+  font-weight: 500;
   letter-spacing: -0.005em;
   text-align: right;
   color: var(--ink-soft);
@@ -1596,12 +1710,37 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .about-figcap {
   margin-top: 1rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9.5px;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
+  line-height: 1.6;
   text-transform: uppercase;
   text-align: center;
   color: var(--ink-faint);
+}
+
+/* About's reading order — readout, story, collage as direct grid children;
+   desktop keeps readout + collage in the left rail beside the story. */
+.about-layout {
+  display: grid;
+  gap: 2rem;
+  min-width: 0;
+}
+.about-layout > * { min-width: 0; }
+.about-story {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.about-art { margin: 0; }
+@media (min-width: 1024px) {
+  .about-layout {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    gap: 2.5rem 3.5rem;
+  }
+  .about-readout { grid-column: 1; grid-row: 1; }
+  .about-story { grid-column: 2; grid-row: 1 / span 2; }
+  .about-art { grid-column: 1; grid-row: 2; }
 }
 
 /* Now — a small living green pulse. */
@@ -1637,26 +1776,80 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .gate-shell {
   isolation: isolate;
-  overflow: hidden;
-  background: #0f1116;
-  transition: opacity 800ms ease 0.3s;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg);
+  /* The shell lets go LATE: the canvas parting (dive ~2.6s) must be well
+     underway before the DOM layer fades — omswami's vanish keeps its layer
+     alive through the whole camera push. */
+  transition: opacity 0.85s ease 2.3s;
 }
 .gate-live { background: transparent; }
 .gate-vignette {
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* lets go early on exit so the 3D parting is seen, not dimmed */
+  transition: opacity 0.9s ease 0.55s;
   background:
-    radial-gradient(ellipse 50% 50% at 50% 48%, transparent, rgba(8, 9, 13, 0.52) 70%, rgba(6, 7, 10, 0.8)),
-    linear-gradient(180deg, rgba(9, 10, 14, 0.1), rgba(9, 10, 14, 0.3));
+    radial-gradient(ellipse 26% 42% at 50% 51%, rgba(240, 194, 122, 0.1), transparent 72%),
+    radial-gradient(ellipse 66% 68% at 50% 48%, transparent 36%, rgba(6, 8, 13, 0.62) 78%, rgba(4, 5, 8, 0.92)),
+    linear-gradient(180deg, rgba(7, 9, 14, 0.22), rgba(7, 8, 11, 0.5));
 }
+.gate-vignette::before {
+  content: "";
+  position: absolute;
+  inset: 0 max(24px, calc((100vw - 1240px) / 2));
+  border-inline: 1px solid rgba(240, 194, 122, 0.08);
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+.gate-vignette::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  width: min(650px, 74vw);
+  aspect-ratio: 1;
+  border: 1px solid rgba(240, 194, 122, 0.09);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+/* the doorway IS the page — the measured stage fills the shell and the
+   copy + Enter key live on the door's face, as the original DOM door
+   carried the three lines and "Come in" at its foot */
 .gate-interface {
+  display: grid;
+  width: min(1240px, 100%);
+  min-height: 100svh;
+  max-height: none;
+  margin-inline: auto;
+  padding: clamp(22px, 4svh, 44px) clamp(22px, 4vw, 52px);
+}
+.gate-interface > * { grid-area: 1 / 1; }
+.gate-register,
+.gate-copy,
+.gate-actions { position: relative; z-index: 2; }
+.gate-register {
+  align-self: start;
   display: flex;
-  max-height: 100dvh;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.gate-register span:last-child { color: rgba(240, 194, 122, 0.68); }
+.gate-copy {
+  align-self: start;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.6rem;
-  padding: 1rem;
+  gap: 1rem;
+  padding-top: clamp(3.8rem, 6.5svh, 5rem);
 }
 .gate-rule {
   width: min(120px, 32vw);
@@ -1665,94 +1858,274 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   transform-origin: 50% 50%;
   animation: gate-rule-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
 }
-.gate-name {
-  font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
-  font-size: clamp(28px, 5vw, 48px);
-  font-weight: 520;
-  font-variation-settings: "SOFT" 30, "WONK" 0;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-  text-align: center;
-  animation: gate-rise-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
-}
 .gate-lines {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.12rem;
+  max-width: 24ch;
   text-align: center;
   font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
-  font-size: clamp(15px, 2vw, 19px);
-  font-weight: 380;
+  font-size: clamp(1.35rem, 1.05rem + 0.9vw, 1.85rem);
+  font-weight: 400;
   font-variation-settings: "SOFT" 60, "WONK" 0;
   font-style: italic;
-  line-height: 1.4;
-  color: var(--ink-soft);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  color: rgba(255, 250, 242, 0.92);
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.82);
 }
-.gate-lines span {
+/* each line lives in a mask: it rises INTO the frame on arrival and lifts
+   OUT of it on Enter — omswami's cloud_text signature, both directions */
+@keyframes gate-line-in {
+  from { opacity: 0; transform: translateY(112%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.gate-line {
   display: block;
-  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  overflow: hidden;
 }
-.gate-lines span:nth-child(1) { animation-delay: 1.0s; }
-.gate-lines span:nth-child(2) { animation-delay: 1.12s; }
+.gate-line i {
+  display: block;
+  font-style: inherit;
+  animation: gate-line-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.gate-line:nth-child(1) i { animation-delay: 0.32s; }
+.gate-line:nth-child(2) i { animation-delay: 0.45s; }
+.gate-stage {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+}
+/* the no-canvas threshold — same reserved stage the modeled door measures */
+.gate-static-threshold {
+  position: absolute;
+  width: min(95%, 457px);
+  height: auto;
+  max-height: 480px;
+  aspect-ratio: 1 / 1.05;
+  border: 10px solid #262526;
+  border-bottom-width: 8px;
+  background:
+    repeating-linear-gradient(90deg, #64432f 0 13px, transparent 13px 23px),
+    linear-gradient(105deg, #29252a, #14171c 58%, #282329);
+  box-shadow:
+    inset 8px 0 20px rgba(0, 0, 0, 0.58),
+    0 28px 70px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(240, 194, 122, 0.08);
+  perspective: 900px;
+}
+.gate-static-threshold::before {
+  content: "";
+  position: absolute;
+  inset: 4% 2% auto;
+  height: 13%;
+  background: repeating-linear-gradient(90deg, #765038 0 13px, transparent 13px 23px);
+  border-bottom: 1px solid rgba(240, 194, 122, 0.16);
+}
+.gate-static-threshold::after {
+  content: "";
+  position: absolute;
+  left: 27%;
+  right: 27%;
+  bottom: -2px;
+  height: 3px;
+  background: var(--cloud-light);
+  box-shadow: 0 0 22px rgba(240, 194, 122, 0.48);
+}
+.gate-static-threshold span {
+  position: absolute;
+  inset: 8% 27% 0;
+  border: 1px solid var(--border);
+  border-bottom: 2px solid var(--cloud-light);
+  background: linear-gradient(110deg, #353037, #181b20 72%);
+  box-shadow: inset 0 0 0 7px rgba(255, 250, 242, 0.025);
+  transform-origin: left center;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms ease;
+}
+.gate-static-threshold span::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid rgba(255, 250, 242, 0.08);
+}
+.gate-static-threshold span::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: 40%;
+  height: 28%;
+  width: 2px;
+  background: var(--cloud-light);
+}
+/* crossfades into the modeled doorway — gate-3d waits for arrive > 0.22 so
+   the CSS threshold dissolves as the 3D door condenses, never a cut */
+.gate-static-threshold { transition: opacity 0.5s ease; }
+.gate-3d .gate-static-threshold { opacity: 0; }
+.gate-shell-exiting .gate-static-threshold span {
+  transform: rotateY(-76deg);
+  filter: brightness(1.25);
+}
+.gate-actions {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding-bottom: clamp(0.4rem, 4svh, 2.8rem);
+}
+.gate-load-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 152px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.gate-load-state > span {
+  position: relative;
+  width: 34px;
+  height: 2px;
+  overflow: hidden;
+  background: rgba(255, 250, 242, 0.14);
+}
+.gate-load-state > span i {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: var(--cloud-light);
+  animation: gate-load-scan 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.gate-load-state.is-ready { color: var(--now); }
+.gate-load-state.is-ready > span i {
+  width: 100%;
+  background: var(--now);
+  animation: none;
+}
+@keyframes gate-load-scan {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(240%); }
+}
 .gate-enter {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.6rem;
-  border: 0;
-  background: transparent;
-  padding: 0.5rem 0;
-  color: var(--cloud-light);
+  min-height: 52px;
+  min-width: 152px;
+  border: 1px solid var(--cloud-light);
+  border-radius: 2px;
+  background: linear-gradient(100deg, #f0c27a, #e9ad68);
+  padding: 0.65rem 1.1rem;
+  color: var(--bg);
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 11px;
-  font-weight: 680;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: none;
   cursor: pointer;
-  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 1.5s both;
-  transition: color 180ms ease;
+  /* withheld until .gate-armed — the door answers only once the world
+     behind it exists (omswami's body.wait; Gate.tsx owns the signal) */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  box-shadow: 0 12px 36px -18px rgba(240, 194, 122, 0.72);
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
-.gate-enter::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  background: rgba(240, 194, 122, 0.7);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 260ms cubic-bezier(0.62, 0, 0.2, 1);
+.gate-enter:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: 0 18px 44px -16px rgba(255, 192, 143, 0.72);
+  transform: translateY(-2px);
 }
-.gate-enter:hover::after { transform: scaleX(1); }
 .gate-enter span {
   font-style: normal;
   transition: transform 180ms ease;
 }
 .gate-enter:hover span { transform: translateX(3px); }
-.gate-enter:disabled { cursor: wait; opacity: 0.6; }
+.gate-enter:disabled { cursor: wait; }
+/* armed at any moment → the rise always plays fresh from its first frame */
+.gate-armed .gate-enter {
+  visibility: visible;
+  animation: gate-rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
 .gate-meta {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
-  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 1.8s both;
+  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
 }
-.gate-shell-exiting .gate-rule,
-.gate-shell-exiting .gate-name,
-.gate-shell-exiting .gate-meta,
-.gate-shell-exiting .gate-lines,
-.gate-shell-exiting .gate-enter {
+/* short screens: let the shell scroll rather than clip */
+@media (max-height: 600px) {
+  .gate-interface { padding-block: 20px; }
+}
+/* The vanish — omswami's two-beat pacing. Act one (0–0.7s): the copy lifts
+   away through its masks, the rule undraws, register and actions fade. Act
+   two plays on the canvas beneath (field parts, door passes through); the
+   shell's own opacity lets go last (its base transition owns that timing).
+   Filled entrance keyframes own opacity/transform — animation:none first or
+   they beat the exit (same physics as the hall doors). */
+.gate-shell-exiting .gate-rule {
+  animation: none;
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.5, 0, 0.75, 0) 0.05s;
+}
+.gate-shell-exiting .gate-line i {
+  animation: none;
+  transform: translateY(-115%);
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition:
+    transform 0.58s cubic-bezier(0.5, 0, 0.8, 0.15),
+    opacity 0.34s ease 0.16s;
 }
+.gate-shell-exiting .gate-line:nth-child(2) i {
+  transition:
+    transform 0.58s cubic-bezier(0.5, 0, 0.8, 0.15) 0.08s,
+    opacity 0.34s ease 0.24s;
+}
+.gate-shell-exiting .gate-register,
+.gate-shell-exiting .gate-actions {
+  opacity: 0;
+  transition: opacity 0.34s ease 0.1s;
+}
+.gate-shell-exiting .gate-vignette { opacity: 0; }
 .gate-shell-exiting { opacity: 0; }
+/* the CSS fallback exits immediately — it has no 3D pass-through to wait for */
+.gate-static.gate-shell-exiting { transition: opacity 0.3s ease 0s; }
 .gate-3d .gate-lines { text-shadow: 0 1px 22px rgba(8, 9, 13, 0.85), 0 0 8px rgba(8, 9, 13, 0.5); }
 
-/* The entrance holds you: no scrolling, nothing of the page shows through */
+@media (max-width: 639px) {
+  .gate-interface { padding-inline: 20px; }
+  .gate-register span:last-child { display: none; }
+  .gate-copy { padding-top: clamp(4.75rem, 11svh, 6rem); }
+  .gate-lines { font-size: clamp(1.25rem, 5.8vw, 1.55rem); }
+  .gate-vignette::after { width: min(430px, 108vw); }
+  .gate-load-state { min-width: 152px; }
+}
+
+/* The entrance holds you: no scrolling, nothing of the page shows through.
+   The shell is TRANSPARENT when the world runs — so the DOM page behind it
+   must go fully dark, not just its animated bits. StaticHouse (the hero's
+   no-canvas villa) bled through live until this rule (v30). */
 .gate-pending { overflow: hidden; }
+/* visibility, not opacity: .view-fade's own `view-in` keyframes ANIMATE
+   opacity, and an animation beats any static opacity override (hard-won
+   rule 3 above) — an opacity:0 here never hid anything, and hash-loaded
+   rooms rendered full-strength over the gate (caught live). */
+.gate-pending .view-fade,
+.gate-pending .companion-stage {
+  visibility: hidden;
+}
 /* Fixed chrome stays out of the gate moment, then fades in after Enter */
 .gate-pending .gate-chrome { opacity: 0; pointer-events: none; }
 .gate-open .gate-chrome { transition: opacity 1.2s ease 0.5s; }
@@ -1787,11 +2160,14 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 
 /* AT-01 console: a small physical instrument attached to the character. */
 .companion-console {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 160px);
   position: fixed;
   right: max(18px, calc((100vw - 1320px) / 2 + 220px));
   bottom: 72px;
   z-index: 40;
-  width: min(390px, calc(100vw - 24px));
+  width: min(480px, calc(100vw - 24px));
   margin: 0;
   overflow: hidden;
   border: 1px solid rgba(240, 194, 122, 0.32);
@@ -1813,6 +2189,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   mix-blend-mode: screen;
 }
 .companion-console-head {
+  flex-shrink: 0;
   position: relative;
   z-index: 1;
   display: flex;
@@ -1825,7 +2202,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-console-head > div:first-child { display: grid; flex: 1; min-width: 0; }
 .companion-console-head > div:first-child span {
-  font-size: 15px;
+  font-size: var(--type-label);
   font-weight: 820;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -1833,7 +2210,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-console-head > div:first-child strong {
   margin-top: 0.24rem;
-  font-size: 8px;
+  font-size: var(--type-meta);
   font-weight: 650;
   line-height: 1;
   letter-spacing: 0.15em;
@@ -1844,7 +2221,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 8px;
+  font-size: var(--type-meta);
   font-weight: 710;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -1861,8 +2238,9 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .companion-console-state.is-thinking i { animation: term-blink 0.75s ease-in-out infinite; }
 .companion-console-close {
   display: grid;
-  width: 28px;
-  height: 28px;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid rgba(255, 250, 242, 0.11);
   background: rgba(255, 250, 242, 0.025);
@@ -1878,6 +2256,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   color: var(--ink);
 }
 .companion-console-body {
+  min-height: 0;
   position: relative;
   z-index: 1;
   max-height: min(610px, 70vh);
@@ -1889,7 +2268,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .companion-console-intro > p:not(.companion-console-kicker) {
   max-width: 34ch;
   margin-top: 0.35rem;
-  font-size: 12.5px;
+  font-size: var(--type-label);
   line-height: 1.55;
   color: var(--ink-faint);
 }
@@ -1911,11 +2290,11 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   grid-template-columns: 26px 1fr auto;
   align-items: center;
   gap: 0.3rem;
-  min-height: 32px;
+  min-height: 44px;
   border: 0;
   border-bottom: 1px solid var(--divider);
   background: transparent;
-  font-size: 11px;
+  font-size: var(--type-label);
   font-weight: 570;
   line-height: 1.2;
   color: var(--ink-soft);
@@ -1924,7 +2303,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-starters button::after { content: "↗"; color: var(--ink-faint); }
 .companion-starters button span {
-  font-size: 8px;
+  font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -1974,7 +2353,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   animation: companion-thinking 1.35s linear infinite;
 }
 .companion-thinking > div > span {
-  font-size: 8px;
+  font-size: var(--type-meta);
   font-weight: 710;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1982,14 +2361,14 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-thinking p {
   margin-top: 0.28rem;
-  font-size: 12px;
+  font-size: var(--type-meta);
   line-height: 1.4;
   color: var(--ink-soft);
 }
 .companion-answer { border-left: 1px solid rgba(229, 138, 99, 0.55); padding-left: 0.8rem; }
 .companion-answer > p:not(.companion-question) {
   margin-top: 0.65rem;
-  font-size: 14px;
+  font-size: var(--type-label);
   font-weight: 470;
   line-height: 1.58;
   letter-spacing: -0.008em;
@@ -2001,7 +2380,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  max-height: min(38vh, 320px);
+  max-height: min(48vh, 460px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 0.4rem;
@@ -2014,10 +2393,13 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   padding-left: 0.8rem;
 }
 .companion-msg > p {
-  font-size: 13.5px;
-  font-weight: 470;
-  line-height: 1.56;
-  letter-spacing: -0.008em;
+  font-family: var(--font-ui), Arial, Helvetica, sans-serif;
+  font-size: var(--type-input);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--ink-soft);
 }
 .companion-msg .companion-answer-meta { margin-top: 0.45rem; padding-top: 0.4rem; }
@@ -2027,10 +2409,13 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   gap: 0.35rem;
 }
 .companion-chips button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   border: 1px solid var(--divider);
   background: transparent;
   padding: 0.3rem 0.55rem;
-  font-size: 10px;
+  font-size: var(--type-label);
   font-weight: 550;
   color: var(--ink-soft);
   transition: color 140ms ease, border-color 140ms ease;
@@ -2060,13 +2445,14 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   padding-left: 0.8rem;
 }
 .companion-book-prompt {
-  font-size: 12.5px;
-  line-height: 1.5;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.6;
   color: var(--ink-soft);
 }
 .companion-book-notice {
   margin-top: 0.3rem;
-  font-size: 10.5px;
+  font-size: var(--type-label);
   color: var(--accent);
 }
 .companion-book-slots {
@@ -2081,7 +2467,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-book-sum {
   margin-top: 0.4rem;
-  font-size: 11.5px;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   line-height: 1.6;
   color: var(--ink-soft);
 }
@@ -2093,13 +2480,13 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-book-tz {
   margin-top: 0.4rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8.5px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.06em;
   color: var(--ink-faint);
 }
 .companion-question {
-  font-size: 9px;
+  font-size: var(--type-meta);
   line-height: 1.35;
   color: var(--ink-faint);
 }
@@ -2117,7 +2504,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 0.75rem;
   padding-top: 0.55rem;
   border-top: 1px solid var(--divider);
-  font-size: 8px;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -2132,31 +2519,41 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-answer-actions > a,
 .companion-answer-actions > button:not(.companion-text-action) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: var(--type-label);
   font-weight: 720;
   color: var(--cloud-light);
 }
 .companion-text-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   margin-left: auto;
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: var(--type-label);
   font-weight: 620;
   color: var(--ink-faint);
 }
 .companion-text-action:hover { color: var(--ink); }
 .companion-command {
   display: grid;
-  grid-template-columns: 14px 1fr auto;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.4rem;
-  min-height: 42px;
+  min-height: 48px;
   margin-top: 0.9rem;
   border: 1px solid rgba(255, 250, 242, 0.18);
   background: rgba(0, 0, 0, 0.18);
   padding: 0 0.35rem 0 0.7rem;
+}
+.companion-command:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .companion-command > span {
   font-size: 20px;
@@ -2165,19 +2562,20 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .companion-command input {
   min-width: 0;
+  min-height: 44px;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--type-input);
   color: var(--ink);
 }
 .companion-command input::placeholder { color: var(--ink-faint); }
 .companion-command button {
-  min-height: 30px;
+  min-height: 40px;
   border: 1px solid rgba(240, 194, 122, 0.36);
   background: rgba(240, 194, 122, 0.08);
   padding: 0 0.65rem;
-  font-size: 9px;
+  font-size: var(--type-label);
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2192,7 +2590,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 0.75rem;
 }
 .companion-room-strip a {
-  font-size: 8px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: var(--type-label);
   font-weight: 640;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2214,7 +2615,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   border: 1px solid rgba(240, 194, 122, 0.36);
   background: rgba(14, 14, 12, 0.76);
   padding: 0.28rem 0.6rem;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 740;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -2234,20 +2635,86 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   border-color: var(--cloud-light);
   color: var(--ink);
 }
+/* the avatar's own box inside the stage — the console/launcher sit outside it */
+.companion-avatar {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 @keyframes companion-thinking { to { transform: rotate(360deg); } }
-@media (max-width: 639px) {
-  .companion-console {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    top: 164px;
-    bottom: auto;
-    width: auto;
-    max-height: calc(100dvh - 180px);
-    margin: 0;
+/* the mobile dock: a compact bar at the screen's foot — the avatar and
+   launcher live inside it instead of a tall robot floating over prose */
+@media (max-width: 767px) {
+  .companion-stage {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(76px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 98%, transparent);
+    border-top: 1px solid var(--divider);
   }
-  .companion-console-body { max-height: calc(100dvh - 239px); }
-  .companion-console-kicker { font-size: 17px; }
+  .companion-avatar {
+    left: auto;
+    right: 20px;
+    top: 0;
+    bottom: auto;
+    width: 64px;
+    height: 74px;
+  }
+  .companion-ground { display: none; }
+  .companion-launch {
+    left: 20px;
+    right: auto;
+    top: 16px;
+    min-height: 44px;
+    transform: none;
+    padding: 0.4rem 0.8rem;
+    font-size: var(--type-label);
+    letter-spacing: 0.02em;
+  }
+  .companion-launch:hover { transform: none; }
+  .companion-console {
+    right: 12px;
+    left: 12px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    max-height: calc(100dvh - 184px - env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    clip-path: none;
+    border-radius: 12px;
+  }
+  .companion-console-head { flex-wrap: wrap; }
+  .companion-console-state { order: 4; flex-basis: 100%; }
+  .companion-console-body {
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* his spoken line can't sit right of a 100%-wide dock — it would be
+     offscreen; it rides above the bar and wraps instead */
+  .companion-line {
+    top: auto;
+    right: 20px;
+    bottom: calc(100% + 8px);
+    left: 20px;
+    width: auto;
+    margin-right: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  /* when the tour controls share that space, the line steps up a row */
+  .companion-stage:has(.companion-tour-controls) .companion-line {
+    bottom: calc(100% + 44px);
+  }
+  .companion-tour-controls {
+    top: auto;
+    right: 20px;
+    bottom: calc(100% + 8px);
+  }
 }
 
 /* Collage card — flips in to face you, then keeps a slow 3D drift so it always reads as three-dimensional. */
@@ -2387,7 +2854,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .foyer-head { text-align: center; margin-bottom: 1.3rem; }
 .foyer-eyebrow {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2397,11 +2864,11 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 0.35rem;
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: clamp(30px, 4vw, 44px);
+  font-size: var(--type-display);
   font-weight: 600;
   color: var(--ink);
 }
-.foyer-sub { margin-top: 0.3rem; font-size: 12.5px; color: var(--ink-soft); }
+.foyer-sub { margin-top: 0.3rem; font-size: var(--type-label); line-height: 1.5; color: var(--ink-soft); }
 .foyer-greet {
   display: flex;
   align-items: center;
@@ -2420,17 +2887,21 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .foyer-greet p {
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
-  font-size: 13px;
+  font-size: var(--type-label);
+  line-height: 1.5;
   color: var(--ink-soft);
   min-width: 0;
 }
 .foyer-tour {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   margin-left: auto;
   flex: none;
   border: 1px solid var(--border);
   padding: 0.4rem 0.75rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 9.5px;
+  font-size: var(--type-label);
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2446,6 +2917,15 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 @media (max-width: 860px) {
   .foyer-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  /* the greeting and the tour button can't share one phone-width row —
+     the line stacks, the button goes full-width beneath it */
+  .foyer-greet { flex-direction: column; align-items: flex-start; }
+  .foyer-tour { margin-left: 0; align-self: stretch; justify-content: center; }
+}
+@media (max-width: 380px) {
+  .foyer-doors { grid-template-columns: 1fr; }
 }
 .foyer-door {
   position: relative;
@@ -2487,7 +2967,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .foyer-door:focus-visible::after { opacity: 0.85; }
 .foyer-door-index {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: var(--type-meta);
   letter-spacing: 0.14em;
   color: var(--ink-faint);
 }
@@ -2495,25 +2975,28 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   position: relative;
   font-family: var(--font-display), Georgia, serif;
   font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: 19px;
+  font-size: var(--type-topic);
   font-weight: 600;
   color: var(--ink);
 }
-.foyer-door-line { position: relative; font-size: 11px; line-height: 1.45; color: var(--ink-soft); }
+.foyer-door-line { position: relative; font-size: var(--type-label); line-height: 1.5; color: var(--ink-soft); }
 .foyer-door-mark {
   position: relative;
   margin-top: auto;
   font-family: var(--font-display), Georgia, serif;
   font-style: italic;
-  font-size: 10.5px;
+  font-size: var(--type-meta);
   color: color-mix(in srgb, var(--accent) 75%, var(--ink) 25%);
 }
 .foyer-foot { margin-top: 1.2rem; text-align: center; }
 .foyer-leave {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   border: 1px solid var(--border);
   padding: 0.5rem 1rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10px;
+  font-size: var(--type-label);
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -2567,13 +3050,14 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .desk-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0.3rem 0.6rem;
   padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--divider);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2582,7 +3066,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-lead {
   margin-top: 0.75rem;
   max-width: 54ch;
-  font-size: 12.5px;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   line-height: 1.6;
   color: var(--ink-soft);
 }
@@ -2603,8 +3088,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   border: 1px solid rgba(240, 194, 122, 0.55);
   background: rgba(240, 194, 122, 0.1);
   padding: 0 1.5rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   font-weight: 750;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2615,8 +3100,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-act:focus-visible { background: rgba(240, 194, 122, 0.16); border-color: rgba(240, 194, 122, 0.7); }
 .desk-fold-live {
   margin-top: 0.9rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9.5px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.06em;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
@@ -2628,8 +3113,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .desk-body {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 236px;
-  gap: 1.6rem;
+  grid-template-columns: minmax(160px, 0.8fr) minmax(0, 1.35fr) minmax(180px, 1fr);
+  gap: 1.2rem;
   margin-top: 1.1rem;
 }
 
@@ -2645,8 +3130,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-sec-label {
   display: block;
   margin-bottom: 0.35rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2654,11 +3139,14 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .desk-chip {
   position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   border: 1px solid var(--divider);
   background: transparent;
   padding: 0.3rem 0.55rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10.5px;
+  font-size: var(--type-label);
   font-weight: 550;
   color: var(--ink-soft);
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
@@ -2697,23 +3185,23 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem;
-  font-size: 12px;
+  font-size: var(--type-label);
   font-weight: 620;
 }
 .desk-kind-min {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.1em;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
 }
-.desk-kind-line { margin-top: 0.2rem; font-size: 10.5px; line-height: 1.45; color: var(--ink-faint); font-weight: 450; }
+.desk-kind-line { margin-top: 0.2rem; font-size: var(--type-label); line-height: 1.45; color: var(--ink-faint); font-weight: 450; }
 .desk-platform-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .desk-tz {
   margin-top: auto;
   padding-top: 0.8rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.06em;
   line-height: 1.7;
   color: var(--ink-faint);
@@ -2723,46 +3211,48 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-cal { min-width: 0; }
 .desk-cal-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.2rem 0.5rem;
   margin-bottom: 0.55rem;
 }
 .desk-cal-title {
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 13px;
+  font-size: var(--type-label);
   font-weight: 620;
   color: var(--ink);
 }
 .desk-cal-nav { display: flex; gap: 0.3rem; }
 .desk-cal-nav button {
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   line-height: 1;
-  font-size: 14px;
+  font-size: var(--type-label);
 }
 .desk-cal-nav button[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
 .desk-cal-week {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: 2px;
   margin-bottom: 0.3rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8.5px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-align: center;
   color: var(--ink-faint);
 }
-.desk-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.desk-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .desk-cal-day {
   position: relative;
-  min-height: 40px;
+  min-width: 0;
+  min-height: 44px;
   border: 1px solid transparent;
   background: transparent;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
   color: var(--ink-faint);
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
@@ -2809,7 +3299,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-side { min-width: 0; display: flex; flex-direction: column; }
 .desk-side-head {
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 12px;
+  font-size: var(--type-label);
   font-weight: 620;
   color: var(--ink);
   margin-bottom: 0.55rem;
@@ -2822,23 +3312,28 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   overflow-y: auto;
   padding-right: 2px;
 }
-.desk-slots-empty { font-size: 11px; line-height: 1.5; color: var(--ink-faint); }
+.desk-slots-empty {
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
 .desk-slot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 0.65rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 13px;
+  font-size: var(--type-label);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
 }
 .desk-slot-ct {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 8.5px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.08em;
   color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
@@ -2847,21 +3342,23 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   padding: 0.5rem 0.65rem;
   border-left: 2px solid rgba(240, 194, 122, 0.5);
   background: rgba(240, 194, 122, 0.04);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  line-height: 1.7;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.6;
   color: var(--ink-soft);
 }
 .desk-summary strong { color: var(--ink); font-weight: 650; }
 .desk-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   align-self: flex-start;
   margin: 0.5rem 0 0.7rem;
   border: 0;
   background: transparent;
   padding: 0.2rem 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9.5px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -2874,21 +3371,21 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-field label {
   display: block;
   margin-bottom: 0.28rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 .desk-field input,
 .desk-field textarea {
   width: 100%;
-  min-height: 38px;
+  min-height: 44px;
   border: 1px solid rgba(255, 250, 242, 0.18);
   background: rgba(0, 0, 0, 0.18);
   padding: 0.45rem 0.6rem;
-  font-size: 13px;
+  font-size: var(--type-input);
   color: var(--ink);
   transition: border-color 160ms ease;
 }
@@ -2896,15 +3393,26 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-field input::placeholder,
 .desk-field textarea::placeholder { color: var(--ink-faint); }
 .desk-field input:focus,
-.desk-field textarea:focus { border-color: rgba(240, 194, 122, 0.45); outline: 0; }
-.desk-error { margin-top: 0.25rem; font-size: 10.5px; color: var(--accent); }
+.desk-field textarea:focus { border-color: rgba(240, 194, 122, 0.45); }
+.desk-field input:focus-visible,
+.desk-field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.desk-error {
+  margin-top: 0.25rem;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.6;
+  color: var(--accent);
+}
 .desk-submit {
-  min-height: 42px;
+  min-height: 44px;
   border: 1px solid rgba(240, 194, 122, 0.36);
   background: rgba(240, 194, 122, 0.08);
   padding: 0 0.9rem;
   font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: 10px;
+  font-size: var(--type-label);
   font-weight: 750;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -2916,8 +3424,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-submit:disabled { opacity: 0.48; }
 .desk-privacy {
   margin-top: 0.55rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.04em;
   line-height: 1.6;
   color: var(--ink-faint);
@@ -2930,7 +3438,13 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   opacity: 0;
   pointer-events: none;
 }
-.desk-notice { margin-top: 0.6rem; font-size: 11px; color: var(--accent); }
+.desk-notice {
+  margin-top: 0.6rem;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.6;
+  color: var(--accent);
+}
 
 /* confirmed / offline panels replace the body */
 .desk-final { padding: 1.6rem 0.2rem 0.4rem; max-width: 46ch; }
@@ -2941,11 +3455,17 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   font-weight: 600;
   color: var(--ink);
 }
-.desk-final-body { margin-top: 0.5rem; font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+.desk-final-body {
+  margin-top: 0.5rem;
+  font-family: var(--font-ui), sans-serif;
+  font-size: var(--type-input);
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
 .desk-final-meta {
   margin-top: 0.7rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 10px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   letter-spacing: 0.04em;
   line-height: 1.7;
   color: var(--ink-faint);
@@ -2962,8 +3482,8 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   margin-top: 1.5rem;
 }
 .desk-social-kicker {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 9px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2971,7 +3491,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .desk-social-row a {
   position: relative;
-  font-size: 12px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: var(--type-label);
   font-weight: 550;
   color: var(--ink-soft);
   transition: color 160ms ease;
@@ -2993,23 +3516,42 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 .desk-social-row a:hover::after,
 .desk-social-row a:focus-visible::after { transform: scaleX(1); }
 
-@media (max-width: 880px) {
+@media (max-width: 1000px) {
   .desk-body { display: block; }
   .desk-rail { margin-bottom: 1.2rem; }
   .desk-tz { margin-top: 0.9rem; padding-top: 0; }
   .desk-cal { margin-bottom: 1.2rem; }
-  .desk-cal-day { min-height: 44px; }
   .desk-slots { max-height: none; overflow: visible; }
-  .desk-slot { min-height: 44px; }
+}
+@media (max-width: 767px) {
+  .desk-plate { padding: 1rem; }
+}
+@media (max-width: 360px) {
+  .desk-plate { padding: 0.75rem; }
 }
 
-/* v31 — Mind layer labels: desktop right-side, mobile bottom-center.
-   Always visible so every width sees the traversal layer names. */
+/* v31 — Mind layer labels: desktop right-side, mobile in flow after the
+   intro. Always visible so every width sees the traversal layer names.
+   The width cap keeps the radial glow child from painting past the screen. */
 .mind-layers {
+  z-index: 0;
   right: 10%;
   top: 50%;
+  width: min(300px, calc(100% - 48px));
   transform: translateY(-50%);
   text-align: right;
+}
+/* the radial glow's negative bleed was the mobile horizontal-overflow
+   offender — pin it inside the label box at every width */
+.mind-layers > [aria-hidden] { inset-inline: 0; }
+.journey-story-card,
+.mind-intro-card {
+  position: relative;
+  z-index: 1;
+  background: rgba(15, 17, 19, 0.88);
+  border-color: rgba(255, 250, 242, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 @media (max-width: 1023px) {
   .mind-layers {
@@ -3028,6 +3570,67 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     transform: translateX(-50%);
   }
 }
+@media (max-width: 767px) {
+  /* the stage unsticks — intro, labels and chapters read in one column */
+  .mind-stage { position: relative; top: auto; }
+  .mind-intro-region { padding-top: 5.5rem; padding-bottom: 0; }
+  .mind-layers {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: min(300px, 100%);
+    min-height: 10rem;
+    margin: 2rem auto 0;
+    text-align: center;
+  }
+  .journey-story-card,
+  .mind-intro-card {
+    padding: 1rem;
+    border-radius: 12px;
+    background: rgba(14, 16, 18, 0.97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  #mind,
+  #journey { padding-inline: 20px; }
+  .mind-layers .t-display { font-size: clamp(26px, 7vw, 34px); }
+}
+
+/* Work's first project leads the room at poster scale — the rest hold the
+   shared topic size */
+.work-project-title { overflow-wrap: break-word; }
+.work-project:first-child .work-project-title {
+  font-size: clamp(2.125rem, 1.55rem + 3vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+}
+
+/* Writing's featured card — the display voice, smaller than a room title */
+.writing-feature-title {
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-size: var(--type-topic);
+  font-weight: 520;
+}
+.writing-excerpt {
+  font-family: var(--font-ui), sans-serif;
+  line-height: 1.6;
+}
+
+/* the essay's own quiet margin rhythm */
+.essay-dek {
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 767px) {
+  /* the open thought clears the companion dock at the foot of the screen */
+  .thought-reading-view { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  /* the footer clears the companion dock */
+  .site-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+}
 
 @keyframes door-breath {
   0%, 100% { transform: scale(0.85); }
@@ -3040,4 +3643,37 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Always available, including while the world is still preparing. */
+.gate-skip {
+  position: fixed;
+  z-index: 71;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  cursor: pointer;
+}
+.gate-skip:hover { color: var(--ink); border-color: var(--accent); }
+.gate-skipped .gate-chrome { transition: none; }
+.gate-skipped .rise { animation-duration: 0.01ms; animation-delay: 0s; }
+
+/* The composer stays reachable while a long reflection scrolls above it. */
+.companion-console > .companion-command {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  margin: 0 0.9rem 0.9rem;
+  background: var(--bg);
 }

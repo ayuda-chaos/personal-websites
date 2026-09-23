@@ -42,7 +42,7 @@ function Card({ t, dimmed, onClick }: { t: RawThought; dimmed: boolean; onClick:
   return (
     <button
       onClick={onClick}
-      className={`group block w-full rounded-2xl border border-ink/[0.12] bg-ink/[0.05] p-6 text-left shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] backdrop-blur-sm transition-all duration-500 hover:-translate-y-1 hover:border-accent/50 hover:bg-ink/[0.08] hover:shadow-[0_0_48px_-10px_rgba(199,120,87,0.5)] focus-visible:border-accent/50 focus-visible:shadow-[0_0_48px_-10px_rgba(199,120,87,0.5)] sm:p-7 ${
+      className={`raw-thought-card group block w-full rounded-2xl border border-ink/[0.12] bg-ink/[0.05] p-5 text-left shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] backdrop-blur-sm transition-all duration-500 hover:-translate-y-1 hover:border-accent/50 hover:bg-ink/[0.08] hover:shadow-[0_0_48px_-10px_rgba(199,120,87,0.5)] focus-visible:border-accent/50 focus-visible:shadow-[0_0_48px_-10px_rgba(199,120,87,0.5)] sm:p-7 ${
         dimmed ? "pointer-events-none opacity-30" : "opacity-100"
       }`}
     >
@@ -165,7 +165,7 @@ export function RawThoughts() {
   }, [selected]);
 
   return (
-    <section id="thoughts" className="px-6 py-28 sm:py-36">
+    <section id="thoughts" className="room-reading px-6 py-20 md:py-36">
       <div className="mx-auto max-w-[920px]">
         <SectionLabel>Thoughts</SectionLabel>
         <motion.div
@@ -174,8 +174,8 @@ export function RawThoughts() {
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
         >
-          <h2 className="t-display">{THOUGHTS_TITLE}</h2>
-          <p className="mt-4 mb-14 t-label">
+          <h1 className="t-display">{THOUGHTS_TITLE}</h1>
+          <p className="mt-4 mb-10 t-label md:mb-14">
             unedited — click a thought to read it fully
           </p>
         </motion.div>
@@ -195,7 +195,7 @@ export function RawThoughts() {
       </div>
 
       {/* Mobile: a clean single-column stack. */}
-      <div className="mx-auto flex max-w-[920px] flex-col gap-5 sm:hidden">
+      <div className="raw-thought-mobile mx-auto flex max-w-[920px] flex-col gap-5 sm:hidden">
         {RAW_THOUGHTS.map((t, i) => (
           <Card key={i} t={t} dimmed={false} onClick={() => setSelected(i)} />
         ))}
@@ -211,7 +211,7 @@ export function RawThoughts() {
             transition={{ duration: 0.4, ease: EASE }}
             onClick={() => setSelected(null)}
             data-lenis-prevent
-            className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-bg/80 px-6 py-20 backdrop-blur-xl sm:py-28"
+            className="thought-reading-view fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-bg/80 px-6 py-20 backdrop-blur-xl sm:py-28"
           >
             <motion.article
               initial={{ y: 18, opacity: 0 }}

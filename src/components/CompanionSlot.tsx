@@ -32,7 +32,7 @@ type Reply = {
 };
 // the card's conversation (2026-07-23 — the owner superseded the old
 // one-answer rule): UI keeps a short scrollable thread; the API still
-// receives plain {role, content} history capped at 6
+// receives plain {role, content} history capped at 12
 type UiMsg = {
   role: "user" | "assistant";
   content: string;
@@ -410,7 +410,14 @@ export function CompanionSlot() {
   // the thread keeps its newest exchange in view (a DOM write, not state)
   useEffect(() => {
     const el = threadRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    const latest = el.lastElementChild as HTMLElement | null;
+    // Start long answers at their beginning, not at the final paragraph.
+    if (latest && thread.at(-1)?.role === "assistant") {
+      el.scrollTop += latest.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [thread, asking]);
 
   // suggested questions follow the room you stand in
@@ -456,7 +463,7 @@ export function CompanionSlot() {
     if (!b.kind || b.start === undefined || !b.platform || !b.name || !b.email) return;
     setBook({ ...b, step: "sending" });
     const ctrl = new AbortController();
-    const timeout = window.setTimeout(() => ctrl.abort(), 16_000);
+    const timeout = window.setTimeout(() => ctrl.abort(), 55_000);
     try {
       const res = await fetch("/api/booking", {
         method: "POST",
@@ -545,16 +552,16 @@ export function CompanionSlot() {
         travel(intent.hash);
         return;
       }
-      const question = raw.trim().slice(0, 600);
+      const question = raw.trim().slice(0, 1_200);
       const fallback = intent.entry;
-      // the API gets the plain history BEFORE this exchange (capped at 6)
-      const apiHistory = thread.map(({ role, content }) => ({ role, content })).slice(-6);
+      // the API gets the plain history BEFORE this exchange (capped at 12)
+      const apiHistory = thread.map(({ role, content }) => ({ role, content })).slice(-12);
       setThread((t) => [...t, { role: "user" as const, content: question }].slice(-THREAD_CAP));
       setAsking(true);
       setTalking(true);
       setGesture("ack");
       const ctrl = new AbortController();
-      const timeout = window.setTimeout(() => ctrl.abort(), 16_000);
+      const timeout = window.setTimeout(() => ctrl.abort(), 55_000);
       try {
         const res = await fetch("/api/companion", {
           method: "POST",
@@ -633,18 +640,18 @@ export function CompanionSlot() {
       }`}
     >
       {/* his standing glow — contact with the ground */}
-      <div className="absolute bottom-2 left-1/2 h-10 w-56 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
+      <div className="companion-ground absolute bottom-2 left-1/2 h-10 w-56 max-w-full -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,194,126,0.28),transparent_70%)] blur-md" />
 
       {/* his line, when he speaks — during a tour, the stop's line holds */}
       {(line ?? (tour !== null ? TOUR.steps[tour].line : null)) && (
-        <p className="companion-pop t-label absolute top-4 right-full mr-3 w-max whitespace-nowrap rounded border border-border/40 bg-bg/75 px-3 py-1 italic text-ink-soft backdrop-blur-sm">
+        <p className="companion-pop companion-line t-label absolute top-4 right-full mr-3 w-max whitespace-nowrap rounded border border-border/40 bg-bg/75 px-3 py-1 italic text-ink-soft backdrop-blur-sm">
           {line ?? TOUR.steps[tour as number].line}
         </p>
       )}
 
       {/* tour controls — the visitor sets the pace */}
       {tour !== null && (
-        <div className="companion-pop pointer-events-auto absolute -top-8 right-0 flex w-max gap-2">
+        <div className="companion-pop companion-tour-controls pointer-events-auto absolute -top-8 right-0 flex w-max gap-2">
           <button
             type="button"
             onClick={nextStep}
@@ -704,7 +711,7 @@ export function CompanionSlot() {
             </button>
           </header>
 
-          <div className="companion-console-body">
+          <div className="companion-console-body" data-lenis-prevent>
             {thread.length === 0 && !asking && !book && (
               <div className="companion-console-intro">
                 <p className="companion-console-kicker">Ask the portfolio, not a generic chatbot.</p>
@@ -733,8 +740,8 @@ export function CompanionSlot() {
                     <article key={index} className="companion-msg">
                       <p>{msg.content}</p>
                       <div className="companion-answer-meta">
-                        <span>{msg.meta?.provider ?? "Signed local response"}</span>
-                        <span>{msg.meta?.provider ? "Grounded · ROBOT_MEMORY.md" : "Verified fallback"}</span>
+                        <span>{msg.meta?.provider ?? "Local response"}</span>
+                        <span>{msg.meta?.provider ? "Portfolio-informed" : "Portfolio notes & reflections"}</span>
                       </div>
                       {index === thread.length - 1 && (msg.meta?.go !== undefined || msg.meta?.href) && (
                         <div className="companion-answer-actions">
@@ -915,33 +922,7 @@ export function CompanionSlot() {
               </div>
             )}
 
-            <form
-              className="companion-command"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const value = inputRef.current?.value ?? "";
-                if (inputRef.current) inputRef.current.value = "";
-                if (book) bookInput(value);
-                else void ask(value);
-              }}
-            >
-              <span aria-hidden>›</span>
-              <input
-                ref={inputRef}
-                type="text"
-                maxLength={600}
-                disabled={asking || book?.step === "sending"}
-                placeholder={
-                  book?.step === "name"
-                    ? COMPANION.book.nameHint
-                    : book?.step === "email"
-                      ? COMPANION.book.emailHint
-                      : COMPANION.hint
-                }
-                aria-label={COMPANION.ask}
-              />
-              <button type="submit" disabled={asking || book?.step === "sending"}>Send</button>
-            </form>
+
 
             <nav aria-label="Places AT-01 can open" className="companion-room-strip">
               {COMPANION.destinations.map((destination) => (
@@ -958,6 +939,33 @@ export function CompanionSlot() {
               ))}
             </nav>
           </div>
+            <form
+              className="companion-command"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = inputRef.current?.value ?? "";
+                if (inputRef.current) inputRef.current.value = "";
+                if (book) bookInput(value);
+                else void ask(value);
+              }}
+            >
+              <span aria-hidden>›</span>
+              <input
+                ref={inputRef}
+                type="text"
+                maxLength={1200}
+                disabled={asking || book?.step === "sending"}
+                placeholder={
+                  book?.step === "name"
+                    ? COMPANION.book.nameHint
+                    : book?.step === "email"
+                      ? COMPANION.book.emailHint
+                      : COMPANION.hint
+                }
+                aria-label={COMPANION.ask}
+              />
+              <button type="submit" disabled={asking || book?.step === "sending"}>Send</button>
+            </form>
         </section>
       )}
 
@@ -976,39 +984,41 @@ export function CompanionSlot() {
       )}
 
       {/* his body — poke for joy, drag to spin him */}
-      <button
-        type="button"
-        aria-label="Poke the companion (drag to spin him)"
-        onPointerDown={(e) => {
-          drag.current = { x: e.clientX, v0: spin.v.get(), moved: false };
-          spin.dragging.set(1);
-          try {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          } catch {}
-        }}
-        onPointerMove={(e) => {
-          if (spin.dragging.get() === 0) return;
-          const dx = e.clientX - drag.current.x;
-          if (Math.abs(dx) > 6) drag.current.moved = true;
-          spin.v.set(Math.max(-2.4, Math.min(2.4, drag.current.v0 + dx * 0.012)));
-        }}
-        onPointerUp={() => {
-          spin.dragging.set(0);
-          if (!drag.current.moved) poke();
-        }}
-        onPointerCancel={() => {
-          spin.dragging.set(0);
-        }}
-        style={{ touchAction: "pan-y" }}
-        className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-grab rounded active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-      />
-      {staticBody ? (
-        <StaticRobot />
-      ) : (
-        <Quietly onFail={setBodyError}>
-          <Companion gesture={gesture} speaking={line !== null || talking} spin={spin} onTooSlow={retreat} />
-        </Quietly>
-      )}
+      <div className="companion-avatar">
+        <button
+          type="button"
+          aria-label="Poke the companion (drag to spin him)"
+          onPointerDown={(e) => {
+            drag.current = { x: e.clientX, v0: spin.v.get(), moved: false };
+            spin.dragging.set(1);
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
+          }}
+          onPointerMove={(e) => {
+            if (spin.dragging.get() === 0) return;
+            const dx = e.clientX - drag.current.x;
+            if (Math.abs(dx) > 6) drag.current.moved = true;
+            spin.v.set(Math.max(-2.4, Math.min(2.4, drag.current.v0 + dx * 0.012)));
+          }}
+          onPointerUp={() => {
+            spin.dragging.set(0);
+            if (!drag.current.moved) poke();
+          }}
+          onPointerCancel={() => {
+            spin.dragging.set(0);
+          }}
+          style={{ touchAction: "pan-y" }}
+          className="pointer-events-auto absolute inset-x-2 bottom-0 top-[12%] cursor-grab rounded active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        />
+        {staticBody ? (
+          <StaticRobot />
+        ) : (
+          <Quietly onFail={setBodyError}>
+            <Companion gesture={gesture} speaking={line !== null || talking} spin={spin} onTooSlow={retreat} />
+          </Quietly>
+        )}
+      </div>
       {preview && (
         <div className="t-label pointer-events-none fixed bottom-3 right-3 z-50 rounded border border-border/60 bg-bg/90 px-3 py-1.5 text-ink-faint">
           companion: rendered ✓

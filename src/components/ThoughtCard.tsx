@@ -42,13 +42,17 @@ export function ThoughtCard() {
           <p>{thought.text}</p>
           <span>{THOUGHT_CARD.open}</span>
         </a>
-        <div className="thought-card-essay">
+        <a
+          className="thought-card-essay"
+          href="/essay"
+          aria-label={`${THOUGHT_CARD.read} ${ESSAY_DOOR_TITLE}`}
+        >
           <p>
             <span>{THOUGHT_CARD.essay}</span>
             {ESSAY_DOOR_TITLE}
           </p>
-          <a href="/essay">{THOUGHT_CARD.read}</a>
-        </div>
+          <span className="thought-card-essay-action">{THOUGHT_CARD.read}</span>
+        </a>
       </div>
     </aside>
   );

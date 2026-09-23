@@ -126,7 +126,7 @@ export function Journey() {
       viewport={{ once: true, margin: "-100px" }}
       className={live ? "max-w-[600px]" : undefined}
     >
-      <h2 className={live ? "t-display" : "t-topic"}>{JOURNEY.title}</h2>
+      <h1 className="t-display">{JOURNEY.title}</h1>
       <span className="mt-4 block t-label tabular-nums">{JOURNEY.coords}</span>
       {live && <FlightBar />}
       {live && <FlightEnds />}
@@ -168,7 +168,7 @@ export function Journey() {
             );
         }}
         aria-expanded={open}
-        className="mt-6 t-label text-accent transition-colors hover:text-accent-hover"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 t-label text-accent transition-colors hover:text-accent-hover"
       >
         {open ? `${JOURNEY.readLess} −` : `${JOURNEY.readMore} +`}
       </button>
@@ -177,7 +177,7 @@ export function Journey() {
 
   if (!live) {
     return (
-      <section id="journey" className="mx-auto max-w-[920px] px-6 py-28 sm:py-36">
+      <section id="journey" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
         <SectionLabel>Journey</SectionLabel>
         {story}
       </section>
@@ -188,7 +188,7 @@ export function Journey() {
     <section id="journey" className="relative min-h-[180vh] px-6 sm:min-h-[200vh]">
       {/* stays put while the Earth crosses; unsticks when opened to read in full */}
       <div
-        className={`${open ? "" : "sticky top-0 min-h-svh cursor-grab active:cursor-grabbing"} touch-pan-y py-28 sm:py-32`}
+        className={`${open ? "" : "sticky top-0 min-h-svh cursor-grab active:cursor-grabbing"} touch-pan-y py-20 md:py-32`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -199,7 +199,7 @@ export function Journey() {
           {/* window-seat glass — the story reads over the night flight */}
           <div
             data-earth-no-drag
-            className="max-w-[640px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-9"
+            className="journey-story-card max-w-[640px] rounded-xl border border-ink/10 bg-bg/70 p-7 backdrop-blur-sm sm:p-9"
           >
             {story}
           </div>

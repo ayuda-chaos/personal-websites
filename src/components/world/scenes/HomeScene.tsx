@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { useWorld } from "../WorldProvider";
+import { useCompressedTexture } from "../assetPipeline";
 import { CAMERA_Z, mulberry32 } from "../constants";
 import { cloudTexture } from "../GateField";
 import {
@@ -325,6 +325,27 @@ const SPILLS: { x: number; z: number; w: number }[] = [
   { x: 1.2, z: 1.42, w: 1.0 }, // the entry strip + seam
 ];
 
+// Keep the record stable. Drei keys its texture cache by URL, but its record
+// form also memoizes against this object identity.
+const HOUSE_TEXTURES = {
+  wallD: "/textures/beige_wall_001_diff_1k.jpg",
+  wallN: "/textures/beige_wall_001_nor_gl_1k.jpg",
+  wallR: "/textures/beige_wall_001_rough_1k.jpg",
+  wallA: "/textures/beige_wall_001_ao_1k.jpg",
+  concD: "/textures/concrete_floor_worn_02_diff_1k.jpg",
+  concN: "/textures/concrete_floor_worn_02_nor_gl_1k.jpg",
+  concR: "/textures/concrete_floor_worn_02_rough_1k.jpg",
+  concA: "/textures/concrete_floor_worn_02_ao_1k.jpg",
+  woodD: "/textures/brown_planks_09_diff_1k.jpg",
+  woodN: "/textures/brown_planks_09_nor_gl_1k.jpg",
+  woodR: "/textures/brown_planks_09_rough_1k.jpg",
+  woodA: "/textures/brown_planks_09_ao_1k.jpg",
+  metD: "/textures/metal009_color_1k.jpg",
+  metN: "/textures/metal009_nor_gl_1k.jpg",
+  metR: "/textures/metal009_rough_1k.jpg",
+  metM: "/textures/metal009_metal_1k.jpg",
+} as const;
+
 const smooth = (v: number, a: number, b: number) => {
   const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -332,6 +353,8 @@ const smooth = (v: number, a: number, b: number) => {
 
 export function HomeScene() {
   const world = useWorld();
+  const setWorldReady = world.setWorldReady;
+  const setWorldPhase = world.setWorldPhase;
   const weather = useWeather();
   const live = useLiveStatus();
   const full = world.tier === "full"; // shadows only on the full tier
@@ -370,28 +393,9 @@ export function HomeScene() {
 
   // PBR materials (v10): real CC0 texture sets over the tint palette. UVs are
   // pre-scaled per part in houseGeometry, so repeat stays 1 and the shared
-  // drei texture cache is safe across scenes.
-  const pbr = useTexture({
-    wallD: "/textures/beige_wall_001_diff_1k.jpg",
-    wallN: "/textures/beige_wall_001_nor_gl_1k.jpg",
-    wallR: "/textures/beige_wall_001_rough_1k.jpg",
-    wallA: "/textures/beige_wall_001_ao_1k.jpg",
-    concD: "/textures/concrete_floor_worn_02_diff_1k.jpg",
-    concN: "/textures/concrete_floor_worn_02_nor_gl_1k.jpg",
-    concR: "/textures/concrete_floor_worn_02_rough_1k.jpg",
-    concA: "/textures/concrete_floor_worn_02_ao_1k.jpg",
-    woodD: "/textures/brown_planks_09_diff_1k.jpg",
-    woodN: "/textures/brown_planks_09_nor_gl_1k.jpg",
-    woodR: "/textures/brown_planks_09_rough_1k.jpg",
-    woodA: "/textures/brown_planks_09_ao_1k.jpg",
-    // v19: ambientCG Metal009 brushed set (CC0) — the old riveted
-    // metal_plate_02 was industrial-plate vocabulary AND shipped without its
-    // roughness map (constant roughness = the classic CG-metal tell)
-    metD: "/textures/metal009_color_1k.jpg",
-    metN: "/textures/metal009_nor_gl_1k.jpg",
-    metR: "/textures/metal009_rough_1k.jpg",
-    metM: "/textures/metal009_metal_1k.jpg",
-  });
+  // drei texture cache is safe across scenes. Serves .ktx2 (ETC1S) when the
+  // session supports it, the JPEG sources otherwise — see assetPipeline.
+  const pbr = useCompressedTexture(HOUSE_TEXTURES);
   const mats = useMemo(() => {
     const cfg = (t: THREE.Texture, srgb = false) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -597,6 +601,59 @@ export function HomeScene() {
 
   const size = useThree((s) => s.size);
   const viewport = useThree((s) => s.viewport);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+
+  // Cold-load shader compilation used to happen during the door swing. Warm
+  // the now-decoded villa behind the opaque gate and publish readiness only
+  // after the browser's parallel compiler settles.
+  //
+  // Two hard-won guards (caught live):
+  // - compile only THIS subtree. The whole-scene call polled every material
+  //   in the world; when a material was disposed between compile() and the
+  //   async readiness poll (e.g. this memo remaking window materials as the
+  //   atlas resolved), three's checkMaterialsReady read
+  //   currentProgram.isReady() on a fresh properties bag and threw inside a
+  //   setTimeout — an UNCAUGHT exception that left the promise unsettled
+  //   forever. worldReady never fired, prepare never opened, and the
+  //   priority-2 frame owner starved the canvas to permanent black.
+  // - race the promise. Even a scoped poll can stall; readiness is a bounded
+  //   signal, never a promise we trust. The gate arms itself at its own
+  //   ceiling either way — this just keeps the post stack's warm-up honest.
+  useEffect(() => {
+    const home = group.current;
+    if (!home) return;
+    let cancelled = false;
+    // This component only renders after its texture suspense resolved — the
+    // staged load's middle beat: assets decoded, shaders warming.
+    setWorldPhase("warming");
+    const wasVisible = home.visible;
+    home.visible = true;
+    const warmed = gl.compileAsync(home, camera, scene);
+    home.visible = wasVisible;
+    // three's orphaned poll may still throw after we've moved on — swallow
+    // only that exact signature, only while this warmup is in flight
+    const swallowPollCrash = (e: ErrorEvent) => {
+      if (e.message?.includes("reading 'isReady'")) e.preventDefault();
+    };
+    window.addEventListener("error", swallowPollCrash);
+    const settled = Promise.race([
+      warmed.catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 4500)),
+    ]);
+    void settled.finally(() => {
+      window.removeEventListener("error", swallowPollCrash);
+      if (!cancelled) {
+        setWorldPhase("ready");
+        setWorldReady(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("error", swallowPollCrash);
+    };
+  }, [camera, gl, mats, scene, setWorldReady, setWorldPhase]);
   // the house lives at z=2; scale so it composes the same at every viewport
   const layout = useMemo(() => {
     const zk = (CAMERA_Z - 2) / CAMERA_Z;
@@ -611,9 +668,9 @@ export function HomeScene() {
       // flue top), so it scales larger than the cottage did and pulls in so
       // the full silhouette — cantilever tip, flue, wind element, steps —
       // sits inside frame with margin at 1440×900 AND 2000×1000.
-      scale: halfH / (desktop ? 4.45 : split ? 4.6 : 5.4),
-      x: desktop ? halfW * 0.46 : split ? halfW * 0.4 : 0.3,
-      baseY: desktop ? -halfH * 0.5 : split ? -halfH * 0.4 : -halfH * 0.12,
+      scale: halfH / (desktop ? 4.45 : split ? 4.6 : 6.3),
+      x: desktop ? halfW * 0.46 : split ? halfW * 0.4 : 0,
+      baseY: desktop ? -halfH * 0.5 : split ? -halfH * 0.4 : -halfH * 0.4,
     };
   }, [viewport.height, viewport.width, size.width]);
 
@@ -634,9 +691,12 @@ export function HomeScene() {
     // Gate the rise on the model too, so the windows never float before walls.
     const active = world.gatePhase !== "pending" && heroP > 0.05 && modelReady.current;
 
-    // rise from the cloud bank; leave fast (hub swaps rooms in ~0.4s)
+    // Rise decisively during the entrance so the villa is already meeting the
+    // opening aperture instead of arriving from below after the doorway has
+    // cleared. Normal section navigation keeps the slower, ambient settle.
     const target = active ? 1 : 0;
-    k.current = THREE.MathUtils.damp(k.current, target, target < k.current ? 3.5 : 1.1, d);
+    const riseRate = world.gatePhase === "diving" ? 2.8 : 1.1;
+    k.current = THREE.MathUtils.damp(k.current, target, target < k.current ? 3.5 : riseRate, d);
     const on = k.current > 0.02;
     g.visible = on;
     if (!active && HOME_DIVE.hash) clearHomeDive(); // reset after arrival
