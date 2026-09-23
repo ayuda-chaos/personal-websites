@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Aayush Timalsina's personal site — a "home on the internet," written in the **first person**, plainly and without ego (Naval-resonant restraint, Om-Swami calm). Hand-built; the cloner-template scaffolding it began from was purged 2026-07-12 (owner-requested) — only the folder name remains. The git repo lives HERE (the parent `personal-website/` folder is not one) and pushes to `github.com/ayuda-chaos/website`, branch `master`. `working.txt` and `unreleased essay.txt` at the repo root are the owner's drafts — read-only, never edit or publish them.
+Aayush Timalsina's personal site — a "home on the internet," written in the **first person**, plainly and without ego (Naval-resonant restraint, Om-Swami calm). Hand-built; the cloner-template scaffolding it began from was purged 2026-07-12 (owner-requested) — only the folder name remains. The git repo lives HERE (the parent `personal-website/` folder is not one) and pushes to `github.com/ayuda-chaos/personal-websites`, branch `master`. `working.txt` and `unreleased essay.txt` at the repo root are the owner's drafts — read-only, never edit or publish them.
 
 ## Commands
 
