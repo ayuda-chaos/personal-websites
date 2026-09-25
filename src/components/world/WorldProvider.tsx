@@ -151,6 +151,10 @@ export function WorldProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
+      // the lean follows a hovering cursor. A finger has no hover: every
+      // scroll swipe used to yank the camera toward where it touched down
+      // and leave it there, so touch keeps the world at rest.
+      if (e.pointerType === "touch") return;
       values.pointer.x.set((e.clientX / window.innerWidth) * 2 - 1);
       values.pointer.y.set(-((e.clientY / window.innerHeight) * 2 - 1));
     };

@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useWorld } from "../WorldProvider";
 import { useCompressedTexture } from "../assetPipeline";
-import { CAMERA_Z, mulberry32 } from "../constants";
+import { CAMERA_Z, WARM, mulberry32 } from "../constants";
 import { effNight } from "../sunScrub";
 import { collectParts, scaleUV, type PartsBag } from "./houseGeometry";
 import { WIND } from "./HomeScene";
@@ -1135,7 +1135,7 @@ export function GroundsScene() {
   });
 
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} userData={WARM}>
       {/* v14 — the grounds' own shadow caster. The stone has carried
           `receiveShadow` since v10, but NOTHING cast and no shadow light
           reached here (HomeScene keeps its own caster with an ortho camera of

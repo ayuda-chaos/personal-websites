@@ -98,8 +98,10 @@ export function GateDoor() {
     if (world.gatePhase === "open") {
       document.documentElement.classList.remove("gate-3d");
     }
-    return () => document.documentElement.classList.remove("gate-3d");
   }, [world.gatePhase]);
+  // Keep the 3D handoff intact when pending becomes diving. Removing it in
+  // that transition's cleanup briefly flashed the static doorway on phones.
+  useEffect(() => () => document.documentElement.classList.remove("gate-3d"), []);
 
   useFrame((state) => {
     const g = group.current;
@@ -112,7 +114,9 @@ export function GateDoor() {
     // gateReady fires on the first (invisible, arrive=0) frame, so the
     // crossfade waits for the condensation to be underway
     const arr = world.arrive.get();
-    if (arr > 0.22) document.documentElement.classList.add("gate-3d");
+    if (arr > 0.22 && !document.documentElement.classList.contains("gate-3d")) {
+      document.documentElement.classList.add("gate-3d");
+    }
     const raw = THREE.MathUtils.clamp(world.dive.get(), 0, 1);
     const d = Math.pow(raw, 2.6);
 

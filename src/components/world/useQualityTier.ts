@@ -7,16 +7,20 @@ export type Tier = "full" | "lite" | "off";
  */
 export function computeTier(): Tier {
   if (typeof window === "undefined") return "off";
-  // local preview escape hatch: ?full overrides every gate (incl. reduced
-  // motion) so the owner can always SEE the whole world on demand
-  if (new URLSearchParams(window.location.search).has("full")) return "full";
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
+  // Preview can override quality and motion preferences, never GPU support.
+  const forceFull = new URLSearchParams(window.location.search).has("full");
+  if (!forceFull && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
   try {
     const probe = document.createElement("canvas");
-    if (!probe.getContext("webgl2") && !probe.getContext("webgl")) return "off";
+    // Three r163+ requires WebGL 2. Release the probe immediately: mobile
+    // browsers have a small context budget, shared with the companion canvas.
+    const context = probe.getContext("webgl2");
+    if (!context) return "off";
+    context.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     return "off";
   }
+  if (forceFull) return "full";
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const small = window.innerWidth < 768;
   const cores = navigator.hardwareConcurrency ?? 8;

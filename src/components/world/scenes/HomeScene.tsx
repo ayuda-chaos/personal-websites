@@ -612,28 +612,39 @@ export function HomeScene() {
   // after the browser's parallel compiler settles.
   //
   // Two hard-won guards (caught live):
-  // - compile only THIS subtree. The whole-scene call polled every material
-  //   in the world; when a material was disposed between compile() and the
-  //   async readiness poll (e.g. this memo remaking window materials as the
-  //   atlas resolved), three's checkMaterialsReady read
-  //   currentProgram.isReady() on a fresh properties bag and threw inside a
-  //   setTimeout — an UNCAUGHT exception that left the promise unsettled
-  //   forever. worldReady never fired, prepare never opened, and the
-  //   priority-2 frame owner starved the canvas to permanent black.
-  // - race the promise. Even a scoped poll can stall; readiness is a bounded
-  //   signal, never a promise we trust. The gate arms itself at its own
-  //   ceiling either way — this just keeps the post stack's warm-up honest.
+  // - compile the SCENE, never compileAsync(subtree, camera, scene): three
+  //   treats the subtree as not-yet-added and counts its lights twice, so the
+  //   villa's 3 directional lights compiled every lit program for 7 while the
+  //   real frame has 4 — every warmed program was wrong and recompiled
+  //   mid-dive (measured via the program cache keys, desktop and phone alike).
+  // - race the promise and swallow three's orphaned poll crash: a material
+  //   disposed between compile() and the readiness poll throws inside a
+  //   setTimeout and leaves the promise unsettled forever (that once starved
+  //   the canvas to permanent black). Readiness is a bounded signal, never a
+  //   promise we trust; the gate arms itself at its own ceiling either way.
+  //
+  // Everything the arrival reveals is warmed here, not just the villa:
+  // compile() only walks VISIBLE objects, so the field and sky (hidden until
+  // Enter / open) used to compile mid-dive, and textures only reach the GPU on
+  // first draw — all 16 villa maps (176 mip uploads) landed in one frame in
+  // the middle of the door swing (measured: a 1.45s long task on the phone
+  // profile). Scenes opt in with `userData.warm`.
   useEffect(() => {
     const home = group.current;
     if (!home) return;
     let cancelled = false;
+    let raf = 0;
     // This component only renders after its texture suspense resolved — the
     // staged load's middle beat: assets decoded, shaders warming.
     setWorldPhase("warming");
-    const wasVisible = home.visible;
-    home.visible = true;
-    const warmed = gl.compileAsync(home, camera, scene);
-    home.visible = wasVisible;
+    const targets: THREE.Object3D[] = [home];
+    scene.traverse((o) => {
+      if (o.userData.warm && o !== home) targets.push(o);
+    });
+    const shown = targets.map((t) => t.visible);
+    for (const t of targets) t.visible = true;
+    const warmed = gl.compileAsync(scene, camera);
+    targets.forEach((t, i) => (t.visible = shown[i]));
     // three's orphaned poll may still throw after we've moved on — swallow
     // only that exact signature, only while this warmup is in flight
     const swallowPollCrash = (e: ErrorEvent) => {
@@ -646,13 +657,40 @@ export function HomeScene() {
     ]);
     void settled.finally(() => {
       window.removeEventListener("error", swallowPollCrash);
-      if (!cancelled) {
+      if (cancelled) return;
+      // then make every texture GPU-resident, a few ms per frame so the
+      // gate door keeps breathing while it happens
+      const queue = new Set<THREE.Texture>();
+      const collect = (v: unknown) => {
+        if (v instanceof THREE.Texture) queue.add(v);
+      };
+      for (const t of targets) {
+        t.traverse((o) => {
+          const m = (o as THREE.Mesh).material;
+          for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+            Object.values(mat).forEach(collect);
+            const u = (mat as THREE.ShaderMaterial).uniforms;
+            if (u) Object.values(u).forEach((x) => collect(x.value));
+          }
+        });
+      }
+      const pending = [...queue];
+      const upload = () => {
+        if (cancelled) return;
+        const start = performance.now();
+        while (pending.length && performance.now() - start < 6) gl.initTexture(pending.shift()!);
+        if (pending.length) {
+          raf = requestAnimationFrame(upload);
+          return;
+        }
         setWorldPhase("ready");
         setWorldReady(true);
-      }
+      };
+      upload();
     });
     return () => {
       cancelled = true;
+      cancelAnimationFrame(raf);
       window.removeEventListener("error", swallowPollCrash);
     };
   }, [camera, gl, mats, scene, setWorldReady, setWorldPhase]);

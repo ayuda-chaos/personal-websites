@@ -15,32 +15,33 @@ import { GATE_ARRIVE_S, GATE_DIVE_S } from "./constants";
  *            the calm page lies beneath.
  */
 export function GateChoreo() {
-  const world = useWorld();
-  const { gatePhase, setGatePhase } = world;
+  const { gatePhase, setGatePhase, gateReady, arrive, dive } = useWorld();
 
   useEffect(() => {
-    if (gatePhase !== "pending" || !world.gateReady) return;
-    if (world.arrive.get() >= 1) return;
-    const anim = animate(world.arrive, 1, {
+    if (gatePhase !== "pending" || !gateReady) return;
+    if (arrive.get() >= 1) return;
+    const anim = animate(arrive, 1, {
       duration: GATE_ARRIVE_S,
       delay: 0.12,
       ease: [0.16, 1, 0.3, 1],
     });
     return () => anim.stop();
-  }, [gatePhase, world]);
+  }, [gatePhase, gateReady, arrive]);
 
   useEffect(() => {
     if (gatePhase !== "diving") return;
-    const anim = animate(world.dive, 1, { duration: GATE_DIVE_S, ease: [0.22, 1, 0.36, 1] });
+    // Asset readiness can change mid-entry on a phone. Depend on the stable
+    // motion values so those updates never restart the animation or its timer.
+    const anim = animate(dive, 1, { duration: GATE_DIVE_S, ease: [0.22, 1, 0.36, 1] });
     const t = setTimeout(() => {
-      world.dive.set(0); // reset while invisible
+      dive.set(0); // reset while invisible
       setGatePhase("open");
     }, GATE_DIVE_S * 1000 + 80);
     return () => {
       anim.stop();
       clearTimeout(t);
     };
-  }, [gatePhase, setGatePhase, world]);
+  }, [gatePhase, setGatePhase, dive]);
 
   return null;
 }

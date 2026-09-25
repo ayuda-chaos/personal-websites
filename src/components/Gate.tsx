@@ -36,7 +36,7 @@ export function Gate() {
   const finishTimer = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const world = useWorld();
-  const { gatePhase, setGatePhase, tier } = world;
+  const { gatePhase, setGatePhase, tier, gateReady, degrade } = world;
   const hasWebGL = tier !== "off";
   const live = hasWebGL && world.gateReady;
 
@@ -111,10 +111,10 @@ export function Gate() {
   // frame; a wedged GPU/context degrades to the CSS threshold, which is a
   // complete entrance on its own.
   useEffect(() => {
-    if (!shouldShow || dismissed || !hasWebGL || world.gateReady) return;
-    const t = window.setTimeout(() => world.degrade(), GATE_BOOT_WATCHDOG_MS);
+    if (!shouldShow || dismissed || !hasWebGL || gateReady) return;
+    const t = window.setTimeout(degrade, GATE_BOOT_WATCHDOG_MS);
     return () => window.clearTimeout(t);
-  }, [dismissed, hasWebGL, shouldShow, world]);
+  }, [dismissed, hasWebGL, shouldShow, gateReady, degrade]);
 
   const enter = useCallback(() => {
     if (exiting || !armed) return;

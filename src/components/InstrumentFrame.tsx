@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { HOME, LOCATION, NOW_UPDATED, TIMEZONE } from "@/lib/content";
 import { agoLabel, useLiveStatus, useNow } from "@/lib/useLiveStatus";
 import { useWeather } from "@/lib/useWeather";
@@ -117,9 +117,9 @@ function DayDot({ day }: { day: boolean }) {
  *  data is genuinely live (real weather / the ticking clock); never faked. */
 function LiveChip() {
   return (
-    <span className="home-live">
+    <span className="home-live" role="img" aria-label="Live">
       <i aria-hidden />
-      LIVE
+      <span aria-hidden className="home-live-label">LIVE</span>
     </span>
   );
 }
@@ -132,6 +132,10 @@ function LiveChip() {
  * first ticks post-subscribe (the 2026-07-16 rule).
  */
 export function InstrumentFrame() {
+  const [weatherExpanded, setWeatherExpanded] = useState(false);
+  const [statusExpanded, setStatusExpanded] = useState(false);
+  const weatherDetailsId = useId();
+  const statusDetailsId = useId();
   const time = useSyncExternalStore(subscribeClock, getClockSnapshot, () => SERVER_CLOCK);
   const weather = useWeather();
   const live = useLiveStatus();
@@ -163,17 +167,23 @@ export function InstrumentFrame() {
         {weather.high !== null && weather.low !== null && (
           <p className="home-inst-hl">H {weather.high}° · L {weather.low}°</p>
         )}
-        {micro.length > 0 && (
-          <p className="home-inst-micro">
-            {micro.map((item, index) => (
-              <span className="home-inst-detail" key={item}>
-                {index > 0 && <span className="home-inst-detail-separator" aria-hidden> · </span>}
-                {item}
-              </span>
-            ))}
-          </p>
-        )}
-        <SunArc sunrise={weather.sunrise} sunset={weather.sunset} minutes={time.dallasMinutes} />
+        <button type="button" className="home-inst-toggle" aria-label={`${weatherExpanded ? "Hide" : "Show"} Dallas weather details`} aria-expanded={weatherExpanded} aria-controls={weatherDetailsId} onClick={() => setWeatherExpanded(!weatherExpanded)}>
+          {weatherExpanded ? "Less" : "Details"}<span aria-hidden>{weatherExpanded ? "−" : "+"}</span>
+        </button>
+        <div id={weatherDetailsId} className={`home-inst-details ${weatherExpanded ? "is-expanded" : ""}`}>
+          {micro.length > 0 && (
+            <p className="home-inst-micro">
+              {micro.map((item, index) => (
+                <span className="home-inst-detail" key={item}>
+                  {index > 0 && <span className="home-inst-detail-separator" aria-hidden> · </span>}
+                  {item}
+                </span>
+              ))}
+            </p>
+          )}
+          <SunArc sunrise={weather.sunrise} sunset={weather.sunset} minutes={time.dallasMinutes} />
+          {micro.length === 0 && !weather.sunrise && <p className="home-inst-mobile home-inst-meta">Weather details are updating.</p>}
+        </div>
       </section>
 
       <section aria-label={HOME.statusLabel} className="home-inst home-inst-right">
@@ -184,7 +194,7 @@ export function InstrumentFrame() {
           </span>
           {clockLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
         </header>
-        <div className="home-inst-clocks">
+        <div className="home-inst-clocks home-inst-desktop">
           <p className="home-inst-primary home-inst-clock">
             <span className="home-inst-time">{time.dallas}</span>
             <em>{time.zone ? `${time.zone} · ` : ""}{LOCATION}</em>
@@ -196,14 +206,27 @@ export function InstrumentFrame() {
             {time.kathmanduHour >= 0 && <DayDot day={kathmanduDay} />}
           </p>
         </div>
-        {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (
-          <p className="home-inst-meta">Kathmandu is already {time.kathmanduDate}</p>
-        )}
-        <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-status">
-          {live.source === "notion" && <i aria-hidden className="home-inst-nowdot" />}
-          {live.status}
-        </p>
-        <p className="home-inst-meta">{ago ?? `updated ${NOW_UPDATED}`}</p>
+        <div className="home-inst-mobile home-inst-summary">
+          <div className="home-inst-short-clocks">
+            <p><span>Dallas</span><time>{time.dallas.slice(0, 5)}</time></p>
+            <p><span>Kathmandu</span><time>{time.kathmandu.slice(0, 5)}</time></p>
+          </div>
+          {!statusExpanded && <p className="home-inst-preview">{live.status}</p>}
+        </div>
+        <button type="button" className="home-inst-toggle" aria-label={`${statusExpanded ? "Hide" : "Show"} right now details`} aria-expanded={statusExpanded} aria-controls={statusDetailsId} onClick={() => setStatusExpanded(!statusExpanded)}>
+          {statusExpanded ? "Less" : "Details"}<span aria-hidden>{statusExpanded ? "−" : "+"}</span>
+        </button>
+        <div id={statusDetailsId} className={`home-inst-details ${statusExpanded ? "is-expanded" : ""}`}>
+          <p className="home-inst-mobile home-inst-meta">{time.dallasDate}{time.zone ? ` · ${time.zone}` : ""}</p>
+          {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (
+            <p className="home-inst-meta">Kathmandu is already {time.kathmanduDate}</p>
+          )}
+          <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-status">
+            {live.source === "notion" && <i aria-hidden className="home-inst-nowdot" />}
+            {live.status}
+          </p>
+          <p className="home-inst-meta">{ago ?? `updated ${NOW_UPDATED}`}</p>
+        </div>
       </section>
     </aside>
   );

@@ -27,6 +27,10 @@ export const GATE_ARM_TIMEOUT_MS = 9000;
  *  instead of leaving the visitor staring at a dead loader. */
 export const GATE_BOOT_WATCHDOG_MS = 6000;
 
+/** `userData` for scene roots the arrival reveals: HomeScene compiles them and
+ *  uploads their textures behind the gate (compile() skips hidden objects). */
+export const WARM = { warm: true };
+
 export const COLOR_BG = "#191714";
 export const COLOR_INK = "#F3EDE1";
 export const COLOR_ACCENT = "#C77857";

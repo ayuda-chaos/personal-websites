@@ -240,9 +240,18 @@ export function CompanionSlot() {
     } catch {}
     const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 900));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const id = ric(() => setReady(true), { timeout: 4000 } as IdleRequestOptions);
-    return () => cancel(id as number);
-  }, [world.gatePhase]);
+    let id = 0;
+    // phones: his canvas is a second WebGL context + model parse — booting
+    // it inside the arrival stuttered the house rise (measured), so he waits
+    // for the world's own ~2s settle before asking for idle
+    const wait = window.setTimeout(() => {
+      id = ric(() => setReady(true), { timeout: 4000 } as IdleRequestOptions) as number;
+    }, world.tier === "lite" ? 2200 : 0);
+    return () => {
+      window.clearTimeout(wait);
+      cancel(id);
+    };
+  }, [world.gatePhase, world.tier]);
 
   // he walks whenever the room changes — even when the nav bar did it.
   // a room change he didn't cause also ends a running tour, quietly.

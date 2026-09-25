@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWorld } from "../WorldProvider";
-import { CAMERA_Z } from "../constants";
+import { CAMERA_Z, WARM } from "../constants";
 import { FIELD_MIND, writeFieldPulse } from "../fieldBridge";
 import { effNight } from "../sunScrub";
 import { useWeather } from "@/lib/useWeather";
@@ -321,7 +321,7 @@ export function FieldScene() {
   });
 
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} userData={WARM}>
       {planes.map((p, i) => (
         <mesh key={p.z} position={[0, 0, p.z]} renderOrder={p.renderOrder} frustumCulled={false}>
           {/* sized to the frustum AT THIS z — the standard zk. A fixed

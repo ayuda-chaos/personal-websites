@@ -132,13 +132,13 @@ export function Nav() {
           <button
             ref={menuButtonRef}
             type="button"
-            aria-label={mobileOpen ? "Close room index" : "Open room index"}
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-room-index"
             onClick={() => setMobileOpen((open) => !open)}
             className="nav-menu-button nav-mobile-trigger"
           >
-            <span>{mobileOpen ? "Close" : "Index"}</span>
+            <span>{mobileOpen ? "Close" : "Menu"}</span>
             <span className={`nav-menu-icon ${mobileOpen ? "nav-menu-icon-open" : ""}`} aria-hidden><i /><i /></span>
           </button>
         </div>
@@ -154,13 +154,13 @@ export function Nav() {
           id="mobile-room-index"
           role="dialog"
           aria-modal="true"
-          aria-label="Room index"
+          aria-label="Navigation menu"
           className="nav-mobile fixed inset-0 -z-10 overflow-y-auto px-5 pb-7 pt-24 sm:px-9"
           data-lenis-prevent
         >
           <div className="nav-mobile-inner mx-auto max-w-[860px]">
             <header className="nav-mobile-head">
-              <p>Portfolio / Room index</p>
+              <p>Portfolio / Menu</p>
               <span>Choose a room or ask the house.</span>
             </header>
             <div className="nav-mobile-list">

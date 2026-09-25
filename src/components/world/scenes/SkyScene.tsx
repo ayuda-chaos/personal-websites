@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWorld } from "../WorldProvider";
-import { CAMERA_Z, localMinutes, mulberry32 } from "../constants";
+import { CAMERA_Z, WARM, localMinutes, mulberry32 } from "../constants";
 import {
   TZ,
   DAY_MIN,
@@ -270,7 +270,7 @@ export function SkyScene() {
   });
 
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} userData={WARM}>
       {/* halo behind, disc in front — both soft quads (never gl_Points) */}
       <mesh ref={halo}>
         <planeGeometry args={[1, 1]} />

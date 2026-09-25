@@ -1,10 +1,10 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { EffectComposer as PostEffectComposer, Bloom, N8AO, SMAA, ToneMapping } from "@react-three/postprocessing";
 import { EffectComposer, ToneMappingMode } from "postprocessing";
-import { Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { Atmosphere } from "./Atmosphere";
 import { KTX2Support, TextureFallback } from "./assetPipeline";
@@ -17,8 +17,8 @@ import { FieldScene } from "./scenes/FieldScene";
 import { SkyScene } from "./scenes/SkyScene";
 import { useWorld } from "./WorldProvider";
 
-// The threshold renders from a small critical chunk. The detailed estate and
-// room-specific worlds download in parallel without delaying the first gate.
+// The threshold renders from a small critical chunk. On phones, room worlds
+// wait until after entry so they do not compete with the door and villa.
 const GroundsScene = lazy(() =>
   import("./scenes/GroundsScene").then((module) => ({ default: module.GroundsScene })),
 );
@@ -31,6 +31,16 @@ const JourneyScene = lazy(() =>
 const MindScene = lazy(() =>
   import("./scenes/MindScene").then((module) => ({ default: module.MindScene })),
 );
+
+// the desktop grounds hide themselves below 768px — don't download, decode
+// and build ~9k grass blades on a phone just to hide them
+const WIDE = "(min-width: 768px)";
+const subscribeWide = (cb: () => void) => {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const readWide = () => window.matchMedia(WIDE).matches;
 
 /** Subtle pointer parallax — the world leans toward your attention. Enter at
  *  the gate pushes the camera through the aperture and back to rest. */
@@ -119,6 +129,51 @@ export default function WorldCanvas() {
   const atGate = world.gatePhase !== "open";
   const [effectsPrepared, setEffectsPrepared] = useState(false);
   const [deferredPreparation, setDeferredPreparation] = useState(false);
+  const [roomsReady, setRoomsReady] = useState(() => window.location.hash.length > 1);
+  // lite = phones: no post stack, so edges come from native MSAA (near-free on
+  // tile GPUs) and resolution steps up after the gate like desktop's does —
+  // until the frame rate says otherwise
+  const [settled, setSettled] = useState(false);
+  const [lowDpr, setLowDpr] = useState(false);
+  const wide = useSyncExternalStore(subscribeWide, readWide, () => false);
+  const [rendererError, setRendererError] = useState<Error | null>(null);
+  const createRenderer = useCallback(async (defaults: THREE.WebGLRendererParameters) => {
+    try {
+      // full keeps antialias off: SMAA finishes its composer output
+      return new THREE.WebGLRenderer({ ...defaults, antialias: !full, powerPreference: "high-performance" });
+    } catch (error) {
+      // R3F configures the renderer asynchronously. Bring initialization
+      // failures back into React so WorldBoundary can preserve the HTML site.
+      setRendererError(error instanceof Error ? error : new Error(String(error)));
+      // Do not reject R3F's unhandled configure promise. Initialization stays
+      // suspended until the boundary unmounts this failed canvas next render.
+      return new Promise<THREE.WebGLRenderer>(() => {});
+    }
+  }, [full]);
+
+  // The arrival (house rise + windows lighting) owns the first ~2s after the
+  // gate. Nothing heavy may start inside it: settled = that window + an idle.
+  useEffect(() => {
+    if (settled || world.gatePhase !== "open") return;
+    let idle = 0;
+    const timer = window.setTimeout(() => {
+      const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
+      idle = ric(() => setSettled(true), { timeout: 1500 } as IdleRequestOptions);
+    }, 2000);
+    return () => {
+      window.clearTimeout(timer);
+      (window.cancelIdleCallback ?? window.clearTimeout)(idle);
+    };
+  }, [settled, world.gatePhase]);
+
+  // A direct room link or navigation always wins over the background delay.
+  useEffect(() => {
+    if (roomsReady) return;
+    const onNavigate = () => setRoomsReady(true);
+    window.addEventListener("hashchange", onNavigate);
+    return () => window.removeEventListener("hashchange", onNavigate);
+  }, [roomsReady]);
+  const roomsOn = full || roomsReady || settled;
 
   useEffect(() => {
     document.documentElement.classList.toggle("world-effects-ready", effectsPrepared);
@@ -133,6 +188,8 @@ export default function WorldCanvas() {
     return () => window.clearTimeout(timer);
   }, [effectsPrepared, world.gatePhase, world.worldReady]);
 
+  if (rendererError) throw rendererError;
+
   return (
     <div aria-hidden className="world-fade pointer-events-none fixed inset-0 z-0">
       <Canvas
@@ -140,9 +197,9 @@ export default function WorldCanvas() {
         // Toggling shadows only after the door closed caused the first visible
         // home frame to stall while every material built its shadow program.
         shadows={full}
-        dpr={atGate ? 1 : full ? [1, 1.5] : 1}
+        dpr={atGate || lowDpr ? 1 : full ? [1, 1.5] : [1, 1.75]}
         camera={{ fov: 46, position: [0, 0, 11], near: 0.1, far: 60 }}
-        gl={{ antialias: false, powerPreference: "high-performance" }}
+        gl={createRenderer}
         onCreated={(state) => {
           if (process.env.NODE_ENV === "development") {
             (window as unknown as Record<string, unknown>).__world = state;
@@ -188,17 +245,26 @@ export default function WorldCanvas() {
             scene's fallback never stalls the others. */}
         <KTX2Support>
           <Suspense fallback={null}><TextureFallback><HomeScene /></TextureFallback></Suspense>
-          <Suspense fallback={null}><TextureFallback><GroundsScene /></TextureFallback></Suspense>
+          {wide && <Suspense fallback={null}><TextureFallback><GroundsScene /></TextureFallback></Suspense>}
           <GateField />
           <GateMist />
           <GateDoor />
-          <Suspense fallback={null}>
-            <TextureFallback><JourneyScene /></TextureFallback>
-          </Suspense>
-          <Suspense fallback={null}><MindScene /></Suspense>
+          {roomsOn && (
+            <>
+              <Suspense fallback={null}>
+                <TextureFallback><JourneyScene /></TextureFallback>
+              </Suspense>
+              <Suspense fallback={null}><MindScene /></Suspense>
+            </>
+          )}
         </KTX2Support>
         {/* N8AO grounds every contact edge; Bloom keeps its raw-HDR threshold
             semantics before ACES; SMAA finishes the antialias:false canvas. */}
+        {!full && settled && !lowDpr && (
+          // measured only once the arrival has settled, so load-time hitches
+          // never talk a capable phone down to 1x for the whole visit
+          <PerformanceMonitor onDecline={() => setLowDpr(true)} />
+        )}
         {full && (
           <PostEffects
             active={effectsPrepared}
