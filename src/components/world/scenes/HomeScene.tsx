@@ -11,6 +11,7 @@ import {
   HOME_HOVER,
   HOME_DIVE,
   HOME_KNOCK,
+  HOME_STAGE,
   clearHomeDive,
   clearAnchors,
   writeAnchor as bridgeAnchor,
@@ -378,6 +379,7 @@ export function HomeScene() {
   const k = useRef(0); // 0 = below the clouds, 1 = standing
   const boot = useRef(0); // seconds since the house took the stage
   const leanK = useRef(1);
+  const houseMetrics = useRef<{ midY: number; height: number } | null>(null);
   const lit = useRef<number[]>(WINDOWS.map(() => 0));
 
   const flies = useRef<THREE.InstancedMesh>(null);
@@ -662,6 +664,7 @@ export function HomeScene() {
     const desktop = size.width >= 1180;
     const split = size.width >= 768;
     return {
+      halfH,
       // Desktop and tablet reserve the left side for the identity + grounds
       // and the orbit dial rides the center — the villa keeps the right third.
       // The v9 villa is wide (cantilever to x −2.4) and lower (~3.15 to the
@@ -716,10 +719,34 @@ export function HomeScene() {
     const dragging = world.houseSpin.dragging.get();
     leanK.current = THREE.MathUtils.damp(leanK.current, 1 - dragging, 4, d);
     const snap = 3 + dragging * 9;
+    if (!houseMetrics.current && modelReady.current) {
+      const pos = g.position.clone();
+      const rot = g.rotation.clone();
+      const scl = g.scale.clone();
+      g.position.set(0, 0, 0);
+      g.rotation.set(0, 0, 0);
+      g.scale.setScalar(1);
+      g.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(g, true);
+      houseMetrics.current = {
+        midY: (box.min.y + box.max.y) / 2,
+        height: box.max.y - box.min.y,
+      };
+      g.position.copy(pos);
+      g.rotation.copy(rot);
+      g.scale.copy(scl);
+    }
+    const metrics = houseMetrics.current;
+    const staged = size.width < 768 && HOME_STAGE.on && !!metrics;
+    const scale = staged
+      ? Math.min(layout.scale, (HOME_STAGE.height * 2 * layout.halfH * 0.9) / metrics.height)
+      : layout.scale;
     g.position.x = layout.x;
-    g.position.y = layout.baseY + (1 - k.current) * -5.0;
+    g.position.y = staged
+      ? (0.5 - HOME_STAGE.y) * 2 * layout.halfH - metrics.midY * scale + (1 - k.current) * -5.0
+      : layout.baseY + (1 - k.current) * -5.0;
     g.position.z = 2;
-    g.scale.setScalar(layout.scale * (0.96 + 0.04 * k.current));
+    g.scale.setScalar(scale * (0.96 + 0.04 * k.current));
     g.rotation.y = THREE.MathUtils.damp(
       g.rotation.y,
       0.2 + world.pointer.x.get() * 0.2 * leanK.current + world.houseSpin.y.get(),

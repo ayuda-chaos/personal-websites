@@ -58,6 +58,12 @@ export function clearAnchors() {
 export function writeAnchor(key: RoomHash | "door", a: Anchor) {
   HOME_ANCHORS[key] = a;
 }
+export const HOME_STAGE = { on: false, y: 0.5, height: 0.34 };
+export function setHomeStage(on: boolean, y = 0.5, height = 0.34) {
+  HOME_STAGE.on = on;
+  HOME_STAGE.y = y;
+  HOME_STAGE.height = height;
+}
 export function beginKnock() {
   HOME_KNOCK.open = 1;
   HOME_KNOCK.at = performance.now();

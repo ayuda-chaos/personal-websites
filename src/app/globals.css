@@ -865,58 +865,63 @@
   white-space: nowrap;
 }
 /* Narrower cells: shrink the values before they truncate. */
-/* v30 mobile: side-by-side compact strip instead of full-width stacked */
+/* v33 mobile: the two plates sit side by side like the laptop's corner
+   readouts — weather left, right-now right. Each plate is one compact
+   column; the row stretches so both plates end on the same line, with the
+   sun arc and the "updated" line pinned to the bottom edge. */
 @media (max-width: 767px) {
   .home-instruments {
     display: grid;
     order: 1;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.65rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    align-items: stretch;
+    gap: 0.6rem;
     margin: 0;
     padding: 0;
     border: 0;
   }
   .home-inst {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     max-width: none;
-    padding: 0.85rem 0.9rem;
+    padding: 0.75rem 0.7rem 0.8rem;
   }
-  .home-inst-head { align-items: center; gap: 0.5rem; }
-  .home-inst-conditions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.75rem;
-  }
-  .home-inst-conditions > .home-inst-head,
-  .home-inst-conditions > .home-inst-micro,
-  .home-inst-conditions > .home-sun { grid-column: 1 / -1; }
-  .home-inst-conditions > .home-inst-weather { align-self: center; }
-  .home-inst-conditions > .home-inst-hl {
-    align-self: center;
-    justify-self: end;
-    text-align: end;
-    white-space: nowrap;
-  }
-  .home-inst-weather { margin-top: 0.45rem; }
+  .home-inst-head { flex-wrap: wrap; align-items: flex-start; gap: 0.3rem 0.5rem; }
+  .home-inst-weather { margin-top: 0.5rem; gap: 0.1rem 0.4rem; }
+  .home-inst-hl { margin-top: 0.15rem; }
   .home-inst-micro {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem 0.75rem;
+    display: grid;
+    gap: 0.05rem;
     margin-top: 0.45rem;
+    line-height: 1.5;
   }
   .home-inst-detail-separator { display: none; }
-  .home-sun { justify-content: space-between; margin-top: 0.5rem; }
-  .home-sun svg { flex: 1; max-width: 100px; }
+  .home-sun {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 0.15rem 0.5rem;
+    width: min(100%, 10rem);
+    margin-top: auto;
+    padding-top: 0.6rem;
+  }
+  .home-sun svg {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 100 / 34;
+  }
   .home-inst-clocks {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
-    gap: 0.65rem 0.8rem;
-    margin-block: 0.65rem 0.4rem;
+    gap: 0.45rem;
+    margin-block: 0.55rem 0.3rem;
   }
   .home-inst-clock {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.1rem 0.35rem;
+    gap: 0 0.35rem;
     margin: 0;
   }
   .home-inst-clock + .home-inst-clock { margin-top: 0; }
@@ -925,12 +930,13 @@
     grid-column: 1 / -1;
     grid-row: 2;
     font-size: var(--type-meta);
-    line-height: 1.5;
+    line-height: 1.45;
     overflow-wrap: normal;
   }
   .home-inst-clock .home-dn { grid-column: 2; grid-row: 1; }
-  .home-inst-right .home-inst-status { margin-top: 0.6rem; padding-top: 0.6rem; }
-  .home-inst-meta { line-height: 1.5; overflow-wrap: anywhere; }
+  .home-inst-right .home-inst-status { margin-top: 0.55rem; padding-top: 0.55rem; line-height: 1.45; }
+  .home-inst-meta { line-height: 1.45; overflow-wrap: anywhere; }
+  .home-inst-right > .home-inst-meta:last-child { margin-top: auto; padding-top: 0.2rem; }
   [data-home-index] { display: none; }
 }
 /* Per-city day/night — gold and lit for day, hollow for night. */
@@ -1273,8 +1279,6 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 /* under 360 the 68px nodes would collide on the dial — 64px, still 56 tall */
 @media (max-width: 360px) {
   .portfolio-orbit-node { width: 64px; }
-  .home-inst-conditions { grid-template-columns: minmax(0, 1fr); }
-  .home-inst-conditions > .home-inst-hl { justify-self: start; text-align: start; }
 }
 /* v14 — walk the oracle dial off the villa's facade. Col 3 is the empty hole
    the villa occupies; widening it moves the dial (col 2) left. The dial does

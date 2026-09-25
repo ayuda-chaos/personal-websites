@@ -14,6 +14,7 @@ import {
   HOME_DIVE,
   beginHomeDive,
   setHomeHover,
+  setHomeStage,
 } from "@/components/world/homeBridge";
 import { requestDeskOpen } from "@/lib/deskBridge";
 
@@ -334,6 +335,31 @@ export function Hero() {
   // than a blank stage on cold mobile loads.
   const live = world.tier !== "off" && world.worldReady;
   const spotRefs = useRef<Partial<Record<RoomHash | "door", HTMLAnchorElement | HTMLButtonElement | null>>>({});
+  const scenicRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scenicRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setHomeStage(
+        window.innerWidth < 768,
+        (r.top + r.height / 2) / window.innerHeight,
+        r.height / window.innerHeight,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+      setHomeStage(false);
+    };
+  }, []);
 
   useEffect(() => {
     if (!live) return;
@@ -529,7 +555,7 @@ export function Hero() {
 
           {/* A real interval for the villa in the phone's reading order. The
               world remains one fixed canvas; this gives it a clear stage. */}
-          <div className="home-scenic-window" aria-hidden>
+          <div ref={scenicRef} className="home-scenic-window" aria-hidden>
             {!live && <StaticHouse />}
           </div>
 

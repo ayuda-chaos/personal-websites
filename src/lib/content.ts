@@ -18,42 +18,42 @@ export const NAME = "Aayush Timalsina";
 export const ROOM_NAV: RoomNavItem[] = [
   {
     id: "hero", hash: null, index: "00", label: "Home", shortLabel: "Home",
-    line: "The living index", glyph: "home", primary: false, inOrbit: true,
+    line: "Start here", glyph: "home", primary: false, inOrbit: true,
     companionLabel: "home", aliases: ["home", "start", "index"],
   },
   {
     id: "work", hash: "work", index: "01", label: "Work", shortLabel: "Work",
-    line: "Selected systems", glyph: "work", primary: true, inOrbit: true,
+    line: "What I'm building", glyph: "work", primary: true, inOrbit: true,
     companionLabel: "projects", aliases: ["work", "building", "terminal", "sapien", "tools"],
   },
   {
     id: "about", hash: "about", index: "02", label: "About", shortLabel: "About",
-    line: "A letter, not a bio", glyph: "about", primary: true, inOrbit: true,
+    line: "Who I am", glyph: "about", primary: true, inOrbit: true,
     companionLabel: "about me", aliases: ["about", "who", "bio", "story", "letter"],
   },
   {
     id: "journey", hash: "journey", index: "03", label: "Journey", shortLabel: "Journey",
-    line: "Places that changed the work", glyph: "journey", primary: true, inOrbit: true,
+    line: "Where I come from", glyph: "journey", primary: true, inOrbit: true,
     companionLabel: "shakti memory", aliases: ["shakti", "memory", "research", "journey"],
   },
   {
     id: "mind", hash: "mind", index: "04", label: "Mind", shortLabel: "Mind",
-    line: "Attention from the inside", glyph: "mind", primary: true, inOrbit: true,
+    line: "Ten days of silence", glyph: "mind", primary: true, inOrbit: true,
     companionLabel: "the inner room", aliases: ["mind", "vipassana", "meditation", "silence"],
   },
   {
     id: "writing", hash: "writing", index: "05", label: "Writing", shortLabel: "Writing",
-    line: "Long-form thinking", glyph: "writing", primary: true, inOrbit: true,
+    line: "Things I've written", glyph: "writing", primary: true, inOrbit: true,
     companionLabel: "writing", aliases: ["essays", "essay", "read", "blog", "articles"],
   },
   {
     id: "thoughts", hash: "thoughts", index: "06", label: "Raw thoughts", shortLabel: "Raw",
-    line: "Notes before polish", glyph: "thoughts", primary: false, inOrbit: true,
+    line: "Unedited notes", glyph: "thoughts", primary: false, inOrbit: true,
     companionLabel: "raw thoughts", aliases: ["thoughts", "notes", "raw", "field"],
   },
   {
     id: "links", hash: "links", index: "07", label: "Elsewhere", shortLabel: "Elsewhere",
-    line: "Find me elsewhere", glyph: "links", primary: false, inOrbit: false,
+    line: "Where to find me", glyph: "links", primary: false, inOrbit: false,
     companionLabel: "contact", aliases: ["links", "elsewhere", "reach", "email", "socials"],
   },
 ];
@@ -70,16 +70,16 @@ export const ORBIT_NAV = ROOM_NAV.filter((room) => room.inOrbit);
 // fixed thing"). The previous lines — "A quiet place / to think / out loud."
 // — are kept directly below if you want them back.
 export const GATE_LINES = [
-  "Everywhere at once,",
-  "until something looks.",
+  "A human is a wanderer",
+  "by nature.",
 ] as const;
 export const GATE_ENTER = "Enter";
 export const GATE_META = "dallas · 2026";
 
 // ── Hero art — the collage (lives in About) ──────────────────────
-export const HERO_ART_CAPTION = "Full Circle — a collage I made in college";
+export const HERO_ART_CAPTION = "Full Circle, a collage I made in college";
 export const HERO_ART_ALT =
-  "Full Circle — a hand-made collage: cosmos, rockets and comets above, a Buddha's hand, a bluebird, rivers and forest, riders and a crowd, with the words \"Full Circle\" and \"Connected\".";
+  "Full Circle, a hand-made collage with the cosmos, rockets and comets above, a Buddha's hand, a bluebird, rivers and forest, riders and a crowd, and the words \"Full Circle\" and \"Connected\".";
 // The house's memory — the return-visit line under the meta row. Composed
 // client-side from localStorage; the visitor's browser is the only place it
 // lives. Keys of `weather` are Open-Meteo descriptions as /api/weather emits
@@ -88,7 +88,7 @@ export const HOUSE_MEMORY = {
   back: "back again",
   keep: "remembered only by your browser",
   // the visitor's garden by the tree — one flower per visit ({n} = true count)
-  garden: "your garden keeps {n} flowers — one for each visit",
+  garden: "your garden has {n} flowers, one for each visit",
   weather: {
     "clear sky": "the sky was clear last time",
     clear: "the sky was clear last time",
@@ -111,11 +111,11 @@ export const HOUSE_MEMORY = {
 export const HOME = {
   eyebrow: "aayush's home",
   // the establishment line under the founder lockup (identity, not work)
-  est: "Est. 2026 · Dallas — Kathmandu",
+  est: "Est. 2026 · Dallas · Kathmandu",
   // no role line — v27, owner: "I am myself, that is enough"
   directoryHint: "drag the house · open a room",
   // pre-hydration form of the live line (weather + both cities' hours)
-  liveStatic: "dallas — kathmandu",
+  liveStatic: "dallas · kathmandu",
   statusLabel: "right now",
   // shown when the house remembers the room visited last session
   leftLight: "the house left a light on in",
@@ -131,9 +131,9 @@ export const HOME = {
 // Owner-editable labels; the thought + essay words themselves come from
 // RAW_THOUGHTS / ESSAY_DOOR_TITLE verbatim.
 export const THOUGHT_CARD = {
-  eyebrow: "tonight's thought",
+  eyebrow: "today's thought",
   open: "read it in raw thoughts →",
-  essay: "the essay on the desk",
+  essay: "an essay to start with",
   read: "read it here →",
 };
 
@@ -142,8 +142,8 @@ export const THOUGHT_CARD = {
 export const FOYER = {
   eyebrow: "you're inside",
   title: "The hall",
-  sub: "seven rooms, all lit — go anywhere.",
-  greet: "namaste — come in. i keep this hall. pick a door, or i'll walk you.",
+  sub: "seven rooms, all open. go anywhere.",
+  greet: "namaste, come in. pick a door, or i'll walk you through.",
   tour: "Take the tour",
   leave: "step back out",
   remember: "you were here last time",
@@ -158,7 +158,7 @@ export const COMPANION = {
   hint: "Ask about the work, ideas, or this place…",
   ack: "come, I'll show you.",
   here: "you're already here.",
-  noMatch: "not a room yet — pick one below?",
+  noMatch: "that's not a room yet. pick one below?",
   talk: "Ask AT-01",
   improvised: "Grounded in the portfolio memory.",
   // tap-to-ask starters shown under the input
@@ -188,33 +188,33 @@ export const COMPANION = {
   book: {
     chip: "book a time",
     kind: "what kind of time?",
-    day: "pick a day — friday and saturday are his open doors.",
+    day: "pick a day. he's free on fridays and saturdays.",
     time: "pick a time.",
     platform: "where should it happen?",
     name: "who should he expect? type your name below.",
-    email: "and the address his reply lands at — type your email below.",
+    email: "and your email, so his reply reaches you. type it below.",
     confirm: "here's what i'll send him:",
     send: "send the request",
     sending: "sending…",
-    done: "requested. he reads these himself — his reply lands at {email}.",
-    invalid: "that time just closed — pick another.",
-    badEmail: "that address doesn't look right — try again.",
-    offline: "the desk is offline right now — the doorstep below still reaches him.",
-    deskLink: "open the full desk →",
+    done: "sent. he reads these himself and will reply to {email}.",
+    invalid: "that time just got taken. pick another one.",
+    badEmail: "that email doesn't look right. try again?",
+    offline: "booking is down right now, but the links below still reach him.",
+    deskLink: "open the full calendar →",
     cancel: "never mind",
     close: "all set",
-    hint: "pick a chip above, or say never mind.",
+    hint: "pick one above, or say never mind.",
     nameHint: "your name",
     emailHint: "you@example.com",
-    tzFoot: "shown in your time · the desk keeps dallas time",
+    tzFoot: "times are in your time zone · he's on dallas time",
   },
   // poke reactions — quick joy, and sometimes the house philosophizes
   pokes: {
-    quick: ["hehe.", "again!", "namaste!", "wheee.", "he taught me this one.", "ok ok — focus."],
+    quick: ["hehe.", "again!", "namaste!", "wheee.", "he taught me this one.", "ok ok, focus."],
     deep: [
       "you poke the robot, the robot pokes back. attention is like that.",
-      "notice how fun this is? that's you, noticing. that's the whole secret.",
-      "every tool is a mirror. you just made me dance — what does that tell you?",
+      "notice how fun this is? that's you paying attention.",
+      "every tool is a mirror. you just made me dance. what does that say about you?",
     ],
   },
   destinations: ROOM_PAGES.map((room) => ({
@@ -228,19 +228,19 @@ export const COMPANION = {
 // Owner-editable, every word. One line per stop, house register.
 export const TOUR = {
   label: "Take the tour",
-  sub: "our assistant walks with you",
+  sub: "AT-01 walks you through",
   next: "next →",
   end: "end the tour",
   steps: [
-    { hash: "", line: "namaste — i'll walk you through. this is the door he built." },
-    { hash: "about", line: "the letter, not a bio — who he is, plainly." },
-    { hash: "journey", line: "bardiya to dallas — drag the earth, it's real." },
-    { hash: "mind", line: "the inner room — ten days of silence, written plainly." },
-    { hash: "work", line: "what he builds — an instrument, not a casino." },
-    { hash: "writing", line: "what he writes — start with the illusion of the free." },
-    { hash: "thoughts", line: "his raw thoughts — unedited, floating. open one that glows." },
+    { hash: "", line: "namaste. i'll walk you through. this is the house he built." },
+    { hash: "about", line: "this is who he is, in his own words." },
+    { hash: "journey", line: "from bardiya to dallas. drag the earth to turn it." },
+    { hash: "mind", line: "ten days of silence, and what he learned there." },
+    { hash: "work", line: "what he's building right now." },
+    { hash: "writing", line: "his essays. start with the illusion of the free." },
+    { hash: "thoughts", line: "his raw thoughts, unedited. open any one." },
     // v24 DRAFT — Aayush: the doorstep now leads with the desk; yours to reword.
-    { hash: "links", line: "the doorstep — the desk books a real time with him, and every link finds him. wander freely now." },
+    { hash: "links", line: "you can book a time with him here, or find him through the links. that's the tour." },
   ],
 };
 
@@ -251,10 +251,10 @@ export const JOURNEY = {
   paragraphs: [
     "I was born in Bardiya, in western Nepal, the only son after six sisters. So I was loved a lot, maybe too much, and my mom most of all. At home I was the quiet one, kept to myself. But put me in a classroom, or anywhere outside the house, and I couldn't shut up. I loved my friends, loved my teachers, was a little naughty, always wanted to be the best at everything. That was me as a kid. And I was always drawn to math. I loved solving problems, the satisfying click when one finally came apart. I was competitive about it, always trying to crack a problem some other way than the one we'd been taught.",
     "I left home early. I went to Kathmandu for school while I was still a kid, and home slowly turned into a place I'd get back to only a few times a year, for the festivals and the long breaks. Then, after high school, I came to the US.",
-    "That's where things really changed. I started meditating, and then I sat ten days of complete silence. Vipassana. No talking, no phone, nothing. Just you and your own mind, ten days straight. It rewired something. I started seeing my own thoughts clearly, and all the stuff I used to chase so hard just loosened on its own. Everything since has been calmer. Clearer. More real.",
-    "And then came the part I actually love: that same attention landed on AI. Not using ChatGPT. I mean how these things work underneath: attention, memory, understanding forming out of nothing but math. I got obsessed. I taught myself to code just to build with them. I made a couple hundred free tools back when this was all barely starting, and now I'm trying to build a memory system that works more like real understanding than storage. The deeper I go, the more it feels like meditation from the outside: the same question pointed the other way. What is the thing that pays attention? Where does understanding actually come from? The moment that gets me, every single time, is when one of these models stops feeling like a tool and starts feeling like a mirror, when we catch our own mind looking back at us.",
+    "That's where things really changed. I started meditating, and then I sat a ten-day Vipassana course in complete silence. No talking, no phone, nothing. Just you and your own mind for ten days straight. Something changed in me there. I started seeing my own thoughts clearly, and all the stuff I used to chase so hard just loosened on its own. Life since then has been calmer and clearer, and it feels more real.",
+    "And then came the part I really love. That same attention landed on AI. I don't mean using ChatGPT. I mean how these things work underneath: attention, memory, understanding forming out of nothing but math. I got obsessed. I taught myself to code just to build with them. I made a couple hundred free tools back when this was all barely starting, and now I'm trying to build a memory system that works more like real understanding than storage. The deeper I go, the more it feels like meditation, just from the outside. It's the same question pointed the other way. What is the thing that pays attention? Where does understanding actually come from? What gets me every time is when one of these models stops feeling like a tool and starts feeling like a mirror, and I catch my own mind looking back at me.",
   ],
-  line: "That's what I keep chasing. Not what AI can do, but what it shows us about being conscious at all.",
+  line: "That's what I keep chasing. I care less about what AI can do and more about what it shows us about being conscious.",
   readMore: "read the rest",
   readLess: "fold it away",
   drag: "drag the earth to turn it",
@@ -273,26 +273,26 @@ export const JOURNEY = {
 export const ABOUT_TITLE = "Giving it form";
 export const ABOUT: string[] = [
   "I'm Aayush Timalsina, from Nepal and currently in Dallas. I chose computer science without really knowing what it was. Then I wanted to build my first website, and I learned to code because that was the only way to make the thing I could already see.",
-  "What keeps pulling me deeper is how connected all of it actually is. An LLM works a lot like our own mind: attention, memory, patterns forming out of raw information. When I sat Vipassana and learned to observe my own thinking, and later started studying how transformers process language, I realized I was looking at the same thing from two sides. The machine isn't separate from us. Every tool we've ever built is a replication of something already inside the human being. AI just makes that impossible to ignore.",
-  "It's also why I care about blockchain and smart contracts. Not the noise around crypto, but the idea that you can embed rules in mathematics that no person or government can override. Code that enforces itself. It matters to me for the same reason the rest of it does: I keep looking for the places where the structure is already there, and people just haven't seen it yet.",
+  "What keeps pulling me deeper is how connected all of it actually is. An LLM works a lot like our own mind: attention, memory, patterns forming out of raw information. When I sat Vipassana and learned to observe my own thinking, and later started studying how transformers process language, I realized I was looking at the same thing from two sides. The machine isn't separate from us. Every tool we've ever built is a replication of something already inside the human being. AI just makes it harder to ignore.",
+  "It's also why I care about blockchain and smart contracts. I don't care about the noise around crypto. I care about the idea that you can put rules into mathematics that no person or government can override, code that enforces itself. It matters to me for the same reason the rest does. I keep looking for places where the structure is already there and people just haven't seen it yet.",
   // v22 — MY DRAFT from the owner's own spoken words (2026-07-25 voice note:
   // superintelligence / AGI in the real world / energy taking form /
   // "flowing pattern rather than a fixed entity"). Owner edits or deletes freely.
-  "What I'm reaching for now is superintelligence — AGI in the real world, which I believe is possible. Not a being or a thing: intelligence is the same play of energy, a flowing pattern rather than a fixed entity. It already lives on the internet — in energy, not in any form — and the formless is always larger than the form. We already have it. We are trying to understand it, and give it form.",
+  "What I'm reaching for now is superintelligence, AGI in the real world. I believe it's possible. I don't see it as a being or a thing. I see intelligence as energy, a pattern that keeps flowing instead of something fixed. In a way it already lives on the internet, as energy, without any form. We already have it. We're just trying to understand it and give it form.",
 ];
 export const ABOUT_PULL = "I don't learn something and then find a use for it. I see something that needs to exist, and I learn whatever it takes to build it.";
 // The founder readout (v22) — the plate reads the founder like a signal.
 // Labels + values are MY DRAFT, derived only from his own ABOUT paragraphs —
 // owner edits every word. The last channel deliberately never resolves (the
-// home field's lacuna — "leaving room for not knowing"): keep its value "—".
-export const ABOUT_PLATE_LABEL = "The founder";
-export const ABOUT_CHANNELS: { k: string; v: string }[] = [
+// home field's lacuna — "leaving room for not knowing"): keep it flagged `open`.
+export const ABOUT_PLATE_LABEL = "In short";
+export const ABOUT_CHANNELS: { k: string; v: string; open?: boolean }[] = [
   { k: "Origin", v: "Nepal" },
-  { k: "Practice", v: "Vipassana — observing thought" },
-  { k: "Thread", v: "Mind ↔ machine" },
+  { k: "Practice", v: "Vipassana, watching my thoughts" },
+  { k: "Thread", v: "Mind and machine" },
   { k: "Structure", v: "Code that enforces itself" },
-  { k: "Pursuit", v: "AGI — in the real world" },
-  { k: "Form", v: "—" },
+  { k: "Pursuit", v: "AGI in the real world" },
+  { k: "Form", v: "not yet", open: true },
 ];
 
 // ── Now — a living clock, no backend ─────────────────────────────
@@ -309,36 +309,36 @@ export const TIMEZONE = "America/Chicago";
 export const WORK_LABEL = "Portfolio";
 export const WORK_TITLE = "Selected work";
 export const WORK_INTRO =
-  "Products and experiments across intelligent systems, financial interfaces, and human attention.";
+  "What I've built, and what I'm building now.";
 export const WORK: WorkItem[] = [
   {
     name: "Financial Terminal",
     status: "building",
     description:
-      "Most trading tools are built to farm the person using them: endless alerts, dark patterns, dashboards that watch you back. I'm building the opposite: a terminal that does its work and then gets out of the way. No tracking. No traps. An instrument, not a casino.",
-    forWhom: "For traders tired of being the product.",
+      "Most trading tools are built to keep you hooked, with endless alerts, dark patterns, and dashboards that track you. I'm building a terminal that does its job and then gets out of the way. It doesn't track you, and it doesn't try to trap you.",
+    forWhom: "For traders who are tired of being the product.",
   },
   {
     name: "Free AI Tools Platform",
     status: "shipped",
     description:
-      "A free, open-source collection of AI tools, with no tracking, no accounts, nothing to sell. I built it before the boom to make one point: intelligence shouldn't be gatekept.",
-    forWhom: "For anyone who was told they needed permission.",
+      "A free, open-source collection of AI tools. No tracking, no accounts, nothing to sell. I built it before the AI boom because I believe intelligence shouldn't be gatekept.",
+    forWhom: "For anyone who wants to use AI without an account or a paywall.",
     url: "https://aishortcuttools.com",
   },
   {
     name: "Sapien",
     status: "building",
     description:
-      "Everyone is told AI will understand them; almost no one gets to feel their own mind inside the machine. Sapien is a set of playable acts that let you touch the idea instead of read it. I built it to be left, not to trap. You leave a little more awake than you arrived.",
+      "Everyone hears that AI will understand them, but almost no one gets to feel their own mind inside the machine. Sapien is a set of small interactive pieces that let you experience the idea instead of just reading about it. It isn't built to keep you there. I want you to leave a little more awake than when you came.",
     forWhom: "For anyone who wants to understand the machine that understands them.",
   },
   {
     name: "Buddhi",
     status: "shipped",
     description:
-      "Can a small language model learn to reason silently — holding facts together without showing its work? I replicated Anthropic's Global Workspace paper on open-weight models, then built a curriculum that trains silent multi-step composition from scratch. A 1.7B model solving two-hop arithmetic in four tokens, no chain of thought. The whole experiment is public and reproducible.",
-    forWhom: "For anyone who thinks understanding needs to be visible.",
+      "Can a small language model learn to reason silently, holding facts together without showing its work? I replicated Anthropic's Global Workspace paper on open-weight models, then built a curriculum that trains silent multi-step composition from scratch. The result is a 1.7B model that solves two-hop arithmetic in four tokens, with no chain of thought. Everything is public, so anyone can reproduce it.",
+    forWhom: "For anyone curious whether a model can think without showing it.",
     url: "https://github.com/Disttern108/Buddhi-silent-workspace-",
   },
 ];
@@ -347,13 +347,13 @@ export const WORK: WorkItem[] = [
 export const MIND = {
   title: "Ten days of Vipassana.",
   intro: [
-    "Ten days. No phone, no books, no speaking. Four in the morning until nine at night. Just breath, and whatever the body was actually feeling.",
-    "What I found there is the quietest, most practical thing I know. It's written here in full. Open it when you have ten minutes to actually read.",
+    "Ten days with no phone, no books, and no talking. We sat from four in the morning until nine at night, with only the breath and whatever the body was feeling.",
+    "What I learned there is the most practical thing I know. I wrote the whole thing down here. Open it when you have ten minutes to read.",
   ],
   readMore: "read the whole thing",
   readLess: "fold it away",
   rings: ["the world", "the body", "thoughts", "awareness"],
-  ringsCaption: "The innermost thing. Everything else is layers.",
+  ringsCaption: "Awareness is at the center. Everything else is a layer around it.",
 };
 
 export type MindBlock = { type: "h" | "p" | "pull"; text: string };
@@ -363,56 +363,56 @@ export const VIPASSANA: MindBlock[] = [
   { type: "h", text: "Why we're restless" },
   {
     type: "p",
-    text: "Everyone is chasing peace, because everyone keeps losing it. Something happens that I don't want, or something I want doesn't happen, and the mind ties a knot. Do that for thirty years and you get a life that is technically fine and quietly unbearable.",
+    text: "Everyone is looking for peace because everyone keeps losing it. Something happens that I don't want, or something I want doesn't happen, and the mind gets tied in a knot. Do that for thirty years and life can look fine from the outside and still feel heavy inside.",
   },
   {
     type: "p",
-    text: "And misery doesn't stay private. An agitated person radiates agitation; walk into a room behind someone furious and you feel it before a word is spoken. So the question isn't decorative. How do you actually stay balanced, so you're not handing your knots to everyone around you?",
+    text: "And misery doesn't stay private. When someone is agitated, everyone around them feels it. Walk into a room after someone angry and you feel it before anyone says a word. So the real question is how to stay balanced, so I'm not passing my knots on to everyone around me.",
   },
-  { type: "h", text: "The fixes that don't fix" },
+  { type: "h", text: "What usually doesn't work" },
   {
     type: "p",
-    text: "The standard advice is distraction. Angry? Count to ten. Drink water. Repeat a phrase. Scroll. It works, on the surface. But diverting attention doesn't dissolve anything; it files the anger away in the basement. A layer of calm on top, a volcano underneath. Sooner or later it erupts.",
-  },
-  {
-    type: "p",
-    text: "The opposite move, letting it all out, just multiplies the damage. Suppression buries it. Expression spreads it. Both keep the habit alive.",
-  },
-  { type: "h", text: "The discovery" },
-  {
-    type: "p",
-    text: "The old answer, and it is very old: don't run, don't vent, just observe. A negativity that is watched plainly, without commentary, loses its strength and passes. The catch is practical: by the time you notice anger, it already owns you. And you can't observe abstract anger anyway. You just replay the person who caused it, which feeds it.",
+    text: "The usual advice is distraction. When you're angry, count to ten, drink water, repeat a phrase, or scroll. It works on the surface. But turning your attention away doesn't dissolve anything. The anger just gets pushed down. You get calm on top and a volcano underneath, and sooner or later it erupts.",
   },
   {
     type: "p",
-    text: "Here is the part that changed me. Every emotion shows up in the body first. The breath breaks its rhythm. A sensation starts somewhere: heat, tightness, a flutter. Mind and body are one coin, two sides. You can't watch \"anger\", but you can watch breath and sensation, and watching those is watching the anger. The body becomes an honest secretary who never sleeps: something is starting, look.",
+    text: "Letting it all out doesn't work either. Holding it in buries it, letting it out spreads it, and both keep the habit alive.",
+  },
+  { type: "h", text: "Just observe" },
+  {
+    type: "p",
+    text: "The old answer, and it is very old, is to not run from it and not vent it, but just observe it. When you watch a negative feeling plainly, without judging it, it loses its strength and passes. The problem is that by the time you notice the anger, it already has you. And you can't really observe anger as an idea. You end up replaying the person who caused it, and that feeds it.",
   },
   {
     type: "p",
-    text: "So you sit, and you observe what is actually there, not what you wish were there. A pleasant sensation: don't chase it. An unpleasant one: don't push it away. It rises, it passes. Everything rises and passes. After enough hours the mind's deepest habit (react, react, react) starts to unwind on its own.",
-  },
-  { type: "h", text: "The training, honestly" },
-  {
-    type: "p",
-    text: "The course is three steps and no magic. Live cleanly for ten days (no lying, no harming, no intoxicants) so the mind can settle at all. Then sharpen attention on the natural breath until it holds still. Then turn that stillness onto the body and observe sensation, hour after hour, with equanimity. Morality, concentration, insight. That's the whole machine.",
+    text: "This is the part that changed me. Every emotion shows up in the body first. The breath changes its rhythm. A sensation starts somewhere, like heat, tightness, or a flutter. Mind and body are two sides of the same coin. You can't watch \"anger\" directly, but you can watch the breath and the sensations, and watching those is watching the anger. The body keeps telling you the truth, day and night. Something is starting, look.",
   },
   {
     type: "p",
-    text: "It isn't a religion, and nobody asks you to believe anything. Anger isn't Hindu or Buddhist or Christian anger. It's just anger. A universal disease needs a universal remedy.",
+    text: "So you sit and observe what is actually there, not what you wish was there. If a sensation is pleasant, you don't chase it. If it's unpleasant, you don't push it away. It comes and it goes. Everything comes and goes. After enough hours, the mind's deepest habit (react, react, react) starts to loosen on its own.",
+  },
+  { type: "h", text: "How the course works" },
+  {
+    type: "p",
+    text: "The course has three steps and no magic. First you live cleanly for ten days (no lying, no harming, no intoxicants) so the mind can settle at all. Then you sharpen your attention on the natural breath until it holds still. Then you bring that stillness to the body and observe sensations, hour after hour, without reacting. Morality, concentration, and insight. That's all it is.",
+  },
+  {
+    type: "p",
+    text: "It isn't a religion, and nobody asks you to believe anything. Anger isn't Hindu or Buddhist or Christian anger. It's just anger. A problem everyone has needs a remedy anyone can use.",
   },
   { type: "pull", text: "You are not the reaction. You are what watches it." },
-  { type: "h", text: "What survived the retreat" },
+  { type: "h", text: "What stayed with me" },
   {
     type: "p",
-    text: "Not bliss. Distance. The gap between a sensation and my response got wide enough to fit a choice inside. The mind performs when it's watched and settles when it's seen through. I saw that directly, on a cushion, not in a book.",
+    text: "It wasn't bliss. It was distance. The gap between a sensation and my reaction got wide enough for a choice to fit inside it. I saw that for myself, sitting on a cushion, not reading it in a book.",
   },
   {
     type: "p",
-    text: "A balanced mind isn't detached from the world; it's finally useful to it. When you stop reacting blindly you become capable of real action: clear, deliberate, occasionally kind. Every instrument I build starts there: a tool should widen the gap where the choice lives, never shrink it.",
+    text: "A balanced mind isn't cut off from the world. It's more useful to it. When you stop reacting blindly, you can actually act, clearly and on purpose, and sometimes with kindness. That's where everything I build starts. A tool should give people more room to choose, not less.",
   },
   {
     type: "p",
-    text: "The technique is Vipassana as taught by S.N. Goenka in the tradition of Sayagyi U Ba Khin. Ten days, donation-based, taught the same way everywhere in the world. Go once. May you find real peace, real harmony.",
+    text: "The technique is Vipassana as taught by S.N. Goenka in the tradition of Sayagyi U Ba Khin. The course is ten days, runs on donations, and is taught the same way everywhere in the world. Go at least once. May you find real peace and real harmony.",
   },
 ];
 
@@ -444,7 +444,7 @@ export const ROBOT = {
 export const WRITING_TITLE = "Selected writing";
 export const ESSAY_DOOR_TITLE = "The Illusion of the Free";
 export const ESSAY_DOOR_SUB =
-  "On why every system of power sells the feeling of freedom, and the one exit that can't be captured. If you want to sit with something longer.";
+  "Why every system of power sells the feeling of freedom, and the one way out that can't be captured. It's long, so read it when you have time.";
 export const WRITING_MORE_URL = "https://aayushxp.substack.com";
 
 export const WRITINGS: Writing[] = [
@@ -589,22 +589,22 @@ export const RAW_THOUGHTS: RawThought[] = [
 // raw thoughts above, verbatim. OWNER: entries below are DRAFTS for your
 // editing — replace any line freely; add more entries to extend past 30.
 export const MORE_THOUGHTS: { title?: string; text: string }[] = [
-  { text: "Attention is the only money the mind has. Where I spend it is what my life becomes." },
-  { text: "Silence is not empty. It is where everything settles enough to be seen." },
-  { text: "Building is my way of thinking. The hands find what the head cannot." },
-  { text: "A question held long enough becomes a door." },
-  { text: "The breath was always there. Noticing it is the practice." },
-  { text: "Fear is the future asking for attention it has not earned." },
-  { text: "Mountains taught me scale. Code taught me patience." },
-  { text: "Time does not run out. It runs through. I am the one standing still." },
-  { text: "Creativity is not adding more. It is removing what was never yours." },
-  { text: "Money is stored energy. The question is what I let it become." },
-  { text: "Every tool I build ends up teaching me about the person using it." },
-  { text: "Walking is thinking with the whole body." },
-  { text: "The present moment is the only place anything has ever happened." },
-  { text: "What I water grows. True for gardens, true for thoughts." },
-  { text: "Home is not a place I go. It is a place I carry." },
-  { text: "The work is never finished. I am the one who gets finished, again and again, into someone new." },
+  { text: "Where my attention goes, my life goes. I want to be careful where I put it." },
+  { text: "Silence is not empty. When I am quiet, I can finally see what was there all along." },
+  { text: "I think better when I build. My hands figure out things my head can't." },
+  { text: "If I stay with a question long enough, it starts to answer itself." },
+  { text: "The breath is always there. I just forget to notice it." },
+  { text: "Most of my fear is about things that haven't happened yet." },
+  { text: "Code taught me patience. Every bug is just something I didn't understand yet." },
+  { text: "I don't need more time. I need to actually be here for the time I have." },
+  { text: "Being creative is not adding more. It is removing what was never mine." },
+  { text: "Money is stored energy. What matters is what I do with it." },
+  { text: "Every tool I build teaches me something about the person who will use it." },
+  { text: "When I walk, my thinking gets clearer." },
+  { text: "Everything that ever happened, happened in the present moment." },
+  { text: "Whatever I give attention to grows, in a garden or in my mind." },
+  { text: "Home is not only a place. I carry it with me." },
+  { text: "The work is never finished. I keep changing along with it." },
 ];
 export const DAILY_THOUGHTS: { title?: string; text: string }[] = [
   ...RAW_THOUGHTS.map((t) => ({ title: t.title, text: t.short })),
@@ -627,7 +627,7 @@ export const ELSEWHERE: SocialLink[] = [
 // no scheduling SaaS, nothing stored, no tracking.
 export const MEETING_TYPES: MeetingType[] = [
   { id: "intro", minutes: 30, name: "Intro call", line: "Say hello, show me what you're building." },
-  { id: "working", minutes: 60, name: "Working session", line: "One problem, worked through together." },
+  { id: "working", minutes: 60, name: "Working session", line: "We pick one problem and work through it together." },
 ];
 export const PLATFORMS: PlatformOption[] = [
   { id: "meet", name: "Google Meet" },
@@ -636,18 +636,18 @@ export const PLATFORMS: PlatformOption[] = [
 ];
 export const BOOKING = {
   eyebrow: "appointment desk",
-  hours: "Fri & Sat · 11:00–20:00 Dallas",
+  hours: "Fri & Sat · 11am to 8pm Dallas time",
   // v24 the Closed Book — the desk opens as one act and unfolds on request.
-  foldedLead: "Weekends are for conversations. The rest is one button.",
+  foldedLead: "I keep weekends open for conversations.",
   foldedCta: "Book an appointment",
   nextOpenLabel: "next open:",
   weekendsOpenLabel: "weekends open",
-  lead: "Weekends are for conversations. Pick a time — the meeting link comes to you from my own inbox.",
+  lead: "I keep weekends open for conversations. Pick a time and I'll send you the meeting link myself.",
   kindLabel: "meeting",
   platformLabel: "where",
   calendarLabel: "pick a day",
   slotsLabel: "pick a time",
-  slotsEmpty: "choose a lit day on the calendar",
+  slotsEmpty: "choose a highlighted day on the calendar",
   tzNote: "times are shown in your local time",
   ctNote: "the desk keeps Dallas time (CT)",
   nameLabel: "name",
@@ -656,15 +656,15 @@ export const BOOKING = {
   back: "change the time",
   submit: "request this slot",
   sending: "sending…",
-  privacy: "Only what you type here reaches me — one email, nothing stored, no trackers.",
-  confirmedTitle: "Thank you — appointment requested.",
-  confirmedBody: "A confirmation has been sent to {email}. I'll follow up shortly with the meeting link and any details you need.",
+  privacy: "Only what you type here reaches me. It comes as one email. Nothing is stored and nothing tracks you.",
+  confirmedTitle: "Thank you. Your request is in.",
+  confirmedBody: "I sent a confirmation to {email}. I'll reply soon with the meeting link.",
   ics: "hold it in your calendar (.ics)",
   again: "request another time",
-  expired: "that slot just closed — pick another.",
-  failed: "the request didn't go through — try once more.",
+  expired: "someone just took that time. please pick another.",
+  failed: "the request didn't go through. please try again.",
   offlineTitle: "The desk is offline",
-  offlineBody: "Write to me instead — any door below reaches me.",
+  offlineBody: "Message me on any of the links below instead.",
   offlineEmail: "", // ← Aayush: your address for a direct mailto, or leave empty to point at the links below
   socialLead: "and find me elsewhere",
 };

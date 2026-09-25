@@ -64,7 +64,7 @@ export function About() {
             <p className="about-inst-thesis">{ABOUT_PULL}</p>
             <ul className="about-inst-channels">
               {ABOUT_CHANNELS.map((c) => (
-                <li key={c.k} className={c.v === "—" ? "is-lacuna" : undefined}>
+                <li key={c.k} className={c.open ? "is-lacuna" : undefined}>
                   <span>{c.k}</span>
                   <strong>{c.v}</strong>
                 </li>

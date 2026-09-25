@@ -64,7 +64,7 @@ const dallasSubject = new Intl.DateTimeFormat("en-US", {
 
 /** "Fri, Jul 31, 2026, 11:00 AM – 11:30 AM CDT" — tz name honest (CDT/CST). */
 function dallasRange(startMs: number, endMs: number): string {
-  return `${dallasFull.format(startMs)} – ${dallasTime.format(endMs)}`;
+  return `${dallasFull.format(startMs)} to ${dallasTime.format(endMs)}`;
 }
 
 /** The visitor's own wall-clock line; a garbage tz must never 500 the route. */
@@ -80,7 +80,7 @@ function visitorRange(startMs: number, endMs: number, tz: string): string | null
       minute: "2-digit",
     });
     const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
-    return `${full.format(startMs)} – ${time.format(endMs)} (${tz})`;
+    return `${full.format(startMs)} to ${time.format(endMs)} (${tz})`;
   } catch {
     return null;
   }
@@ -89,7 +89,7 @@ function visitorRange(startMs: number, endMs: number, tz: string): string | null
 export async function POST(req: Request) {
   if (!allowed(req)) {
     return NextResponse.json(
-      { off: true, reason: "rate-limit", message: "The desk needs a short pause — try again in a while." },
+      { off: true, reason: "rate-limit", message: "Too many requests right now. Please try again in a little while." },
       { status: 429 },
     );
   }
@@ -161,7 +161,7 @@ export async function POST(req: Request) {
         from: process.env.BOOKING_FROM_EMAIL || "Appointment Desk <onboarding@resend.dev>",
         to: [to],
         reply_to: email, // snake_case — raw Resend REST, not the SDK's replyTo
-        subject: `Booking request — ${kindName} · ${dallasSubject.format(startMs)}`,
+        subject: `Booking request: ${kindName} · ${dallasSubject.format(startMs)}`,
         text,
       }),
       signal: AbortSignal.timeout(8_000),
@@ -188,9 +188,9 @@ export async function POST(req: Request) {
     `Platform: ${platformName}`,
     ...(visitorLine ? [`Time: ${visitorLine}`] : [`Time: ${dallasRange(startMs, endMs)}`]),
     "",
-    `I'll follow up shortly with the meeting link and any details you need.`,
+    `I'll reply soon with the meeting link.`,
     "",
-    "— Aayush",
+    "Aayush",
   ].join("\n");
 
   fetch("https://api.resend.com/emails", {
@@ -199,7 +199,7 @@ export async function POST(req: Request) {
     body: JSON.stringify({
       from: fromAddr,
       to: [email],
-      subject: `Appointment requested — ${kindName} · ${dallasSubject.format(startMs)}`,
+      subject: `Appointment requested: ${kindName} · ${dallasSubject.format(startMs)}`,
       text: visitorText,
     }),
     signal: AbortSignal.timeout(8_000),

@@ -176,7 +176,7 @@ export function RawThoughts() {
         >
           <h1 className="t-display">{THOUGHTS_TITLE}</h1>
           <p className="mt-4 mb-10 t-label md:mb-14">
-            unedited — click a thought to read it fully
+            unedited. open a thought to read all of it
           </p>
         </motion.div>
       </div>

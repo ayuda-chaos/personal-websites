@@ -157,7 +157,7 @@ export function InstrumentFrame() {
           {weatherLive ? <LiveChip /> : <i aria-hidden className="is-muted" />}
         </header>
         <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-weather">
-          <strong className="home-inst-value">{weather.temp === null ? "—" : weather.temp}°F</strong>
+          <strong className="home-inst-value">{weather.temp === null ? "…" : weather.temp}°F</strong>
           <span className="capitalize">{weather.description}</span>
         </p>
         {weather.high !== null && weather.low !== null && (

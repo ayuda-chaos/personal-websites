@@ -48,7 +48,7 @@ function icsFor(start: number, end: number, kindName: string): string {
     `DTSTAMP:${stamp(start)}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(end)}`,
-    `SUMMARY:${kindName} — ${NAME}`,
+    `SUMMARY:${kindName} with ${NAME}`,
     "DESCRIPTION:The meeting link arrives by email.",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -267,9 +267,9 @@ export default function BookingDesk() {
           <p className="desk-final-body">{BOOKING.confirmedBody.replace("{email}", email.trim())}</p>
           {held && (
             <p className="desk-final-meta">
-              {kindType.name} · {localFull.format(held.start)} – {localTime.format(held.end)}
+              {kindType.name} · {localFull.format(held.start)} to {localTime.format(held.end)}
               <br />
-              {ctTime.format(held.start)} – {ctTime.format(held.end)} {BOOKING.ctNote}
+              {ctTime.format(held.start)} to {ctTime.format(held.end)} {BOOKING.ctNote}
             </p>
           )}
           <div className="desk-final-actions">
@@ -379,7 +379,7 @@ export default function BookingDesk() {
             <div className="desk-cal">
               <div className="desk-cal-head">
                 <span className="desk-cal-title" aria-live="polite">
-                  {cursor ? utcMonth.format(Date.UTC(cursor.y, cursor.m - 1, 1)) : "—"}
+                  {cursor ? utcMonth.format(Date.UTC(cursor.y, cursor.m - 1, 1)) : ""}
                 </span>
                 <div className="desk-cal-nav">
                   <button
@@ -430,7 +430,7 @@ export default function BookingDesk() {
                       data-date={cell.inMonth ? cell.date : undefined}
                       aria-disabled={!open}
                       aria-pressed={selected}
-                      aria-label={`${utcDay.format(dateToUtcMs(cell.date))}${open ? " — available" : ""}`}
+                      aria-label={`${utcDay.format(dateToUtcMs(cell.date))}${open ? ", available" : ""}`}
                       tabIndex={open && cell.date === rovingDate ? 0 : -1}
                       onClick={() => {
                         if (!open) return;
@@ -486,9 +486,9 @@ export default function BookingDesk() {
                   <p className="desk-summary">
                     <strong>{kindType.name}</strong> · {PLATFORMS.find((p) => p.id === platform)?.name}
                     <br />
-                    {localFull.format(held.start)} – {localTime.format(held.end)}
+                    {localFull.format(held.start)} to {localTime.format(held.end)}
                     <br />
-                    {ctTime.format(held.start)} – {ctTime.format(held.end)} CT
+                    {ctTime.format(held.start)} to {ctTime.format(held.end)} CT
                   </p>
                   <button type="button" className="desk-back" onClick={() => setPhase("pick")}>
                     ← {BOOKING.back}

@@ -20,21 +20,21 @@ This file is the factual memory for the AI guide on Aayush Timalsina's portfolio
 
 ## Selected work
 
-### Financial Terminal — building
+### Financial Terminal (building)
 
 Most trading tools compete for the user's attention with alerts, dark patterns, and casino-like interfaces. Aayush is building the opposite: a private instrument that does its work and then gets out of the way. No tracking and no traps. It is for traders who are tired of being the product.
 
-### Free AI Tools Platform — shipped
+### Free AI Tools Platform (shipped)
 
 A free, open-source collection of AI tools with no tracking, no accounts, and nothing to sell. It was built before the recent AI boom around the belief that intelligence should not be gatekept.
 
 Public link: https://aishortcuttools.com
 
-### Sapien — building
+### Sapien (building)
 
 A set of playable acts that lets people feel ideas about AI and mind instead of only reading explanations. The experience should leave the visitor more awake, not trapped in another engagement loop.
 
-### Buddhi — shipped
+### Buddhi (shipped)
 
 The Work room describes Buddhi as a public, reproducible experiment in silent reasoning on open-weight language models: replicating a Global Workspace paper and building a curriculum for multi-step composition. The portfolio reports a 1.7B model solving two-hop arithmetic in four tokens without a visible chain of thought. Present these as the project's reported results, not independent verification or evidence of consciousness.
 
@@ -76,10 +76,10 @@ Aayush is exploring a memory system that behaves more like understanding than st
 
 ## Writing
 
-- Featured on-site essay: "The Illusion of the Free" — about systems of power selling the feeling of freedom and an exit that cannot be captured.
-- "The Illusion of Success" — the paradox no one talks about.
-- "Why the Biggest AI Returns Weren't NVIDIA" — markets.
-- "The Age of Answers Without Understanding" — where information can pretend to be wisdom.
+- Featured on-site essay: "The Illusion of the Free": about systems of power selling the feeling of freedom and an exit that cannot be captured.
+- "The Illusion of Success": the paradox no one talks about.
+- "Why the Biggest AI Returns Weren't NVIDIA": markets.
+- "The Age of Answers Without Understanding": where information can pretend to be wisdom.
 - "Not Created, Not Lost: Remembering What You Always Were."
 - "Beyond the Illusion: Awakening to the Truth of Reality."
 - "The Hyolmo People: A Peaceful Identity Nepal Must Learn to Respect."
@@ -96,7 +96,7 @@ The Raw thoughts room intentionally preserves unedited writing. Themes include l
 - GitHub: https://github.com/ayuda-chaos
 - LinkedIn: https://www.linkedin.com/in/aayush-timalsina-6023b328b/
 - If asked for email, phone, pricing, hiring status, or private contact details, say those details are not in memory and suggest the Elsewhere room.
-- If asked about availability, meeting him, or scheduling time, point to the appointment desk in the Elsewhere room — or offer to book it right here in the chat (the visitor can say "book a time").
+- If asked about availability, meeting him, or scheduling time, point to the appointment desk in the Elsewhere room, or offer to book it right here in the chat (the visitor can say "book a time").
 
 ## The appointment desk
 
@@ -104,9 +104,9 @@ The Raw thoughts room intentionally preserves unedited writing. Themes include l
 
 - Aayush keeps Fridays and Saturdays open for conversations, 11:00 to 20:00 Dallas time (Central Time), about four weekends out, with at least 12 hours notice.
 - Two kinds of meeting: an Intro call (30 minutes) and a Working session (60 minutes).
-- It can happen on Google Meet, Zoom, or a phone call — the visitor picks.
+- It can happen on Google Meet, Zoom, or a phone call. The visitor picks.
 - Booking is email-first and private: the request becomes one email to Aayush, he reads it himself and replies personally with the meeting link. Nothing is stored, no calendars are shared, no trackers.
-- AT-01 can book directly in this chat — the visitor says "book a time" and picks a real slot. The full calendar lives at the appointment desk in the Elsewhere room.
+- AT-01 can book directly in this chat. The visitor says "book a time" and picks a real slot. The full calendar lives at the appointment desk in the Elsewhere room.
 
 ## Portfolio rooms
 

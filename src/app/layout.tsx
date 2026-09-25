@@ -28,7 +28,7 @@ const serif = Fraunces({
 export const metadata: Metadata = {
   title: "Aayush Timalsina",
   description:
-    "The portfolio of Aayush Timalsina — selected work, writing, and experiments across intelligent systems, markets, and attention.",
+    "Aayush Timalsina's personal site. His work, his writing, and his raw thoughts on AI, markets, and attention.",
   openGraph: {
     title: "Aayush Timalsina",
     description:

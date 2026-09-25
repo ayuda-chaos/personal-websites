@@ -868,7 +868,7 @@ export function CompanionSlot() {
                       <br />
                       {book.start !== undefined && book.end !== undefined && (
                         <>
-                          {bookFullFmt.format(book.start)} – {bookTimeFmt.format(book.end)}
+                          {bookFullFmt.format(book.start)} to {bookTimeFmt.format(book.end)}
                         </>
                       )}
                       <br />
