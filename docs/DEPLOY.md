@@ -22,7 +22,7 @@ Choose one provider; you do not need keys for all of them:
 
 | Provider | Required variables | Optional model override |
 | --- | --- | --- |
-| OpenRouter | `OPENROUTER_API_KEY` | `OPENROUTER_MODEL` (defaults to `openrouter/free`) |
+| OpenRouter | `OPEN_ROUTER` (legacy `OPENROUTER_API_KEY` still accepted) | `OPENROUTER_MODEL` (defaults to `openrouter/free`) |
 | Gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` (defaults to `gemini-3.5-flash`) |
 | Groq | `GROQ_API_KEY` | `GROQ_MODEL` (defaults to `llama-3.1-8b-instant`) |
 | Other OpenAI-compatible API | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | `AI_PROVIDER_NAME` (display label) |

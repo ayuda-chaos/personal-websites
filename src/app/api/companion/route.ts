@@ -72,12 +72,14 @@ function providers(): Provider[] {
   const list: Provider[] = [];
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-  if (process.env.OPENROUTER_API_KEY) {
+  // OPEN_ROUTER is the name set in Vercel; OPENROUTER_API_KEY is the legacy name.
+  const openRouterKey = process.env.OPEN_ROUTER || process.env.OPENROUTER_API_KEY;
+  if (openRouterKey) {
     list.push({
       kind: "openai",
       name: "OpenRouter Free",
       endpoint: "https://openrouter.ai/api/v1/chat/completions",
-      key: process.env.OPENROUTER_API_KEY,
+      key: openRouterKey,
       model: process.env.OPENROUTER_MODEL ?? "openrouter/free",
       headers: { "HTTP-Referer": site, "X-OpenRouter-Title": "Aayush Timalsina · AT-01" },
     });
