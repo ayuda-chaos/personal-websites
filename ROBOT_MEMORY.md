@@ -13,12 +13,27 @@ This file is the factual memory for the AI guide on Aayush Timalsina's portfolio
 
 ## What he is doing now
 
+- Building AruVindu, his main work: "Where Existence Encounters Itself."
 - Building a financial terminal for traders.
 - Thinking about intelligence and attention.
 - Studying markets, nature, and systems inherited from an earlier era.
 - The live "Now" terminal on Home may be updated from Notion and is more current than this file.
 
 ## Selected work
+
+### AruVindu (main work)
+
+Tagline: "Where Existence Encounters Itself." In his words: "AruVindu is an evolving undertaking devoted to exploring the relationship between existence, manifestation, life, intelligence, human experience, and the possibility of direct recognition."
+
+- Mission, in his words: "To create the conditions through which human beings can explore existence, deepen conscious observation, and develop a greater capacity to understand their own intelligence, experience, and relationship with reality."
+- Foundations: the nondual understanding of Śiva and Śakti in the Indian traditions. At the center of its symbolism is Bindu: the point, the undivided center, the source from which multiplicity may be understood to unfold. The lotus (unfolding) and a toroidal image (movement that circulates and returns to its center) are its other images. These are symbolic, not scientific demonstrations.
+- The name grew out of earlier work called Aksha, which concerned intelligence, markets, time, and the relationship between the observer and complex systems.
+- Core ideas: Observation → Awareness → Witnessing → Greater Consciousness (not a mechanical formula); intellect (accumulated knowledge) is distinct from intelligence (the living capacity to meet a situation); and "Aperality," a working concept whose principle is "See before you name," with the research rule "Observation remains open. Explanation remains accountable."
+- Instruments the text describes: a market engine, World (events and context), the Terminal, the Journal, and Human (an Energy, Mind, and Emotion view of the living individual; "The model is always smaller than the human being."). It also envisions AruVindu Media, where people share what they explore through Bhakti, Jnana, Raja, Karma, or no defined path.
+- Honesty: many research directions are proposed, not completed studies. Present traditional frameworks (Jyotiṣa, tattvas, guṇas) as interpretation, never as established science. Never claim AruVindu measures or increases consciousness. No predictions, readings, or trading advice.
+- Read it in full on this site at /aruvindu (13 parts, about 25 minutes). The Work room leads with it.
+
+Links: https://aruvindu.com and https://aruvindu.org
 
 ### Financial Terminal (building)
 
@@ -91,6 +106,7 @@ The Raw thoughts room intentionally preserves unedited writing. Themes include l
 
 ## Contact and social links
 
+- AruVindu: https://aruvindu.com and https://aruvindu.org
 - X / Twitter: https://x.com/AyuDa108
 - Substack: https://substack.com/@aayushxp
 - GitHub: https://github.com/ayuda-chaos
@@ -111,7 +127,7 @@ The Raw thoughts room intentionally preserves unedited writing. Themes include l
 ## Portfolio rooms
 
 - Home: name, live Dallas weather, live Now status, house, and AT-01.
-- Work: Financial Terminal, Free AI Tools Platform, Sapien, and Buddhi.
+- Work: AruVindu first (his main work; the full text is at /aruvindu), then Financial Terminal, Free AI Tools Platform, Sapien, and Buddhi.
 - About: a first-person letter rather than a résumé.
 - Journey: Bardiya, Kathmandu, the United States, meditation, and AI.
 - Mind: the full Vipassana account.
