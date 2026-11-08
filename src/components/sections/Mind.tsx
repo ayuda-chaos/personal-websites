@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { AnimatePresence, animate, motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, animate, motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { EASE, reveal } from "@/lib/motion";
 import { SectionLabel } from "@/components/sections/SectionLabel";
 import { MIND, VIPASSANA, type MindBlock } from "@/lib/content";
@@ -130,20 +130,44 @@ function Rings() {
   );
 }
 
-/** The layer you're passing through, crossfading as each membrane sweeps by. */
-function LayerLabels() {
-  const world = useWorld();
-  const mv = world.progress.mind;
-  // traverse runs 0.25→0.8; each layer owns a quarter of it. Windows must NOT
-  // overlap — two display words superimposed read as broken glyphs.
-  const windows = MIND.rings.map((_, i) => {
-    const a = 0.25 + i * 0.1375;
-    const b = a + 0.1375;
-    return [a + 0.005, a + 0.05, b - 0.05, b - 0.005];
-  });
+// v35 — the body scan's four phases over world.mindScan (MindScene reads the
+// SAME value): the world · the body (the scan sweeps) · thoughts · awareness
+const PHASES: [number, number][] = [
+  [0, 0.22],
+  [0.22, 0.52],
+  [0.52, 0.76],
+  [0.76, 1.01],
+];
+
+/** The layer you're passing through, crossfading with the scan's phase. */
+function LayerLabels({ scan }: { scan: MotionValue<number> }) {
+  // windows must NOT overlap — two display words superimposed read as broken
+  // glyphs; the first holds from the start, the last to the end
+  // offsets stay inside [0, 1]: framer runs scroll-linked opacity on WAAPI,
+  // which rejects keyframe offsets outside it ("monotonically
+  // non-decreasing" — paid for)
+  // (and no duplicate offsets: the edge windows get their own 3-point ranges
+  // — the first holds from the start, the last holds to the end)
+  const last = PHASES.length - 1;
+  const windows = PHASES.map(([a, b], i): [number[], number[]] =>
+    i === 0
+      ? [[0, b - 0.04, b - 0.005], [1, 1, 0]]
+      : i === last
+        ? [[a + 0.005, a + 0.04, 1], [0, 1, 1]]
+        : [[a + 0.005, a + 0.04, b - 0.04, b - 0.005], [0, 1, 1, 0]],
+  );
+  // FUNCTION transforms on purpose: framer hands array-mapped scroll opacity
+  // to WAAPI, and the accelerated first window climbed back to 1 after it
+  // had faded (measured 0.18 → 1.0 across the scan) — computed in JS instead
+  const ramp = (w: number[], o: number[]) => (v: number) => {
+    if (v <= w[0]) return o[0];
+    for (let j = 1; j < w.length; j++)
+      if (v <= w[j]) return o[j - 1] + ((o[j] - o[j - 1]) * (v - w[j - 1])) / Math.max(w[j] - w[j - 1], 1e-6);
+    return o[o.length - 1];
+  };
   /* eslint-disable react-hooks/rules-of-hooks -- MIND.rings is constant */
-  const opacities = windows.map((w) => useTransform(mv, w, [0, 1, 1, 0]));
-  const caption = useTransform(mv, [0.12, 0.2, 0.85, 0.93], [0, 1, 1, 0]);
+  const opacities = windows.map(([w, o]) => useTransform(scan, ramp(w, o)));
+  const caption = useTransform(scan, ramp([0, 0.06, 0.9, 1], [0, 1, 1, 0.6]));
   /* eslint-enable react-hooks/rules-of-hooks */
 
   return (
@@ -184,8 +208,18 @@ function LayerLabels() {
 export function Mind() {
   const [open, setOpen] = useState(false);
   const articleRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const world = useWorld();
   const live = world.tier !== "off";
+
+  // v35 — the body scan's ONE input: a LOCAL scroll over the sticky travel
+  // (exactly 0→1), published to world.mindScan for the scene. progress.mind
+  // only ever reached ≈0.29→0.75 in the hub, so the old scene never arrived.
+  const { scrollYProgress: scan } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
+  useEffect(() => {
+    world.mindScan.set(scan.get());
+    return scan.on("change", (v) => world.mindScan.set(v));
+  }, [scan, world]);
 
   // Reading the account is attending — the whole field goes still.
   useEffect(() => {
@@ -265,10 +299,17 @@ export function Mind() {
           const next = !open;
           setOpen(next);
           // the panel unsticks to read in full — land the reader at the section top
+          // (through Lenis — native smooth scrollIntoView stalls against its RAF)
           if (next && live)
-            requestAnimationFrame(() =>
-              document.getElementById("mind")?.scrollIntoView({ behavior: "smooth" }),
-            );
+            requestAnimationFrame(() => {
+              const section = document.getElementById("mind");
+              if (!section) return;
+              const lenis = (window as unknown as {
+                __lenis?: { scrollTo: (target: HTMLElement) => void };
+              }).__lenis;
+              if (lenis) lenis.scrollTo(section);
+              else section.scrollIntoView({ behavior: "smooth" });
+            });
         }}
         aria-expanded={open}
         className="mt-8 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-accent px-6 py-2.5 t-label text-accent transition-colors hover:bg-accent-soft"
@@ -349,7 +390,9 @@ export function Mind() {
 
   if (!live) {
     return (
-      <section id="mind" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
+      // the ref rides BOTH branches: useScroll throws on a null target, and the
+      // first render is always the off-tier one (tier upgrades after mount)
+      <section ref={sectionRef} id="mind" className="room-reading mx-auto max-w-[920px] px-6 py-20 md:py-36">
         <SectionLabel>The mind</SectionLabel>
         <div className="grid items-center gap-12 sm:grid-cols-[320px_1fr]">
           <motion.div
@@ -372,7 +415,8 @@ export function Mind() {
   }
 
   return (
-    <section id="mind" className="relative min-h-[200vh] px-6 sm:min-h-[240vh]">
+    // v35: 320vh — the body scan needs room to breathe (four phases)
+    <section ref={sectionRef} id="mind" className="relative min-h-[280vh] px-6 sm:min-h-[320vh]">
       {/* holds while you pass inward through the layers; unsticks to read.
           Stays positioned in BOTH states so LayerLabels resolves against this
           full-width wrapper, not the 200vh section. */}
@@ -391,7 +435,7 @@ export function Mind() {
             of the frustum, so a container-relative right-% left the words
             dangling beside the intro card on wide screens — anchor to the
             viewport and they sit over the brain's right side at every width */}
-        <LayerLabels />
+        <LayerLabels scan={scan} />
       </div>
       <div className="relative mx-auto max-w-[920px] pb-28">
         {/* outside the fold's overflow-hidden so it can stick and overhang */}

@@ -31,6 +31,9 @@ const JourneyScene = lazy(() =>
 const MindScene = lazy(() =>
   import("./scenes/MindScene").then((module) => ({ default: module.MindScene })),
 );
+const WorkScene = lazy(() =>
+  import("./scenes/WorkScene").then((module) => ({ default: module.WorkScene })),
+);
 
 // the desktop grounds hide themselves below 768px — don't download, decode
 // and build ~9k grass blades on a phone just to hide them
@@ -255,6 +258,7 @@ export default function WorldCanvas() {
                 <TextureFallback><JourneyScene /></TextureFallback>
               </Suspense>
               <Suspense fallback={null}><MindScene /></Suspense>
+              <Suspense fallback={null}><WorkScene /></Suspense>
             </>
           )}
         </KTX2Support>

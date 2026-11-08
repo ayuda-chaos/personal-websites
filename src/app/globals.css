@@ -867,7 +867,7 @@
 /* Desktop retains the complete readouts; phones reveal secondary data on demand. */
 .home-inst-mobile, .home-inst-toggle { display: none; }
 .home-inst-details { display: contents; }
-@media (max-width: 767px) {
+@media (max-width: 1179px) {
   .home-instruments {
     display: grid;
     order: 1;
@@ -1060,7 +1060,7 @@
 /* v13 — the dial reads the field. While AT-01 reasons, the scan quickens with
    him and the dashed rail takes the medium's cool: the instrument notices the
    thinking going on behind it. The class rides <html> (the .companion-here /
-   .foyer-open precedent), so Hero needs no new React state.
+   .house-open precedent), so Hero needs no new React state.
    SPECIFICITY: (0,3,1), identical to `.portfolio-orbit.is-hot .orbit-scan`
    above — it is a TIE, so source order decides. This block MUST stay below
    it, or a house-window hover stops winning while he thinks.
@@ -1217,7 +1217,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 @keyframes orbit-scan { to { transform: rotate(360deg); } }
 
-@media (min-width: 768px) {
+@media (min-width: 1180px) {
   .home-hero { padding-top: 76px; }
   .home-stage {
     align-content: initial;
@@ -1239,11 +1239,16 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
      of it — the ring crossed onto the house. Shifting the grid alone could
      not fix that without crowding the card, so it gives back ~21px too. */
   .portfolio-orbit { width: clamp(272px, 21.5vw, 348px); max-width: 46svh; }
-  .home-house-hint { display: block; }
 }
 /* The phone opens on the person and the villa. The dial, thought and live
    instruments follow as distinct chapters instead of crowding one frame. */
-@media (max-width: 767px) {
+@media (max-width: 1179px) {
+  .home-layout { max-width: 860px; }
+  /* the page scrolls under the fixed sky here, so the sun's invisible grab
+     disc would sit on whatever passes beneath it (measured: "open the house",
+     dial nodes) — and its touch-action:none would swallow scrolls. Desktop
+     keeps the toy. */
+  .sun-handle { display: none; }
   .home-hero { padding-top: calc(var(--nav-height, 76px) + 1rem + env(safe-area-inset-top, 0px)); }
   .home-stage { gap: 0; align-content: start; padding-bottom: 0; }
   .home-identity { display: contents; }
@@ -1253,7 +1258,6 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   .home-divider { margin-top: 0.3rem; }
   .home-scenic-window { order: 2; min-height: clamp(230px, 38svh, 340px); }
   .home-house-hint {
-    display: block;
     position: relative;
     order: 3;
     right: auto;
@@ -1316,7 +1320,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
      cannot do that (a box edge crossing the dial reads as broken), so the
      name is a stacked two-line wordmark that fits instead. */
 }
-@media (max-height: 860px) and (min-width: 768px) {
+@media (max-height: 860px) and (min-width: 1180px) {
   .home-hero { padding-top: 68px; }
   .home-identity { padding-top: 0.3rem; }
   /* short viewports keep the display register at reduced scale (2026-07-25:
@@ -1793,28 +1797,55 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   color: var(--ink-faint);
 }
 
-/* About's reading order — readout, story, collage as direct grid children;
-   desktop keeps readout + collage in the left rail beside the story. */
+/* About's reading order (v34) — the rail (readout + Full Circle) then the
+   story; desktop puts the rail beside the story. Phones read the plate first,
+   then the collage, then the essay — the plate is the room's summary. */
 .about-layout {
   display: grid;
   gap: 2rem;
   min-width: 0;
 }
 .about-layout > * { min-width: 0; }
+.about-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  min-width: 0;
+}
 .about-story {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+/* the lede — his first paragraph in the display voice (upright, the v12 law) */
+.about-lede {
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-size: var(--type-topic);
+  font-weight: 450;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+/* the close — his last paragraph, set off under one hairline */
+.about-close {
+  margin-top: 0.5rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--divider);
 }
 .about-art { margin: 0; }
 @media (min-width: 1024px) {
   .about-layout {
     grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
     gap: 2.5rem 3.5rem;
+    align-items: start;
   }
-  .about-readout { grid-column: 1; grid-row: 1; }
-  .about-story { grid-column: 2; grid-row: 1 / span 2; }
-  .about-art { grid-column: 1; grid-row: 2; }
+}
+/* the rail sticks beside the long story only where it fits whole — a sticky
+   box taller than the viewport hides its own foot (rail measured 966px + 7rem top = 1092, v34) */
+@media (min-width: 1024px) and (min-height: 1100px) {
+  .about-rail { position: sticky; top: 7rem; }
 }
 
 /* Now — a small living green pulse. */
@@ -2718,7 +2749,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 @keyframes companion-thinking { to { transform: rotate(360deg); } }
 /* the mobile dock: a compact bar at the screen's foot — the avatar and
    launcher live inside it instead of a tall robot floating over prose */
-@media (max-width: 767px) {
+@media (max-width: 1179px) {
   .companion-stage {
     left: 0;
     right: 0;
@@ -2899,186 +2930,368 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   animation: world-in 1.6s ease 0.2s forwards;
 }
 
-/* ── The foyer — knock, and the villa opens into its hall (v9) ─────── */
-.foyer {
-  position: fixed;
-  inset: 0;
-  z-index: 55;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4svh 1.25rem;
-  background:
-    radial-gradient(90% 70% at 50% 0%, rgba(233, 194, 126, 0.1), transparent 60%),
-    radial-gradient(120% 100% at 50% 50%, rgba(20, 16, 12, 0.88), rgba(11, 9, 7, 0.96));
-  backdrop-filter: blur(10px);
-}
-.foyer-open { overflow: hidden; }
-/* AT-01 steps into the hall with you — his stage rises above the overlay */
-.foyer-open .companion-stage { z-index: 56; }
-.foyer-room {
-  width: min(100%, 880px);
-  max-height: 92svh;
-  overflow-y: auto;
-  border: 1px solid rgba(240, 194, 122, 0.16);
-  background: linear-gradient(180deg, rgba(26, 21, 16, 0.94), rgba(17, 14, 11, 0.96));
-  padding: clamp(1.4rem, 3vw, 2.4rem);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
-}
-.foyer-head { text-align: center; margin-bottom: 1.3rem; }
-.foyer-eyebrow {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--type-meta);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-.foyer-title {
-  margin-top: 0.35rem;
-  font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: var(--type-display);
-  font-weight: 600;
-  color: var(--ink);
-}
-.foyer-sub { margin-top: 0.3rem; font-size: var(--type-label); line-height: 1.5; color: var(--ink-soft); }
-.foyer-greet {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  border: 1px solid rgba(240, 194, 122, 0.12);
-  padding: 0.6rem 0.85rem;
-  margin-bottom: 1.1rem;
-}
-.foyer-greet-dot {
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border-radius: 50%;
-  background: #78e0d1; /* AT-01's eye */
-}
-.foyer-greet p {
-  font-family: var(--font-display), Georgia, serif;
-  font-style: italic;
-  font-size: var(--type-label);
-  line-height: 1.5;
-  color: var(--ink-soft);
-  min-width: 0;
-}
-.foyer-tour {
+/* ── The sanctuary's element chips (v35) — pointer-only, the house
+   hotspots' own glass; the chip surfaces on hover, never on its own */
+.sanctuary-spot { cursor: default; transition: opacity 0.3s ease; }
+.sanctuary-chip {
+  position: absolute;
+  left: 50%;
+  top: 100%;
   display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  margin-left: auto;
-  flex: none;
-  border: 1px solid var(--border);
-  padding: 0.4rem 0.75rem;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(240, 194, 122, 0.3);
+  border-radius: 999px;
+  background: rgba(14, 14, 16, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   font-family: var(--font-space), var(--font-ui), sans-serif;
   font-size: var(--type-label);
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  transition: color 160ms ease, border-color 160ms ease;
-}
-.foyer-tour:hover,
-.foyer-tour:focus-visible { color: var(--ink); border-color: rgba(240, 194, 122, 0.5); }
-.foyer-doors {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-@media (max-width: 860px) {
-  .foyer-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 767px) {
-  /* the greeting and the tour button can't share one phone-width row —
-     the line stacks, the button goes full-width beneath it */
-  .foyer-greet { flex-direction: column; align-items: flex-start; }
-  .foyer-tour { margin-left: 0; align-self: stretch; justify-content: center; }
-}
-@media (max-width: 380px) {
-  .foyer-doors { grid-template-columns: 1fr; }
-}
-.foyer-door {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
-  min-height: 132px;
-  padding: 0.85rem 0.8rem 1.15rem;
-  text-align: left;
-  overflow: hidden;
-  border: 1px solid rgba(240, 194, 122, 0.14);
-  background: rgba(255, 255, 255, 0.015);
-  transition: border-color 160ms ease, background-color 160ms ease;
-}
-/* each doorway leaks its room's silk from under the frame (the old hall's
-   breath, alive again inside the house) */
-.foyer-door::after {
-  content: "";
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -2px;
-  height: 38%;
-  background: radial-gradient(
-    60% 100% at 50% 100%,
-    color-mix(in srgb, var(--door) 72%, #e8c9a8 28%),
-    transparent 72%
-  );
-  opacity: 0.5;
-  animation: door-breath 7s ease-in-out infinite;
+  white-space: nowrap;
+  color: var(--ink);
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition: opacity 200ms ease, transform 200ms ease;
   pointer-events: none;
 }
-.foyer-door:hover,
-.foyer-door:focus-visible {
-  border-color: rgba(240, 194, 122, 0.45);
-  background: rgba(255, 255, 255, 0.03);
-}
-.foyer-door:hover::after,
-.foyer-door:focus-visible::after { opacity: 0.85; }
-.foyer-door-index {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.sanctuary-spot:hover .sanctuary-chip { opacity: 1; transform: translate(-50%, 6px); }
+.sanctuary-chip-word {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--type-meta);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cloud-light);
+}
+
+/* ── The open house (v34, after elvarofficial/teardown) ─────────────
+   The knock (or the control) takes the villa apart: floors lift, walls go to
+   x-ray glass, every room lit and labelled with a leader to its pane. The
+   callouts wear the instruments' own plate recipe (the v20 double-gradient
+   gold hairline) — the house reads as one more instrument on the page. */
+.home-house-hint {
+  display: none;
+}
+@media (min-width: 1180px) {
+  /* centred under the villa, in its own grid column — the old bottom-right
+     corner sat under AT-01's stage, which hid the hint (and would have eaten
+     the control's clicks) */
+  .home-house-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    position: relative;
+    z-index: 6;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+    justify-self: center;
+    right: auto;
+    bottom: auto;
+    margin-bottom: 1.1rem;
+  }
+}
+@media (max-width: 1179px) {
+  .home-house-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+/* the control — a hairline chip in the instrument register */
+.home-open-house {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 38px;
+  padding: 0.4rem 0.95rem 0.42rem 0.8rem;
+  border: 1px solid rgba(240, 194, 122, 0.36);
+  border-radius: 999px;
+  background: rgba(12, 13, 16, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: none;
+  cursor: pointer;
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+.home-open-house:hover,
+.home-open-house:focus-visible {
+  border-color: rgba(240, 194, 122, 0.72);
+  background: rgba(22, 19, 15, 0.82);
+}
+/* a small diamond — outlined shut, filled open */
+.home-open-house-mark {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--cloud-light);
+  transform: rotate(45deg);
+  transition: background-color 220ms ease;
+}
+.home-open-house[aria-pressed="true"] .home-open-house-mark { background: var(--cloud-light); }
+/* while open, the caption's "step back out" owns the exit — the control
+   steps back with the page (visibility after the fade: no hidden tab stop) */
+.home-open-house { transition: border-color 220ms ease, background-color 220ms ease, opacity 300ms ease, visibility 0s linear 0s; }
+html.house-open .home-open-house {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
+.home-house-hint-text { transition: opacity 320ms ease; }
+html.house-open .home-house-hint-text { opacity: 0; }
+
+/* the page steps back while the house is open (≥1180 — below it the home stacks, and the house
+   has its own band of the page and nothing overlaps it). .rise owns the
+   opacity of the risen wrappers through its fill, so the fade lands on
+   .home-identity itself and on the dial's CHILDREN; visibility follows the
+   fade so the keyboard can't land on what you can't see. */
+@media (min-width: 1180px) {
+  .home-identity,
+  .portfolio-orbit > * {
+    transition: opacity 360ms ease, visibility 0s linear 0s;
+  }
+  html.house-open .home-identity,
+  html.house-open .portfolio-orbit > * {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 360ms ease, visibility 0s linear 360ms;
+  }
+  html.house-open .portfolio-orbit { pointer-events: none; }
+}
+
+.house-callouts {
+  position: fixed;
+  inset: 0;
+  z-index: 33;
+  pointer-events: none;
+}
+.house-callouts-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.house-callout-leader {
+  fill: none;
+  stroke: rgba(240, 194, 122, 0.62);
+  stroke-width: 0.9;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+.house-callout-dot {
+  fill: var(--cloud-light);
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+.house-callout-leader[data-on="1"],
+.house-callout-dot[data-on="1"] { opacity: 1; }
+.house-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas: "mark index name" ". line line";
+  align-items: baseline;
+  column-gap: 0.5rem;
+  row-gap: 0.1rem;
+  min-width: 158px;
+  padding: 0.5rem 0.8rem 0.55rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background:
+    linear-gradient(145deg, rgba(18, 16, 13, 0.86), rgba(10, 9, 8, 0.7)) padding-box,
+    linear-gradient(145deg, rgba(240, 194, 122, 0.36), rgba(240, 194, 122, 0.08)) border-box;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.34);
+  color: var(--ink);
+  text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease calc(var(--ci, 0) * 55ms), box-shadow 220ms ease;
+  will-change: transform;
+}
+.house-callout[data-on="1"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* the observer gesture: a gold rule DRAWS along the foot (the v17 law) */
+.house-callout::after {
+  content: "";
+  position: absolute;
+  left: 0.7rem;
+  right: 0.8rem;
+  bottom: 0.3rem;
+  height: 1px;
+  background: rgba(240, 194, 122, 0.62);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms ease;
+}
+.house-callout:hover::after,
+.house-callout:focus-visible::after { transform: scaleX(1); }
+.house-callout:hover,
+.house-callout:focus-visible {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.44);
+}
+.house-callout-mark {
+  grid-area: mark;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: color-mix(in oklab, var(--door) 45%, #e9c27e 55%);
+}
+.house-callout-index {
+  grid-area: index;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--type-meta);
+  font-weight: 650;
   letter-spacing: 0.14em;
   color: var(--ink-faint);
 }
-.foyer-door-name {
-  position: relative;
-  font-family: var(--font-display), Georgia, serif;
-  font-variation-settings: "SOFT" 30, "WONK" 0;
-  font-size: var(--type-topic);
-  font-weight: 600;
-  color: var(--ink);
-}
-.foyer-door-line { position: relative; font-size: var(--type-label); line-height: 1.5; color: var(--ink-soft); }
-.foyer-door-mark {
-  position: relative;
-  margin-top: auto;
-  font-family: var(--font-display), Georgia, serif;
-  font-style: italic;
-  font-size: var(--type-meta);
-  color: color-mix(in srgb, var(--accent) 75%, var(--ink) 25%);
-}
-.foyer-foot { margin-top: 1.2rem; text-align: center; }
-.foyer-leave {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  border: 1px solid var(--border);
-  padding: 0.5rem 1rem;
+.house-callout-name {
+  grid-area: name;
   font-family: var(--font-space), var(--font-ui), sans-serif;
   font-size: var(--type-label);
-  font-weight: 650;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  transition: color 160ms ease, border-color 160ms ease;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
-.foyer-leave:hover,
-.foyer-leave:focus-visible { color: var(--ink); border-color: rgba(240, 194, 122, 0.5); }
+.house-callout-line {
+  grid-area: line;
+  font-family: var(--font-ui), Arial, Helvetica, sans-serif;
+  font-size: var(--type-meta);
+  line-height: 1.4;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+/* the open view's caption — where you are, the tour, the way out */
+.house-caption {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.4rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 1rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.65rem 0.6rem 1.05rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(18, 16, 13, 0.88), rgba(10, 9, 8, 0.74)) padding-box,
+    linear-gradient(145deg, rgba(240, 194, 122, 0.34), rgba(240, 194, 122, 0.07)) border-box;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition: opacity 320ms ease, transform 320ms ease;
+}
+.house-callouts.is-open .house-caption {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  transition-delay: 0.55s;
+}
+.house-caption-eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cloud-light);
+}
+.house-caption-sub {
+  font-family: var(--font-ui), Arial, Helvetica, sans-serif;
+  font-size: var(--type-label);
+  color: var(--ink-soft);
+}
+.house-caption-rooms { display: none; }
+.house-caption-acts { display: flex; gap: 0.4rem; }
+.house-caption-tour,
+.house-caption-leave {
+  min-height: 34px;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+.house-caption-tour { border-color: rgba(240, 194, 122, 0.4); color: var(--ink); }
+.house-caption-tour:hover,
+.house-caption-tour:focus-visible,
+.house-caption-leave:hover,
+.house-caption-leave:focus-visible {
+  color: var(--ink);
+  border-color: rgba(240, 194, 122, 0.7);
+}
+/* phones: no room for leaders — index chips on the panes, the rooms listed
+   in the caption */
+@media (max-width: 1179px) {
+  .house-callout {
+    grid-template-columns: auto;
+    grid-template-areas: "index";
+    min-width: 0;
+    padding: 0.12rem 0.38rem;
+    border-radius: 4px;
+  }
+  .house-callout-mark,
+  .house-callout-name,
+  .house-callout-line,
+  .house-callout::after { display: none; }
+  .house-callout-index { color: var(--ink); letter-spacing: 0.08em; }
+  /* the chip stays small; its finger target doesn't (32×26 → ≥44) */
+  .house-callout::before { content: ""; position: absolute; inset: -9px -6px; }
+  .house-caption-tour,
+  .house-caption-leave { min-height: 44px; }
+  .house-caption {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: auto;
+    top: calc(var(--nav-height, 76px) + 0.6rem);
+    justify-content: flex-start;
+    max-width: none;
+    transform: translateY(-8px);
+    /* it covers the instrument plates on phones — solid, not glass */
+    background:
+      linear-gradient(145deg, rgba(18, 16, 13, 0.98), rgba(12, 11, 10, 0.97)) padding-box,
+      linear-gradient(145deg, rgba(240, 194, 122, 0.34), rgba(240, 194, 122, 0.07)) border-box;
+  }
+  .house-callouts.is-open .house-caption { transform: none; }
+  .house-caption-sub { display: none; }
+  .house-caption-rooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    width: 100%;
+  }
+  .house-caption-rooms a {
+    display: inline-flex;
+    gap: 0.3rem;
+    min-height: 44px;
+    align-items: center;
+    font-family: var(--font-space), var(--font-ui), sans-serif;
+    font-size: var(--type-label);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .house-caption-rooms .tabular-nums { color: var(--ink-faint); font-size: var(--type-meta); }
+}
 
 /* ── The appointment desk (Elsewhere) ─────────────────────────────
    The v20 plate recipe carrying a full booking calendar: rail → month grid →
@@ -3628,6 +3841,68 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+/* ── Journey as chapters along the flight (v34) ─────────────────────
+   The story is a column of glass chapter cards beside the fixed Earth; the
+   chapter crossing the reading band flies the ship (Journey.tsx). Cards are
+   spaced so the globe has room between beats. */
+.journey-story-card { cursor: auto; }
+.journey-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 2.75rem;
+  margin-top: 2.5rem;
+}
+.journey-live .journey-chapters {
+  gap: 26svh;
+  margin-top: 18svh;
+  padding-bottom: 22svh;
+}
+.journey-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.journey-kicker-stop { color: var(--ink-soft); transition: color 400ms ease; }
+.journey-chapter.is-active .journey-kicker-stop { color: var(--accent); }
+.journey-kicker-at { margin-left: auto; padding-left: 1rem; letter-spacing: 0.08em; }
+/* the flight instrument — sticks above the chapters while you read */
+.journey-hud {
+  position: sticky;
+  top: calc(var(--nav-height, 76px) + 0.75rem);
+  z-index: 2;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1.15rem 0.9rem;
+  border: 1px solid rgba(255, 250, 242, 0.14);
+  border-radius: 10px;
+  background: rgba(13, 15, 18, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.journey-hud-stop {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.journey-flightbar { position: relative; }
+.journey-tick {
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  margin-left: -0.5px;
+  background: var(--accent);
+}
 @media (max-width: 1023px) {
   .mind-layers {
     right: auto;
@@ -3674,6 +3949,10 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     padding-top: calc(var(--nav-height, 76px) + 1rem + env(safe-area-inset-top, 0px));
     padding-bottom: 2rem;
   }
+  /* phones: the globe owns the top of the room, the story reads below it —
+     chapters stack tight and the HUD rides inline, not sticky */
+  .journey-live .journey-chapters { gap: 1.25rem; margin-top: 1.25rem; padding-bottom: 0; }
+  .journey-hud { position: relative; top: auto; }
   .journey-globe-space {
     display: flex;
     min-height: clamp(260px, 52svh, 480px);
@@ -3684,6 +3963,493 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   }
   .journey-drag-story { display: none; }
   .mind-layers .t-display { font-size: clamp(26px, 7vw, 34px); }
+}
+
+/* ── The exhibition (v35) — the Work room's wall text beside the 3D
+   gallery (world/scenes/WorkScene). Cards in the v20 plate recipe; the
+   card crossing the middle band turns its piece to the front. */
+.work-live .work-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 30svh;
+  margin-top: 16svh;
+  padding-bottom: 24svh;
+}
+.work-card {
+  position: relative;
+  max-width: 500px;
+  padding: 1.4rem 1.5rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(145deg, rgba(18, 16, 13, 0.9), rgba(10, 9, 8, 0.78)) padding-box,
+    linear-gradient(145deg, rgba(240, 194, 122, 0.3), rgba(240, 194, 122, 0.06)) border-box;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.34);
+  transition: box-shadow 300ms ease;
+}
+.work-card.is-active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 42px rgba(0, 0, 0, 0.44);
+}
+/* the plinth ticks — wayfinding, sticky above the column */
+.work-ticks {
+  position: sticky;
+  top: calc(var(--nav-height, 76px) + 0.75rem);
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 1.5rem;
+  padding: 0.35rem;
+  border: 1px solid rgba(255, 250, 242, 0.12);
+  border-radius: 999px;
+  background: rgba(13, 15, 18, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.work-tick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--type-meta);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 220ms ease, background-color 220ms ease;
+}
+.work-tick-name {
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+.work-tick:hover,
+.work-tick:focus-visible { color: var(--ink); }
+.work-tick.is-active { background: rgba(240, 194, 122, 0.12); color: var(--cloud-light); }
+.work-tick.is-active .work-tick-name { color: var(--ink); }
+/* fingers: 44px targets on any touch screen (phones and tablets) */
+@media (pointer: coarse) {
+  .work-tick { min-height: 44px; min-width: 44px; justify-content: center; align-items: center; }
+}
+.work-gallery-space { display: none; }
+@media (max-width: 1023px) {
+  /* the names fold away on narrower screens; the numbers stay */
+  .work-tick-name { display: none; }
+}
+@media (max-width: 767px) {
+  /* phones: the gallery owns the top of the room, the cards read below it */
+  .work-gallery-space { display: block; min-height: clamp(260px, 48svh, 440px); }
+  .work-live .work-stops { gap: 1.25rem; margin-top: 1.25rem; padding-bottom: 0; }
+  .work-ticks { position: relative; top: auto; }
+  .work-card { max-width: none; }
+}
+
+/* ── AruVindu (v36) — the main work. ONE mark carries the design: the
+   Bindu, "the point… the source from which multiplicity may be understood
+   to unfold" (his text). It heads the Work room's lead (a thread falls from
+   it down the lead's edge), opens /aruvindu's title, breaks its parts and
+   closes it. Everything else stays quiet: his words, the site's three
+   voices, no boxes on the lead (the four project plates keep theirs, so
+   the hierarchy is scale + position, not a "main work" label). */
+.av-point {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cloud-light);
+  box-shadow: 0 0 0 4px rgba(240, 194, 122, 0.08), 0 0 18px rgba(240, 194, 122, 0.5);
+  animation: door-breath 6s ease-in-out infinite;
+}
+.av-tagline {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-style: italic;
+  font-size: var(--type-topic);
+  font-weight: 380;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+.av-rail-num {
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: rgba(240, 194, 122, 0.72);
+}
+.av-text strong,
+.av-lead strong { font-weight: 650; color: var(--ink); }
+/* his single italic terms (yantra, spirituality) set in the serif's TRUE
+   italic — Manrope has none, and a synthesized oblique would be the only
+   faux style on the site */
+.av-text em,
+.av-lead em {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-style: italic;
+  font-size: 1.05em;
+}
+
+/* the Work room's lead */
+.av-lead {
+  position: relative;
+  max-width: 600px;
+  padding-left: 2.1rem;
+  margin-top: 1.5rem;
+}
+.work-live .av-lead { margin-top: 16svh; }
+.av-lead > .av-point {
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  font-size: var(--type-display);
+}
+.av-lead::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: calc(0.62 * var(--type-display) + 22px);
+  bottom: 0.2rem;
+  width: 1px;
+  background: linear-gradient(to bottom, rgba(240, 194, 122, 0.55), rgba(240, 194, 122, 0.12) 72%, transparent);
+  pointer-events: none;
+}
+.av-lead-name { letter-spacing: -0.02em; }
+.av-lead > .av-tagline { margin-top: 0.55rem; }
+.av-lead-lede { margin-top: 1.5rem; max-width: 34rem; color: var(--ink); }
+.av-lead-mission {
+  margin-top: 1.35rem;
+  max-width: 36ch;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-size: calc(var(--type-topic) * 0.8);
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.av-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.2rem;
+  margin-top: 1.9rem;
+}
+/* the one call to act — the "open the house" chip's construction, with the
+   Bindu as its mark */
+.av-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.45rem 1.15rem 0.45rem 0.95rem;
+  border: 1px solid rgba(240, 194, 122, 0.42);
+  border-radius: 999px;
+  background: rgba(12, 13, 16, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+.av-cta:hover,
+.av-cta:focus-visible {
+  border-color: rgba(240, 194, 122, 0.8);
+  background: rgba(22, 19, 15, 0.84);
+}
+.av-cta-mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cloud-light);
+  box-shadow: 0 0 10px rgba(240, 194, 122, 0.6);
+}
+.av-contents {
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--divider);
+}
+.av-contents > summary,
+.av-toc > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  color: var(--ink-soft);
+  list-style: none;
+  cursor: pointer;
+}
+.av-contents > summary::-webkit-details-marker,
+.av-toc > summary::-webkit-details-marker { display: none; }
+.av-contents > summary::after,
+.av-toc > summary::after {
+  content: "+";
+  font-size: 1.1em;
+  color: var(--cloud-light);
+  transition: transform 220ms ease;
+}
+.av-contents[open] > summary::after,
+.av-toc[open] > summary::after { transform: rotate(45deg); }
+.av-contents > summary:hover,
+.av-toc > summary:hover { color: var(--ink); }
+.av-contents ol,
+.av-toc ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  column-gap: 1.5rem;
+  margin: 0.2rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.av-contents a,
+.av-toc a {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  line-height: 1.35;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+.av-contents a:hover,
+.av-contents a:focus-visible,
+.av-toc a:hover,
+.av-toc a:focus-visible { color: var(--ink); }
+/* "Also made and shared" — the plates follow the source */
+.work-also { margin-top: 30svh; }
+.work-live .work-also + .work-stops { margin-top: 1.6rem; }
+.work-also-static { margin: 4.5rem 0 1.4rem; }
+.work-tick-point {
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cloud-light);
+  box-shadow: 0 0 8px rgba(240, 194, 122, 0.55);
+}
+/* where the gallery shares the column (portrait / narrow), the unboxed lead
+   reads over the 3D piece — the identity column's dark halo keeps it clear */
+@media (max-aspect-ratio: 11/10) {
+  .work-live .av-lead { text-shadow: 0 0 14px rgba(10, 10, 12, 0.92), 0 0 2px rgba(10, 10, 12, 0.8); }
+}
+@media (max-width: 767px) {
+  .work-live .av-lead { margin-top: 1.25rem; }
+  .work-also { margin-top: 3.5rem; }
+  .av-lead { padding-left: 1.6rem; }
+}
+
+/* ── /aruvindu — the reading page ───────────────────────────────── */
+html:has(.av-page) { scroll-behavior: smooth; }
+.av-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(20px, 4vw, 36px) 5rem;
+}
+.av-page [id] { scroll-margin-top: 2rem; }
+.av-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+.av-back:hover,
+.av-back:focus-visible { color: var(--accent); }
+.av-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(4rem, 12vh, 8rem) 0 clamp(3rem, 8vh, 5rem);
+  margin-bottom: clamp(3rem, 8vh, 5rem);
+  border-bottom: 1px solid var(--divider);
+}
+.av-hero > .av-point { width: 9px; height: 9px; margin-bottom: 2rem; }
+/* his title is set in his own capitals; the tracking is the wordmark */
+.av-wordmark {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  font-size: var(--type-display);
+  font-weight: 380;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em; /* tracking hangs off the last letter — re-centre */
+  color: var(--ink);
+}
+.av-hero > .av-tagline { margin-top: 1.1rem; }
+.av-length {
+  margin-top: 1.6rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  color: var(--ink-faint);
+}
+.av-body { display: block; }
+/* ≤ ~75 characters a line (36rem of Manrope at the body size) */
+.av-text { max-width: 36rem; margin-inline: auto; }
+.av-rail { display: none; }
+/* under 1180 the hero's rule is the contents' top line — no empty band */
+.av-toc { margin: calc(-1 * clamp(3rem, 8vh, 5rem)) 0 3rem; border-bottom: 1px solid var(--divider); }
+@media (min-width: 1180px) {
+  .av-body {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 36rem);
+    justify-content: center;
+    gap: 5rem;
+  }
+  .av-text { margin-inline: 0; }
+  .av-toc { display: none; }
+  .av-rail {
+    display: block;
+    position: sticky;
+    top: 2.5rem;
+    align-self: start;
+    max-height: calc(100svh - 5rem);
+    overflow-y: auto;
+  }
+  .av-rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid var(--divider);
+  }
+  .av-rail a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    padding: 0.42rem 0 0.42rem 1.1rem;
+    font-family: var(--font-space), var(--font-ui), sans-serif;
+    font-size: var(--type-label);
+    line-height: 1.38;
+    color: var(--ink-faint);
+    text-decoration: none;
+    transition: color 220ms ease;
+  }
+  .av-rail a:hover,
+  .av-rail a:focus-visible { color: var(--ink-soft); }
+  .av-rail a[aria-current="true"] { color: var(--ink); }
+  /* the point rides the rail to the part you are in */
+  .av-rail a[aria-current="true"]::before {
+    content: "";
+    position: absolute;
+    left: -3.5px;
+    top: calc(0.42rem + 0.69em - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cloud-light);
+    box-shadow: 0 0 10px rgba(240, 194, 122, 0.6);
+  }
+}
+.av-part-title { display: block; margin-bottom: 1.9rem; }
+.av-numeral {
+  display: block;
+  margin-bottom: 0.8rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(240, 194, 122, 0.8);
+}
+.av-part-title .essay-section-title { display: block; max-width: 26ch; }
+/* his one-line paragraphs keep their rhythm: each line is a breath.
+   Manrope has no ṇ/ṣ (guṇas, Jyotiṣa, prāṇa — measured); Space Grotesk
+   does, so those two letters come from the site's own second sans instead
+   of a system font. */
+.av-p {
+  font-family: var(--font-ui), var(--font-space), Arial, Helvetica, sans-serif;
+  color: var(--ink);
+}
+.av-p + .av-p { margin-top: 1.05em; }
+.av-sub {
+  margin: 2.8rem 0 1.1rem;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-size: calc(var(--type-topic) * 0.86);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+/* his bold lines — the statements the text turns on */
+.av-statement {
+  margin: 2.3rem 0;
+  max-width: 30ch;
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-size: var(--type-topic);
+  font-weight: 400;
+  line-height: 1.34;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.av-statement strong { font-weight: inherit; }
+.av-ornament {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: clamp(3.5rem, 10vh, 6rem) 0;
+}
+.av-ornament::before,
+.av-ornament::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+.av-ornament > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(240, 194, 122, 0.75);
+}
+.av-close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: clamp(5rem, 14vh, 9rem);
+  padding-top: clamp(3rem, 8vh, 5rem);
+  border-top: 1px solid var(--divider);
+}
+.av-close > .av-point { margin-bottom: 1.8rem; }
+.av-close-name {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  font-size: var(--type-display);
+  font-weight: 420;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.av-close > .av-tagline { margin-top: 0.8rem; }
+.av-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(4rem, 10vh, 6rem);
+  padding-top: 2rem;
+  border-top: 1px solid var(--divider);
 }
 
 /* Work's first project leads the room at poster scale — the rest hold the
@@ -3715,7 +4481,7 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   line-height: 1.5;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1179px) {
   /* the open thought clears the companion dock at the foot of the screen */
   .thought-reading-view { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   /* the footer clears the companion dock */

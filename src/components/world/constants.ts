@@ -63,3 +63,9 @@ export function mulberry32(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** The Journey flight (v34): share of the 0→1 `journeyFlight` spent on leg 1,
+ *  Bardiya → Kathmandu. Time, not distance — the hop is ~3.5° of a ~120°
+ *  route, so an arc-length split would flash it past. Journey.tsx's stop
+ *  targets and JourneyScene's ship both read this. */
+export const JOURNEY_LEG1 = 0.3;

@@ -7,8 +7,10 @@ import { useWeather } from "@/lib/useWeather";
  * The house remembers returning visitors — in their own browser, nowhere
  * else. Since 2026-07-23 v11 (owner: delete the whisper + garden lines) this
  * renders NOTHING — it is the invisible bookkeeper whose record feeds the
- * grounds' visitor-garden flower count and the foyer's "you were here last
- * time" mark. Keep it mounted; the effects are load-bearing.
+ * sanctuary's lamp count (one butter lamp per visit, v35 — it was the
+ * garden's flowers) and the open house's "you were here
+ * last time" callout (v34; it was the retired foyer's). Keep it mounted; the
+ * effects are load-bearing.
  */
 
 const KEY = "house-memory";

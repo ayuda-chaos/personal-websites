@@ -4,8 +4,11 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useWorld } from "../WorldProvider";
 import { useCompressedTexture } from "../assetPipeline";
+import { JOURNEY_LEG1 } from "../constants";
+import { JOURNEY } from "@/lib/content";
 
 const R = 1;
 const GLOBE_PLANE = new THREE.Vector3(0, 0, 4);
@@ -19,8 +22,34 @@ function latLng(lat: number, lng: number, r = R) {
     r * Math.sin(phi) * Math.sin(theta),
   );
 }
-const KATHMANDU = latLng(27.7, 85.3);
-const DALLAS = latLng(32.8, -96.8);
+// the three place stops of the story, in order — Bardiya, Kathmandu, Dallas
+const [BARDIYA, KATHMANDU, DALLAS] = JOURNEY.chapters.flatMap((c) =>
+  c.at ? [latLng(c.at[0], c.at[1])] : [],
+);
+const [BARDIYA_NAME, KATHMANDU_NAME] = JOURNEY.chapters.map((c) => c.stop);
+// TubeGeometry indexes ring by ring: 6 indices × radial segments per step,
+// so a draw range of k steps draws exactly the first k/steps of the route
+const RADIAL = 8;
+// the crossing turns the globe so Dallas comes round into view as the ship
+// lands (at the old fixed yaw it landed past the right limb, off frame)
+const YAW_LAND = 0.7;
+const LEG1_STEPS = 24;
+const LEG2_STEPS = 96;
+
+// Great-circle leg lifted radially so it stays *above* the surface the whole
+// way. (Kathmandu and Dallas are nearly antipodal — a straight Bézier sags
+// inside the globe and vanishes.) `lift` scales the bulge to the leg.
+function arc(from: THREE.Vector3, to: THREE.Vector3, lift: number) {
+  const a = from.clone().normalize();
+  const b = to.clone().normalize();
+  const pts: THREE.Vector3[] = [];
+  const N = 64;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    pts.push(a.clone().lerp(b, t).normalize().multiplyScalar(1 + lift * Math.sin(Math.PI * t)));
+  }
+  return new THREE.CatmullRomCurve3(pts);
+}
 // ×2.5 into HDR so the high bloom threshold catches ONLY these brights
 const ARC = new THREE.Color("#D97757").multiplyScalar(2.2);
 const BRIGHT = new THREE.Color("#F0A987").multiplyScalar(2.5);
@@ -103,9 +132,12 @@ const ATMO_FRAG = /* glsl */ `
 `;
 
 /**
- * The journey as a place: the Earth rises out of the fog as the section
- * arrives, the flight crosses Kathmandu → Dallas scrubbed by your scroll,
- * and the planet passes overhead as you move on.
+ * The journey as a place: the Earth rises out of the fog when the room opens
+ * and sinks away when you leave. The flight follows the story (v34): ONE
+ * input, `world.journeyFlight` (0 Bardiya → JOURNEY_LEG1 Kathmandu → 1
+ * Dallas), animated by Journey.tsx as each chapter becomes active — the ship,
+ * the flown trail and the Nepal chip all read it, and so does the DOM
+ * FlightBar, so nothing on screen can disagree with the motion.
  */
 export function JourneyScene() {
   const world = useWorld();
@@ -115,12 +147,15 @@ export function JourneyScene() {
   const ship = useRef<THREE.Mesh>(null);
   const dotA = useRef<THREE.Mesh>(null);
   const dotB = useRef<THREE.Mesh>(null);
+  const dotC = useRef<THREE.Mesh>(null);
+  const enterK = useRef(0);
   const key = useRef<THREE.DirectionalLight>(null);
   const globeMat = useRef<THREE.ShaderMaterial>(null);
   const atmoMat = useRef<THREE.ShaderMaterial>(null);
   const lineMat = useRef<THREE.LineBasicMaterial>(null);
   const cloudMat = useRef<THREE.MeshStandardMaterial>(null);
   const arcMat = useRef<THREE.MeshBasicMaterial>(null);
+  const routeMat = useRef<THREE.MeshBasicMaterial>(null);
   const size = useThree((s) => s.size);
   const leanK = useRef(1);
   const { day, clouds, lights } = useCompressedTexture(EARTH_TEXTURES, (t) => {
@@ -178,60 +213,86 @@ export function JourneyScene() {
   }, []);
 
   // drei's Html renders real DOM that ignores three's visibility — mount the
-  // labels only while the scene is on stage.
-  const [active, setActive] = useState(false);
+  // labels only while the room is on stage (progress is exactly 0 unmounted).
+  // Lazy first read + subscription: a scene that mounts after progress has
+  // settled must not wait for the next scroll to show its chips.
+  const [active, setActive] = useState(() => world.progress.journey.get() > 0.05);
   useEffect(
-    () =>
-      world.progress.journey.on("change", (v) => setActive(v > 0.1 && v < 0.76)),
+    () => world.progress.journey.on("change", (v) => setActive(v > 0.05)),
+    [world],
+  );
+  // the Nepal chip names the Nepal stop the ship is at (the two dots sit
+  // ~17px apart on screen — two chips would collide), and retires once the
+  // crossing is well under way: the turning globe carries Nepal under the
+  // story card, and the chip should follow the ship, not the past
+  const nepalStop = (f: number) =>
+    f < JOURNEY_LEG1 * 0.5 ? 0 : f < JOURNEY_LEG1 + (1 - JOURNEY_LEG1) * 0.55 ? 1 : -1;
+  const [nepal, setNepal] = useState(() => nepalStop(world.journeyFlight.get()));
+  useEffect(
+    () => world.journeyFlight.on("change", (f) => setNepal(nepalStop(f))),
     [world],
   );
 
-  // Great-circle arc, Kathmandu → Dallas, lifted radially so it bulges over the
-  // pole and stays *above* the surface the whole way. (The cities are nearly
-  // antipodal, so a straight Bézier sags inside the globe and vanishes.)
-  const curve = useMemo(() => {
-    const from = KATHMANDU.clone().normalize();
-    const to = DALLAS.clone().normalize();
-    const pts: THREE.Vector3[] = [];
-    const N = 64;
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const dir = from.clone().lerp(to, t).normalize();
-      const lift = 1 + 0.36 * Math.sin(Math.PI * t);
-      pts.push(dir.multiplyScalar(lift));
-    }
-    return new THREE.CatmullRomCurve3(pts);
-  }, []);
-  const arcGeo = useMemo(() => new THREE.TubeGeometry(curve, 96, 0.009, 8, false), [curve]);
+  // two legs: the short hop to school, then the crossing
+  const legs = useMemo(() => [arc(BARDIYA, KATHMANDU, 0.03), arc(KATHMANDU, DALLAS, 0.36)], []);
+  // the planned route (faint) and the flown trail (lit). Both legs merge
+  // into one geometry, leg 1's indices first — so ONE draw range grows the
+  // trail continuously across the stopover. Separate geometries because the
+  // trail's draw range moves and the route's doesn't.
+  const routeGeo = useMemo(() => {
+    const parts = [
+      new THREE.TubeGeometry(legs[0], LEG1_STEPS, 0.009, RADIAL, false),
+      new THREE.TubeGeometry(legs[1], LEG2_STEPS, 0.009, RADIAL, false),
+    ];
+    const merged = mergeGeometries(parts);
+    parts.forEach((g) => g.dispose());
+    return merged;
+  }, [legs]);
+  const trailGeo = useMemo(() => routeGeo.clone(), [routeGeo]);
+  useEffect(
+    () => () => {
+      routeGeo.dispose();
+      trailGeo.dispose();
+    },
+    [routeGeo, trailGeo],
+  );
 
   useFrame((state, d) => {
     const g = group.current;
     if (!g) return;
-    const p = world.progress.journey.get();
-    // hard window + edge fades so the Earth never lingers behind neighbors
-    const on = p > 0.08 && p < 0.88;
-    g.visible = on;
-    if (!on) return;
-    const fade = smooth(p, 0.08, 0.16) * (1 - smooth(p, 0.76, 0.88));
+    // presence, not scroll windows: in the hub the room is mounted exactly
+    // while it's on stage, so progress > 0 means "here". Rise slow, leave
+    // fast (the shared gate rule) — and leaving SINKS, never fades in place.
+    const here = world.progress.journey.get() > 0.05;
+    enterK.current = THREE.MathUtils.damp(enterK.current, here ? 1 : 0, here ? 1.1 : 3.5, d);
+    const k = enterK.current;
+    g.visible = k > 0.002;
+    if (!g.visible) return;
+    const enter = k * k * (3 - 2 * k);
+    const fade = smooth(k, 0, 0.35);
 
-    const enter = smooth(p, 0.08, 0.3);
-    const exit = smooth(p, 0.72, 0.88);
     const wide = size.width / size.height > 1.1;
     const phone = size.width < 768;
     const frame = state.viewport.getCurrentViewport(state.camera, GLOBE_PLANE);
     const phoneScale = Math.min(frame.width * 0.33, frame.height * 0.19);
 
-    // rises early, holds whole beside the story, sinks away at the end
+    // rises into place beside the story; sinks below the frame on exit
     g.position.set(
       phone ? 0 : wide ? 2.4 : 0,
       phone
-        ? frame.height * 0.04 - (1 - enter) * frame.height * 0.9 - exit * frame.height * 0.75
-        : (wide ? -6 + enter * 5.9 : -4.7 + enter * 5.6) - exit * 4.5,
+        ? frame.height * 0.04 - (1 - enter) * frame.height * 0.9
+        : wide ? -6 + enter * 5.9 : -4.7 + enter * 5.6,
       4,
     );
     g.scale.setScalar(
       phone ? phoneScale * (0.85 + enter * 0.15) : wide ? 1.2 + enter * 0.6 : 0.78 + enter * 0.32,
     );
+
+    // the flight — one value, animated by the story's active chapter
+    const f = THREE.MathUtils.clamp(world.journeyFlight.get(), 0, 1);
+    const f1 = THREE.MathUtils.clamp(f / JOURNEY_LEG1, 0, 1);
+    const f2 = THREE.MathUtils.clamp((f - JOURNEY_LEG1) / (1 - JOURNEY_LEG1), 0, 1);
+
     // the slow turn of the crossing + it leans to meet your attention,
     // plus whatever spin your hands have given it (drag on the Journey stage)
     const dragging = world.earthSpin.dragging.get();
@@ -240,7 +301,7 @@ export function JourneyScene() {
     const snap = 3 + dragging * 9; // tighter follow under the finger
     g.rotation.y = THREE.MathUtils.damp(
       g.rotation.y,
-      p * 0.3 + world.pointer.x.get() * 0.45 * leanK.current + world.earthSpin.y.get(),
+      0.1 + f1 * 0.12 - f2 * YAW_LAND + world.pointer.x.get() * 0.45 * leanK.current + world.earthSpin.y.get(),
       snap,
       d,
     );
@@ -267,27 +328,36 @@ export function JourneyScene() {
     if (atmoMat.current) atmoMat.current.uniforms.uFade.value = fade;
     if (lineMat.current) lineMat.current.opacity = 0.32 * fade;
     if (cloudMat.current) cloudMat.current.opacity = 0.55 * fade;
+    // the route ahead stays faint; only the flown trail is lit (one accent)
+    if (routeMat.current) routeMat.current.opacity = 0.22 * fade;
     if (arcMat.current) arcMat.current.opacity = 0.8 * fade;
+    // whole rings only — leg 2 starts exactly where leg 1 completes
+    trailGeo.setDrawRange(
+      0,
+      Math.round(f1 * LEG1_STEPS) * RADIAL * 6 + Math.round(f2 * LEG2_STEPS) * RADIAL * 6,
+    );
     const dotFade = (m: THREE.Mesh | null) => {
       if (m) (m.material as THREE.MeshBasicMaterial).opacity = fade;
     };
     dotFade(dotA.current);
     dotFade(dotB.current);
+    dotFade(dotC.current);
     dotFade(ship.current);
 
-    // the flight, scrubbed by scroll — it rests at Dallas near the end
-    const f = smooth(p, 0.3, 0.62);
+    // the ship — on leg 1 until Kathmandu, then the crossing; it rests at
+    // Dallas once the story has landed
     if (ship.current) {
-      ship.current.position.copy(curve.getPoint(f));
+      ship.current.position.copy(f < JOURNEY_LEG1 ? legs[0].getPoint(f1) : legs[1].getPoint(f2));
       ship.current.scale.setScalar(f >= 1 ? 0.7 : 1);
     }
 
     const pulse = 1 + Math.sin(state.clock.elapsedTime * 2.4) * 0.25;
     dotA.current?.scale.setScalar(pulse);
     dotB.current?.scale.setScalar(pulse);
+    dotC.current?.scale.setScalar(pulse);
 
     // the earth carries its own sunrise — brighter, founder-grade clarity
-    if (key.current) key.current.intensity = 3.0 * enter * (1 - exit);
+    if (key.current) key.current.intensity = 3.0 * enter;
   });
 
   return (
@@ -328,8 +398,11 @@ export function JourneyScene() {
           <meshStandardMaterial ref={cloudMat} map={clouds} alphaMap={clouds} transparent opacity={0.55} depthWrite={false} />
         </mesh>
 
-        <mesh geometry={arcGeo}>
-          <meshBasicMaterial ref={arcMat} color={ARC} transparent opacity={0.8} toneMapped={false} />
+        <mesh geometry={routeGeo}>
+          <meshBasicMaterial ref={routeMat} color={ARC} transparent opacity={0} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh geometry={trailGeo}>
+          <meshBasicMaterial ref={arcMat} color={ARC} transparent opacity={0} toneMapped={false} />
         </mesh>
 
         <mesh ref={dotA} position={KATHMANDU.clone().multiplyScalar(1.02)}>
@@ -340,20 +413,26 @@ export function JourneyScene() {
           <sphereGeometry args={[0.018, 16, 16]} />
           <meshBasicMaterial color={BRIGHT} toneMapped={false} transparent />
         </mesh>
+        <mesh ref={dotC} position={BARDIYA.clone().multiplyScalar(1.02)}>
+          <sphereGeometry args={[0.018, 16, 16]} />
+          <meshBasicMaterial color={BRIGHT} toneMapped={false} transparent />
+        </mesh>
 
         {active && (
           <>
-            <Html position={KATHMANDU.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none hidden select-none md:block">
+            {nepal >= 0 && (
+            <Html position={(nepal ? KATHMANDU : BARDIYA).clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none hidden select-none md:block">
               {/* offset right of the dot (md+) so the chip clears the story
                   card and sits over the dark globe; on phones the card overlays
                   the globe anyway — an offset would push the chip offscreen */}
               <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/70 px-3 py-1 t-label text-ink backdrop-blur-sm shadow-[0_2px_14px_rgba(0,0,0,0.55)] md:ml-44">
                 <span className="animate-soft-breath h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-                Nepal
+                {nepal ? KATHMANDU_NAME : BARDIYA_NAME}
               </span>
             </Html>
+            )}
             <Html position={DALLAS.clone().multiplyScalar(1.16)} center occlude={occluders} className="pointer-events-none hidden select-none md:block">
-              <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/70 px-3 py-1 t-label text-ink backdrop-blur-sm shadow-[0_2px_14px_rgba(0,0,0,0.55)]">
+              <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/70 px-3 py-1 t-label text-ink backdrop-blur-sm shadow-[0_2px_14px_rgba(0,0,0,0.55)] md:-translate-x-40">
                 <span className="animate-soft-breath h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
                 USA
               </span>
@@ -361,7 +440,7 @@ export function JourneyScene() {
           </>
         )}
 
-        <mesh ref={ship} position={KATHMANDU.clone().multiplyScalar(1.01)}>
+        <mesh ref={ship} position={BARDIYA.clone().multiplyScalar(1.01)}>
           <sphereGeometry args={[0.026, 16, 16]} />
           <meshBasicMaterial color={BRIGHT} toneMapped={false} transparent />
         </mesh>

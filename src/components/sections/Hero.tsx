@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BOOKING, ELSEWHERE, HOME, NAME, ORBIT_NAV } from "@/lib/content";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { BOOKING, ELSEWHERE, HOME, NAME, ORBIT_NAV, SANCTUARY } from "@/lib/content";
 import type { RoomGlyph, RoomHash, RoomNavItem } from "@/types";
 import { useWorld } from "@/components/world/WorldProvider";
 import { HouseMemory } from "@/components/HouseMemory";
@@ -9,12 +9,19 @@ import { InstrumentFrame } from "@/components/InstrumentFrame";
 import { Pulse } from "@/components/Pulse";
 import { SunHandle } from "@/components/SunHandle";
 import { ThoughtCard } from "@/components/ThoughtCard";
+import { HouseCallouts } from "@/components/HouseCallouts";
 import {
+  ELEMENT_ANCHORS,
   HOME_ANCHORS,
   HOME_DIVE,
   beginHomeDive,
+  beginKnock,
+  endKnock,
   setHomeHover,
+  setHomeOpen,
   setHomeStage,
+  setSanctuarySlot,
+  type ElementKey,
 } from "@/components/world/homeBridge";
 import { requestDeskOpen } from "@/lib/deskBridge";
 
@@ -59,6 +66,14 @@ function sectorPath(angle: number) {
 
 function go(hash: RoomHash) {
   window.location.hash = hash;
+}
+
+function readLastRoom(): string | null {
+  try {
+    return localStorage.getItem("house-last-room");
+  } catch {
+    return null;
+  }
 }
 
 /** The channel marks (v17). Restored — v15 deleted these when the socials
@@ -336,21 +351,51 @@ export function Hero() {
   const live = world.tier !== "off" && world.worldReady;
   const spotRefs = useRef<Partial<Record<RoomHash | "door", HTMLAnchorElement | HTMLButtonElement | null>>>({});
   const scenicRef = useRef<HTMLDivElement>(null);
+  // the sanctuary's five hover chips ride ELEMENT_ANCHORS (v35)
+  const elemRefs = useRef<Partial<Record<ElementKey, HTMLDivElement | null>>>({});
+
+  // ── the open house (v34, after elvarofficial/teardown) ─────────────
+  // The knock swings the pivot door, then the villa comes apart: floors
+  // lift, walls go to x-ray glass, every room lit and labelled. This owns
+  // the whole sequence the retired Foyer overlay used to (HOME_KNOCK →
+  // HOME_OPEN), and closing reverses it: the house settles, then the door
+  // shuts behind you.
+  const [open, setOpen] = useState(false);
+  const [lastRoom, setLastRoom] = useState<string | null>(null);
+  const openRef = useRef(false);
+  // knocked, door swinging, house not open yet
+  const knockPending = useRef(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const timers = useRef<number[]>([]);
+  const closeHouse = useCallback(() => {
+    if (!openRef.current && !knockPending.current) return;
+    knockPending.current = false;
+    openRef.current = false;
+    setHomeOpen(false);
+    setOpen(false);
+    timers.current.push(window.setTimeout(endKnock, 520));
+    const back = opener.current;
+    if (back && document.activeElement?.closest(".house-callouts")) back.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const el = scenicRef.current;
     if (!el) return;
+    const card = el.closest(".home-stage")?.querySelector(".thought-wrap");
     const measure = () => {
       const r = el.getBoundingClientRect();
       setHomeStage(
-        window.innerWidth < 768,
+        window.innerWidth < 1180,
         (r.top + r.height / 2) / window.innerHeight,
         r.height / window.innerHeight,
       );
+      // the sanctuary starts just past the ThoughtCard (v35)
+      if (card) setSanctuarySlot(card.getBoundingClientRect().right);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    if (card) observer.observe(card);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, { passive: true });
     return () => {
@@ -358,6 +403,7 @@ export function Hero() {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure);
       setHomeStage(false);
+      setSanctuarySlot(0);
     };
   }, []);
 
@@ -382,11 +428,81 @@ export function Hero() {
           el.style.pointerEvents = "none";
         }
       }
+      for (const [key, el] of Object.entries(elemRefs.current)) {
+        if (!el) continue;
+        const a = ELEMENT_ANCHORS[key as ElementKey];
+        if (a && a.vis > 0.5) {
+          el.style.transform = `translate(${a.x - a.size / 2}px, ${a.y - a.size / 2}px)`;
+          el.style.width = el.style.height = `${a.size}px`;
+          el.style.opacity = "1";
+          el.style.pointerEvents = "auto";
+        } else {
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
+        }
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [live]);
+
+  // knock → the door swings (~620ms) → the house opens. Knocking again (or
+  // the control while open) steps back out.
+  useEffect(() => {
+    const knock = () => {
+      if (openRef.current || knockPending.current) {
+        closeHouse();
+        return;
+      }
+      opener.current = document.activeElement as HTMLElement | null;
+      knockPending.current = true;
+      beginKnock();
+      timers.current.push(
+        window.setTimeout(() => {
+          if (!knockPending.current) return;
+          knockPending.current = false;
+          openRef.current = true;
+          setLastRoom(readLastRoom());
+          setHomeOpen(true);
+          setOpen(true);
+          window.dispatchEvent(new CustomEvent("companion-greet"));
+        }, 620),
+      );
+    };
+    window.addEventListener("house-knock", knock);
+    const saved = timers.current;
+    return () => {
+      window.removeEventListener("house-knock", knock);
+      saved.forEach((t) => clearTimeout(t));
+      // leaving home closes the house and shuts the door
+      openRef.current = false;
+      knockPending.current = false;
+      setHomeOpen(false);
+      endKnock();
+    };
+  }, [closeHouse]);
+
+  // while open: the page knows (CSS steps the identity/dial back), Esc and
+  // any room change close it
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    html.classList.add("house-open");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeHouse();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("hashchange", closeHouse);
+    return () => {
+      html.classList.remove("house-open");
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", closeHouse);
+    };
+  }, [open, closeHouse]);
 
   const enterRoom = (hash: RoomHash) => {
     if (!live || HOME_DIVE.hash) {
@@ -461,7 +577,7 @@ export function Hero() {
               className="group absolute left-0 top-0 block cursor-pointer rounded-full opacity-0"
               style={{ transition: "opacity 0.3s ease" }}
             >
-              <span className={`absolute left-1/2 top-full flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/80 px-3 py-1.5 t-label text-ink shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 ${hot === r.hash ? "translate-y-1 opacity-100" : "opacity-0"}`}>
+              <span className={`absolute left-1/2 top-full flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/80 px-3 py-1.5 t-label text-ink shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-200 ${hot === r.hash && !open ? "translate-y-1 opacity-100" : "opacity-0"}`}>
                 {r.name}
                 <span className="font-normal text-ink-faint">{r.line}</span>
               </span>
@@ -477,11 +593,38 @@ export function Hero() {
             className="absolute left-0 top-0 block cursor-pointer rounded-full opacity-0"
           >
             <span className={`absolute left-1/2 top-full -translate-x-1/2 whitespace-nowrap rounded-full border border-ink/15 bg-bg/80 px-3 py-1.5 t-label text-ink backdrop-blur-md transition-opacity duration-200 ${hot === "door" ? "opacity-100" : "opacity-0"}`}>
-              {HOME.door} →
+              {open ? HOME.close : HOME.door} →
             </span>
           </button>
+          {/* the sanctuary's five elements — pointer-only hover chips (the
+              words live in SANCTUARY, content.ts) */}
+          {(Object.keys(SANCTUARY) as ElementKey[]).map((key) => (
+            <div
+              key={key}
+              ref={(el) => { elemRefs.current[key] = el; }}
+              data-no-drag
+              className="sanctuary-spot group absolute left-0 top-0 rounded-full opacity-0"
+            >
+              <span className="sanctuary-chip">
+                {SANCTUARY[key].name}
+                <span className="sanctuary-chip-word">{SANCTUARY[key].word}</span>
+              </span>
+            </div>
+          ))}
           <SunHandle />
         </div>
+      )}
+      {live && (
+        <HouseCallouts
+          open={open}
+          lastRoom={lastRoom}
+          onEnter={enterRoom}
+          onClose={closeHouse}
+          onTour={() => {
+            closeHouse();
+            window.dispatchEvent(new CustomEvent("companion-tour"));
+          }}
+        />
       )}
 
       {/* the field at rest — its no-canvas / reduced-motion form. Must be the
@@ -549,7 +692,7 @@ export function Hero() {
             </nav>
             <ThoughtCard />
             {/* invisible bookkeeper: visit count + last-sky memory (feeds the
-                garden and the foyer's "you were here last time") */}
+                garden and the open house's "you were here last time") */}
             <HouseMemory />
           </header>
 
@@ -565,7 +708,25 @@ export function Hero() {
             hot={hot !== null && hot !== "door"}
           />
 
-          <p className="home-house-hint rise rise-3">{HOME.directoryHint}</p>
+          <div className="home-house-hint rise rise-3">
+            {/* v34 — the teardown control: one button opens the house (the
+                same path as knocking on its door) and closes it again */}
+            {live && (
+              <button
+                type="button"
+                data-no-drag
+                className="home-open-house"
+                aria-pressed={open}
+                onClick={() =>
+                  open ? closeHouse() : window.dispatchEvent(new CustomEvent("house-knock"))
+                }
+              >
+                <span className="home-open-house-mark" aria-hidden />
+                {open ? HOME.close : HOME.open}
+              </button>
+            )}
+            <span className="home-house-hint-text">{HOME.directoryHint}</span>
+          </div>
         </div>
 
       </div>

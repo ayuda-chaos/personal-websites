@@ -87,7 +87,7 @@ const OPTIONS = {
   },
 };
 
-const MODELS = ["models/brain.glb", "models/companion.glb"];
+const MODELS = ["models/brain.glb", "models/companion.glb", "models/meditator.glb"];
 
 const fmt = (n) => (n > 1 << 20 ? `${(n / (1 << 20)).toFixed(2)}MB` : `${Math.round(n / 1024)}K`);
 

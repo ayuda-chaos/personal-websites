@@ -120,11 +120,28 @@ export const HOME = {
   // shown when the house remembers the room visited last session
   leftLight: "the house left a light on in",
   door: "knock",
+  // v34 DRAFT — Aayush, these two are mine; reword freely. The control that
+  // opens the house (the teardown view: floors lift, walls go to glass,
+  // every room labelled) and closes it again.
+  open: "open the house",
+  close: "close the house",
   rooms: ROOM_PAGES.map((room) => ({
     hash: room.hash,
     name: room.label.toLowerCase(),
     line: room.line.toLowerCase(),
   })) as HomeRoom[],
+};
+
+// ── The sanctuary — the five elements beside the house (v35) ─────
+// v35 DRAFT — Aayush, these are mine; reword freely. The garden became a
+// meditation place built from the pancha mahabhuta. Each element shows its
+// name + its Nepali/Sanskrit word on hover.
+export const SANCTUARY: Record<"earth" | "water" | "fire" | "air" | "space", { name: string; word: string }> = {
+  earth: { name: "Earth", word: "prithvi" },
+  water: { name: "Water", word: "jal" },
+  fire: { name: "Fire", word: "agni" },
+  air: { name: "Air", word: "vayu" },
+  space: { name: "Space", word: "akash" },
 };
 
 // ── Tonight's thought — the glass card in the identity column (v11) ──
@@ -137,8 +154,11 @@ export const THOUGHT_CARD = {
   read: "read it here →",
 };
 
-// ── The foyer — knock, and the villa opens into its hall (2026-07-23) ─
-// Owner-editable, every word. The house register: lowercase, plain.
+// ── The open house — knock, and the villa opens up (v34) ─────────
+// Owner-editable, every word. The house register: lowercase, plain. These
+// were the foyer overlay's words (2026-07-23); since v34 the knock opens the
+// house itself (floors lift, every room labelled on the villa) and this copy
+// rides the open view's caption + callouts.
 export const FOYER = {
   eyebrow: "you're inside",
   title: "The hall",
@@ -244,19 +264,61 @@ export const TOUR = {
   ],
 };
 
-// ── Journey — Bardiya, Kathmandu, a silence, then AI as a mirror ─
+// ── Journey — Bardiya, Kathmandu, the United States, a silence ───
+// v34 (2026-11-06): the owner's own rewrite, pasted verbatim ("respect writer
+// real voice") — never proofread or rephrase a paragraph. The chapter stops
+// are the owner-approved flight waypoints; `at` puts a stop on the globe (and
+// drives JourneyScene's markers + flight legs).
 export const JOURNEY = {
   title: "My Journey",
-  coords: "27.7°N 85.3°E → 32.8°N 96.8°W",
-  paragraphs: [
-    "I was born in Bardiya, in western Nepal, the only son after six sisters. So I was loved a lot, maybe too much, and my mom most of all. At home I was the quiet one, kept to myself. But put me in a classroom, or anywhere outside the house, and I couldn't shut up. I loved my friends, loved my teachers, was a little naughty, always wanted to be the best at everything. That was me as a kid. And I was always drawn to math. I loved solving problems, the satisfying click when one finally came apart. I was competitive about it, always trying to crack a problem some other way than the one we'd been taught.",
-    "I left home early. I went to Kathmandu for school while I was still a kid, and home slowly turned into a place I'd get back to only a few times a year, for the festivals and the long breaks. Then, after high school, I came to the US.",
-    "That's where things really changed. I started meditating, and then I sat a ten-day Vipassana course in complete silence. No talking, no phone, nothing. Just you and your own mind for ten days straight. Something changed in me there. I started seeing my own thoughts clearly, and all the stuff I used to chase so hard just loosened on its own. Life since then has been calmer and clearer, and it feels more real.",
-    "And then came the part I really love. That same attention landed on AI. I don't mean using ChatGPT. I mean how these things work underneath: attention, memory, understanding forming out of nothing but math. I got obsessed. I taught myself to code just to build with them. I made a couple hundred free tools back when this was all barely starting, and now I'm trying to build a memory system that works more like real understanding than storage. The deeper I go, the more it feels like meditation, just from the outside. It's the same question pointed the other way. What is the thing that pays attention? Where does understanding actually come from? What gets me every time is when one of these models stops feeling like a tool and starts feeling like a mirror, and I catch my own mind looking back at me.",
-  ],
-  line: "That's what I keep chasing. I care less about what AI can do and more about what it shows us about being conscious.",
-  readMore: "read the rest",
-  readLess: "fold it away",
+  coords: "28.3°N 81.4°E → 27.7°N 85.3°E → 32.8°N 96.8°W",
+  chapters: [
+    {
+      stop: "Bardiya",
+      at: [28.3, 81.4] as [number, number],
+      paragraphs: [
+        "I was born in Bardiya, in western Nepal, and grew up with six sisters. Being the only son, I received a great deal of love, from my Whole family.",
+        "As a child, I was rather quiet at home, mostly keeping to myself. Outside, I was almost the opposite. I loved being around my friends and teachers, talking, laughing, and occasionally getting into trouble. I was quite competitive too. Whatever I did, I wanted to do it well.",
+        "I was particularly drawn to mathematics. There was something satisfying about sitting with a problem and finding my own way to solve it, especially when it was different from what we had been taught. I think I enjoyed discovering the possibilities more than simply arriving at the answer.",
+      ],
+    },
+    {
+      stop: "Kathmandu",
+      at: [27.7, 85.3] as [number, number],
+      paragraphs: [
+        "I left home quite young to continue my schooling in Kathmandu. Gradually, going home became something I looked forward to during festivals and school holidays. After finishing high school, I came to the United States for further studies.",
+      ],
+    },
+    {
+      stop: "United States",
+      at: [32.8, -96.8] as [number, number],
+      paragraphs: [
+        "Those years brought many experiences, some of which changed the way I look at life. One experience in particular left me with a deeper longing to understand the source of this existence. It is something I hold close to myself, and I don’t feel everything needs to be explained.",
+      ],
+    },
+    {
+      stop: "Silence",
+      paragraphs: [
+        "Over time, I became more drawn toward silence, observation, and understanding the nature of my own experience. I explored meditation and eventually attended a ten-day Vipassana retreat. These were simply some of the ways that longing found expression.",
+      ],
+    },
+    {
+      stop: "Building",
+      paragraphs: [
+        "Alongside all of this, I have always enjoyed exploring and creating things. Computers gave me a certain freedom to turn ideas into something real, and I began learning to code whenever there was something I wanted to build. That curiosity has taken me through different areas of technology, including artificial intelligence, and continues to take me toward things I haven’t encountered yet.",
+      ],
+    },
+    {
+      stop: "Now",
+      paragraphs: [
+        "But what interests me has never been limited to any particular subject. Whether it is nature, the human mind, something we create, or the simple experience of being alive, I find myself returning to the same fundamental curiosity about existence itself.",
+        "I feel we are already a beautiful expression of the creation we are trying to understand. There is something wonderful about having this life, with all its possibilities, and being able to explore it through our own experience.",
+        "I enjoy sharing what I discover along the way. Sometimes it becomes something I write, sometimes something I build, and sometimes simply a thought worth sharing with another person. If any of it helps someone explore something within their own life, that would be meaningful to me.",
+        "There is still so much I don’t know, and I don’t feel any urgency to arrive at a conclusion.",
+        "I’m simply enjoying this life, exploring what draws me, and sharing a little of it along the way.",
+      ],
+    },
+  ] as { stop: string; at?: [number, number]; paragraphs: string[] }[],
   drag: "drag the earth to turn it",
   // the two ends of the flight — drive the live local-time readout
   ends: [
@@ -266,32 +328,32 @@ export const JOURNEY = {
 };
 
 // ── About — first person, plain ──────────────────────────────────
-// v22 (2026-07-25, owner: "remove theme of letter… about the founder…
-// super intelligence section kind of vibe… we already have but we are
-// trying to understand and give it form"). Title is MY DRAFT from his own
-// sentence — owner edits freely. Previous: "A letter, not a bio".
-export const ABOUT_TITLE = "Giving it form";
+// v34 (2026-11-06): the owner's own rewrite, pasted verbatim ("respect writer
+// real voice"). Every word below is his — never proofread or rephrase it.
+export const ABOUT_TITLE = "About Me";
 export const ABOUT: string[] = [
-  "I'm Aayush Timalsina, from Nepal and currently in Dallas. I chose computer science without really knowing what it was. Then I wanted to build my first website, and I learned to code because that was the only way to make the thing I could already see.",
-  "What keeps pulling me deeper is how connected all of it actually is. An LLM works a lot like our own mind: attention, memory, patterns forming out of raw information. When I sat Vipassana and learned to observe my own thinking, and later started studying how transformers process language, I realized I was looking at the same thing from two sides. The machine isn't separate from us. Every tool we've ever built is a replication of something already inside the human being. AI just makes it harder to ignore.",
-  "It's also why I care about blockchain and smart contracts. I don't care about the noise around crypto. I care about the idea that you can put rules into mathematics that no person or government can override, code that enforces itself. It matters to me for the same reason the rest does. I keep looking for places where the structure is already there and people just haven't seen it yet.",
-  // v22 — MY DRAFT from the owner's own spoken words (2026-07-25 voice note:
-  // superintelligence / AGI in the real world / energy taking form /
-  // "flowing pattern rather than a fixed entity"). Owner edits or deletes freely.
-  "What I'm reaching for now is superintelligence, AGI in the real world. I believe it's possible. I don't see it as a being or a thing. I see intelligence as energy, a pattern that keeps flowing instead of something fixed. In a way it already lives on the internet, as energy, without any form. We already have it. We're just trying to understand it and give it form.",
+  "What interests me most is existence itself. The simple fact that we are here, alive, experiencing this world, and yet know so little about the very source from which all of this arises.",
+  "We have learned so much about the world around us. We can study nature, understand its laws, and create extraordinary things. But somewhere in all of this, we rarely stop to look at the one who is experiencing it.",
+  "I see life as a beautiful expression of the divine. We are not separate from creation, standing outside and trying to understand it. We are ourselves a part of it. And perhaps there is something worth discovering when we begin to observe life from that understanding.",
+  "Much of what draws my attention comes from this curiosity. The nature of the mind, the intelligence within life, the way things emerge, change, and take form. Sometimes that curiosity leads me toward silence and observation. Other times, toward science, technology, or simply creating something that I feel should exist.",
+  "I enjoy building things. Software and artificial intelligence are some of the instruments I work with, but I don't see them as the boundaries of what I want to explore. What matters to me is the possibility of bringing something into existence, learning through that process, and perhaps making something useful for others.",
+  "I also believe that where we direct our attention and energy matters deeply. What we repeatedly give ourselves to gradually shapes how we experience and live our lives. There is a great deal to discover in something as ordinary as paying attention.",
+  "Through this space, I share some of what I explore, create, and come to understand. Not everything needs to become a conclusion or a teaching. Sometimes a question, an observation, or something we have experienced is enough to open another way of looking at life.",
+  "There is much that I have yet to understand, and perhaps much that cannot be understood through thought alone.",
+  "For me, the beauty is in being able to experience this life, explore it directly, and make something meaningful out of the time we have here.",
 ];
-export const ABOUT_PULL = "I don't learn something and then find a use for it. I see something that needs to exist, and I learn whatever it takes to build it.";
-// The founder readout (v22) — the plate reads the founder like a signal.
-// Labels + values are MY DRAFT, derived only from his own ABOUT paragraphs —
-// owner edits every word. The last channel deliberately never resolves (the
-// home field's lacuna — "leaving room for not knowing"): keep it flagged `open`.
+// the held thesis — his sentence, lifted verbatim from ABOUT[5]
+export const ABOUT_PULL = "There is a great deal to discover in something as ordinary as paying attention.";
+// The founder readout. Values are lifted verbatim from his own About/Journey
+// words (v34) — owner edits every label. The last channel deliberately never
+// resolves (the home field's lacuna — "leaving room for not knowing"): keep
+// it flagged `open`.
 export const ABOUT_PLATE_LABEL = "In short";
 export const ABOUT_CHANNELS: { k: string; v: string; open?: boolean }[] = [
-  { k: "Origin", v: "Nepal" },
-  { k: "Practice", v: "Vipassana, watching my thoughts" },
-  { k: "Thread", v: "Mind and machine" },
-  { k: "Structure", v: "Code that enforces itself" },
-  { k: "Pursuit", v: "AGI in the real world" },
+  { k: "Origin", v: "Bardiya, Nepal" },
+  { k: "Drawn to", v: "existence itself" },
+  { k: "Practice", v: "silence and observation" },
+  { k: "Instruments", v: "software and artificial intelligence" },
   { k: "Form", v: "not yet", open: true },
 ];
 
@@ -310,6 +372,18 @@ export const WORK_LABEL = "Portfolio";
 export const WORK_TITLE = "Selected work";
 export const WORK_INTRO =
   "What I've built, and what I'm building now.";
+// v36 DRAFT — Aayush, these small labels are mine; reword freely. AruVindu's
+// own words live verbatim in src/lib/aruvindu.ts (the lead quotes them).
+// {parts} and {min} are filled in from the text itself.
+export const WORK_LEAD = {
+  name: "AruVindu",
+  read: "Read AruVindu",
+  length: "{parts} parts, about {min} minutes to read",
+  contents: "What's inside",
+  also: "Also made and shared",
+  back: "Back to Work",
+  pageContents: "Contents",
+};
 export const WORK: WorkItem[] = [
   {
     name: "Financial Terminal",
@@ -354,6 +428,10 @@ export const MIND = {
   readLess: "fold it away",
   rings: ["the world", "the body", "thoughts", "awareness"],
   ringsCaption: "Awareness is at the center. Everything else is a layer around it.",
+  // v35 DRAFT — Aayush, these are mine; replace them with your own. The
+  // thoughts that drift off the meditator's head in the body-scan scene; each
+  // one dissolves when the visitor's cursor reaches it (observed, it lets go).
+  thoughts: ["later", "what if", "remember", "I want", "not enough", "tomorrow", "why me", "plans"],
 };
 
 export type MindBlock = { type: "h" | "p" | "pull"; text: string };

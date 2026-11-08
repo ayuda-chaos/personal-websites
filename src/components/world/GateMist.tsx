@@ -46,7 +46,7 @@ void main() {
   vUv = uv;
   vWarm = aWarm;
   vSeed = aSeed;
-  float d = pow(uDive, 2.6);
+  float d = pow(clamp(uDive, 0.0, 1.0), 2.6); // pow of a negative is NaN, and one NaN pixel blacks the frame through Bloom
   // the parting rides the field's own collapse curve — stillness first,
   // then everything leaves at once
   float part = smoothstep(0.05, 0.85, d);

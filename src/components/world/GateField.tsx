@@ -70,7 +70,7 @@ void main() {
   // reads first and the opening happens second. Never read uDive directly.
   // (NB: no backticks in this shader's comments — the whole FRAG is a JS
   // template literal and a stray backtick closes it. Cost one 500 here.)
-  float d = pow(uDive, 2.6);
+  float d = pow(clamp(uDive, 0.0, 1.0), 2.6); // pow of a negative is NaN, and one NaN pixel blacks the frame through Bloom
 
   // the condensation — the medium wakes up soft and loudens into full
   // agitation as it fades in (arrive), instead of popping at full amplitude

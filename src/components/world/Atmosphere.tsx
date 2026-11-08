@@ -93,6 +93,10 @@ const ss = (a: number, b: number, v: number) => {
 function weight(id: SectionId, p: number) {
   if (id === "hero") return 1 - ss(0.65, 0.95, p);
   if (id === "links") return ss(0.05, 0.3, p);
+  // v34: Journey is a long natural-height reading room now — its mood is a
+  // presence plateau (progress is exactly 0 once the room unmounts), never a
+  // scroll window that would drain the night flight mid-story
+  if (id === "journey") return ss(0.02, 0.12, p);
   return ss(0.05, 0.35, p) * (1 - ss(0.65, 0.95, p));
 }
 

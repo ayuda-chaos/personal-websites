@@ -21,7 +21,19 @@
  * - Zero texture fetches — the gate is the first paint; this file must never
  *   suspend. Procedural colors tuned to the villa's textured result.
  * - Geometry literals mirror buildHouseGeometries()'s door/slat/jamb numbers
- *   (houseGeometry.ts ~306, 350-363) recentered on the opening — change both.
+ *   (houseGeometry.ts — the skin opening + the slat/jamb loop) recentered on
+ *   the opening — change both. The leaf, pivot, seam, doorway glow and ALL
+ *   hardware import the villa's own constants + buildDoorHardware(), so those
+ *   can't drift at all.
+ * - v34 (teardown pass, built against a real bronze pivot door): a true
+ *   offset pivot (PIVOT_INSET in from the hinge edge — the tail swings back
+ *   as the leaf opens), top + floor pivot plates, a bronze threshold strip,
+ *   a round pull bar on standoffs on BOTH faces, the seam IN the gap under
+ *   the leaf. The proud face panel is gone (it floated off the leaf and was
+ *   never faded). With depthTest off, painter's order decides what's in
+ *   front — so the hardware face turned AWAY from the camera is re-ordered
+ *   under the leaf every frame. Big-surface metal rides teardown's numbers:
+ *   roughness ≥ 0.45, envMapIntensity ≈ 0.5–0.6.
  */
 
 import { useEffect, useMemo, useRef } from "react";
@@ -30,15 +42,46 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useWorld } from "@/components/world/WorldProvider";
 import { GATE_DOOR_HOVER, GATE_STAGE } from "@/components/world/gateBridge";
 import {
+  DOOR_LEAF_X,
+  DOOR_PIVOT,
   DOOR_SIZE,
+  DOORWAY_POS,
+  SEAM_POS,
+  SEAM_SIZE,
+  buildDoorHardware,
   pushBox,
   collectParts,
   type PartsBag,
 } from "@/components/world/scenes/houseGeometry";
 
 // Opening center in villa space: x 1.2, y (0.15+1.28)/2, z ≈ the pivot plane.
+const CX = 1.2;
 const CY = 0.715;
+const CZ = 1.02;
 const SLAT_PITCH = 0.089;
+// villa space → the gate's opening-centred space
+const local = (p: readonly [number, number, number]): [number, number, number] => [
+  p[0] - CX,
+  p[1] - CY,
+  p[2] - CZ,
+];
+const PIVOT = local(DOOR_PIVOT);
+// v35 the door swings INWARD (away from you, into the light — a real front
+// door). At rest the leaf draws over the frame (103); once it swings past the
+// jambs it draws BEHIND them (101.5, over the glow at 101) — with depthTest
+// off, painter's order is the only occlusion there is. Its hardware rides
+// ±0.2 around whatever the leaf is.
+const LEAF_FRONT = 103;
+const LEAF_INSIDE = 101.5;
+const ease01 = (x: number) => {
+  const t = THREE.MathUtils.clamp(x, 0, 1);
+  return t * t * (3 - 2 * t);
+};
+// a heavy door: ease-in-out cubic (no snap, no bounce)
+const heavy = (x: number) => {
+  const t = THREE.MathUtils.clamp(x, 0, 1);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
 
 export function GateDoor() {
   const world = useWorld();
@@ -48,6 +91,13 @@ export function GateDoor() {
   const bronzeMat = useRef<THREE.MeshStandardMaterial>(null);
   const leafMat = useRef<THREE.MeshStandardMaterial>(null);
   const handleMat = useRef<THREE.MeshStandardMaterial>(null);
+  const handleBackMat = useRef<THREE.MeshStandardMaterial>(null);
+  const plateMat = useRef<THREE.MeshStandardMaterial>(null);
+  const hwFront = useRef<THREE.Mesh>(null);
+  const leaf = useRef<THREE.Mesh>(null);
+  // when Enter was pressed (clock seconds) — the door keeps its OWN time
+  const diveAt = useRef(-1);
+  const hwBack = useRef<THREE.Mesh>(null);
   const glowMat = useRef<THREE.MeshBasicMaterial>(null);
   const seamMat = useRef<THREE.MeshBasicMaterial>(null);
   const stoneMat = useRef<THREE.MeshStandardMaterial>(null);
@@ -77,10 +127,18 @@ export function GateDoor() {
     pushBox(parts, "stone", 0.12, 1.44, 0.32, -0.71, 0.095, -0.14);
     pushBox(parts, "stone", 0.12, 1.44, 0.32, 0.66, 0.095, -0.14);
     pushBox(parts, "stone", 1.49, 0.08, 0.32, -0.025, 0.775, -0.14);
-    pushBox(parts, "stone", 1.49, 0.08, 0.58, -0.025, -0.59, 0.08);
+    // the step's top IS the villa's plinth line (0.15 − CY): the jambs stand
+    // on it and the leaf clears it by the seam gap (it used to sink 1.5cm in)
+    pushBox(parts, "stone", 1.49, 0.08, 0.58, -0.025, -0.605, 0.08);
     return collectParts(parts);
   }, []);
   useEffect(() => () => Object.values(geoms).forEach((g) => g.dispose()), [geoms]);
+  const hw = useMemo(() => buildDoorHardware(), []);
+  useEffect(() => () => Object.values(hw).forEach((g) => g.dispose()), [hw]);
+  const scratch = useMemo(
+    () => ({ n: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() }),
+    [],
+  );
 
   const brights = useMemo(
     () => ({
@@ -120,20 +178,41 @@ export function GateDoor() {
     const raw = THREE.MathUtils.clamp(world.dive.get(), 0, 1);
     const d = Math.pow(raw, 2.6);
 
-    // the swing — the knock's own axis and sign, wider (you're walking in)
-    // Begin the swing as soon as the visitor acts. The field still collapses
-    // before its aperture opens, but the door gives immediate spatial feedback.
-    const hinge = THREE.MathUtils.smootherstep(d, 0.004, 0.78);
-    if (door.current) door.current.rotation.y = -hinge * 1.46;
+    // the door's own clock (v35): the dive curve is front-loaded (~65% done
+    // in 430ms), which swung the leaf open in ~0.7s — a snap, not a door
+    const now = state.clock.elapsedTime;
+    if (raw > 0 && diveAt.current < 0) diveAt.current = now;
+    if (raw === 0) diveAt.current = -1;
+    const e = diveAt.current < 0 ? 0 : now - diveAt.current;
+    // 1) unlatch — a 2° give as the latch lets go; 2) the heavy swing, INWARD
+    const unlatch = ease01(e / 0.16) * 0.035;
+    const swing = heavy((e - 0.16) / 1.3);
+    const hinge = unlatch + swing * (1.46 - 0.035);
+    if (door.current) {
+      door.current.rotation.y = hinge;
+      const leafRO = hinge > 0.06 ? LEAF_INSIDE : LEAF_FRONT;
+      if (leaf.current) leaf.current.renderOrder = leafRO;
+      const RO_OVER = leafRO + 0.2;
+      const RO_UNDER = leafRO - 0.2;
+      // which face of the leaf the camera sees — that face's bar draws over
+      // the leaf, the far face's bar under it (no depth test to sort them)
+      door.current.getWorldQuaternion(scratch.q);
+      door.current.getWorldPosition(scratch.p);
+      scratch.n.set(0, 0, 1).applyQuaternion(scratch.q);
+      const frontSeen = scratch.n.dot(scratch.p.sub(state.camera.position).negate()) > 0;
+      if (hwFront.current) hwFront.current.renderOrder = frontSeen ? RO_OVER : RO_UNDER;
+      if (hwBack.current) hwBack.current.renderOrder = frontSeen ? RO_UNDER : RO_OVER;
+    }
 
     // the doorway floods as it swings, then hands off to transparency so the
     // estate condenses through the opening instead of behind a gold slab
-    const flood =
-      THREE.MathUtils.smoothstep(d, 0.05, 0.35) * (1 - THREE.MathUtils.smoothstep(d, 0.5, 0.78));
+    const flood = THREE.MathUtils.smoothstep(swing, 0.04, 0.5) * (1 - THREE.MathUtils.smoothstep(d, 0.5, 0.78));
 
     // the pass-through: the DOOR travels past the camera (CameraRig contract
     // stays byte-identical — its push curve returns to 0 at dive 1)
-    const pt = THREE.MathUtils.smootherstep(d, 0.25, 1);
+    // the walk-through, on the door's clock: once it stands open, the OPENING
+    // comes to you and passes the frame's edges past the viewport
+    const pt = THREE.MathUtils.smootherstep(e, 1.0, 2.45);
     const ptE = pt * pt * (3 - 2 * pt);
     // the DOM stage's measured interval — the door fills it at rest and
     // eases back to centre as it travels past the camera
@@ -150,7 +229,7 @@ export function GateDoor() {
     // dissolve WITH the field (its exact fade window) — also hides any
     // near-plane clipping of the swung leaf at the very end
     const fade = (1 - THREE.MathUtils.smoothstep(d, 0.88, 1)) * arr;
-    for (const m of [woodMat, bronzeMat, leafMat, handleMat, stoneMat]) {
+    for (const m of [woodMat, bronzeMat, plateMat, leafMat, handleMat, handleBackMat, stoneMat]) {
       if (m.current) m.current.opacity = fade;
     }
     if (glowMat.current) glowMat.current.opacity = flood * 0.32 * fade;
@@ -158,7 +237,9 @@ export function GateDoor() {
     // the seam breathes on the gate's 4.6s rhythm; hovering "Come in" holds
     // it bright and still (the observer gesture, via gateBridge)
     const t = state.clock.elapsedTime;
-    const breath = GATE_DOOR_HOVER.on ? 1 : 0.62 + 0.3 * Math.sin((t * Math.PI * 2) / 4.6);
+    // (+ the unlatch: the seam flares as the latch lets go)
+    const flare = e > 0 ? Math.exp(-Math.pow((e - 0.1) / 0.12, 2)) : 0;
+    const breath = Math.max(GATE_DOOR_HOVER.on ? 1 : 0.62 + 0.3 * Math.sin((t * Math.PI * 2) / 4.6), flare);
     if (seamMat.current) seamMat.current.opacity = breath * fade;
   });
 
@@ -173,7 +254,7 @@ export function GateDoor() {
           color="#B2A28F"
           roughness={0.88}
           metalness={0.02}
-          envMapIntensity={0.6}
+          envMapIntensity={0.5}
           transparent
           depthTest={false}
           depthWrite={false}
@@ -181,7 +262,7 @@ export function GateDoor() {
         />
       </mesh>
       {/* warm interior light just inside the doorway (villa recipe) */}
-      <mesh position={[0, -0.015, -0.06]} renderOrder={101} frustumCulled={false}>
+      <mesh position={local(DOORWAY_POS)} renderOrder={101} frustumCulled={false}>
         <planeGeometry args={[0.52, 1.12]} />
         <meshBasicMaterial
           ref={glowMat}
@@ -213,45 +294,60 @@ export function GateDoor() {
           color="#B18A5F"
           roughness={0.48}
           metalness={0.42}
-          envMapIntensity={1.0}
+          envMapIntensity={0.55}
           transparent
           depthTest={false}
           depthWrite={false}
           dithering
         />
       </mesh>
-      {/* the pivot door — hinge at the villa's DOOR_PIVOT, recentered */}
-      <group ref={door} position={[-0.25, -0.015, 0]}>
-        <mesh position={[DOOR_SIZE[0] / 2, 0, 0]} renderOrder={103} frustumCulled={false}>
+      {/* the pivot plates + threshold strip — fixed, on the pivot axis */}
+      <mesh position={PIVOT} geometry={hw.fixed} renderOrder={102} frustumCulled={false}>
+        <meshStandardMaterial
+          ref={plateMat}
+          color="#B18A5F"
+          roughness={0.48}
+          metalness={0.42}
+          envMapIntensity={0.55}
+          transparent
+          depthTest={false}
+          depthWrite={false}
+          dithering
+        />
+      </mesh>
+      {/* the under-door seam — the light line IN the gap under the leaf, so the
+          swinging leaf passes over it instead of it painting over the leaf */}
+      <mesh position={local(SEAM_POS)} renderOrder={102.5} frustumCulled={false}>
+        <planeGeometry args={SEAM_SIZE} />
+        <meshBasicMaterial
+          ref={seamMat}
+          color={brights.seam}
+          transparent
+          opacity={0.85}
+          depthTest={false}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      {/* the pivot door — on the villa's offset pivot axis, recentered */}
+      <group ref={door} position={PIVOT}>
+        <mesh ref={leaf} position={[DOOR_LEAF_X, 0, 0]} renderOrder={LEAF_FRONT} frustumCulled={false}>
           <boxGeometry args={DOOR_SIZE} />
           <meshStandardMaterial
             ref={leafMat}
             color="#514845"
-            roughness={0.42}
+            roughness={0.5}
             metalness={0.32}
-            envMapIntensity={1.15}
+            envMapIntensity={0.6}
             transparent
             depthTest={false}
             depthWrite={false}
             dithering
           />
         </mesh>
-        {/* recessed face: a second depth plane makes the pivot read as a
-            crafted architectural door before the HDR environment arrives. */}
-        <mesh position={[DOOR_SIZE[0] / 2, 0, 0.034]} renderOrder={103} frustumCulled={false}>
-          <boxGeometry args={[DOOR_SIZE[0] - 0.07, DOOR_SIZE[1] - 0.11, 0.008]} />
-          <meshStandardMaterial
-            color="#312d30"
-            roughness={0.58}
-            metalness={0.18}
-            transparent
-            depthTest={false}
-            depthWrite={false}
-            dithering
-          />
-        </mesh>
-        <mesh position={[DOOR_SIZE[0] - 0.075, 0, 0.032]} renderOrder={103} frustumCulled={false}>
-          <boxGeometry args={[0.014, 0.34, 0.014]} />
+        {/* the pull bar on its standoffs, both faces (a small part — it keeps
+            the polished-bronze numbers; the rule is for big surfaces) */}
+        <mesh ref={hwFront} geometry={hw.front} renderOrder={LEAF_FRONT + 0.2} frustumCulled={false}>
           <meshStandardMaterial
             ref={handleMat}
             color="#D0A46D"
@@ -264,20 +360,20 @@ export function GateDoor() {
             dithering
           />
         </mesh>
+        <mesh ref={hwBack} geometry={hw.back} renderOrder={LEAF_FRONT - 0.2} frustumCulled={false}>
+          <meshStandardMaterial
+            ref={handleBackMat}
+            color="#D0A46D"
+            roughness={0.32}
+            metalness={0.48}
+            envMapIntensity={1.0}
+            transparent
+            depthTest={false}
+            depthWrite={false}
+            dithering
+          />
+        </mesh>
       </group>
-      {/* the under-door seam — lit from within before you enter */}
-      <mesh position={[0, -0.545, 0.05]} renderOrder={104} frustumCulled={false}>
-        <planeGeometry args={[0.66, 0.012]} />
-        <meshBasicMaterial
-          ref={seamMat}
-          color={brights.seam}
-          transparent
-          opacity={0.85}
-          depthTest={false}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
     </group>
   );
 }

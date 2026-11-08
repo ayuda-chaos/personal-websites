@@ -270,6 +270,9 @@ export function Companion({
   const world = useWorld();
   return (
     <Canvas
+      // no 3D pointer events here — the poke/drag button BEHIND the canvas
+      // owns input; R3F's default pointer-events:auto made the body unpokeable
+      style={{ pointerEvents: "none" }}
       shadows
       dpr={world.tier === "full" ? [1, 1.5] : 1}
       camera={{ fov: 30, position: [0, 1.75, 6.9], near: 0.1, far: 30 }}

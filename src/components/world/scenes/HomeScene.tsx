@@ -5,31 +5,44 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useWorld } from "../WorldProvider";
 import { useCompressedTexture } from "../assetPipeline";
-import { CAMERA_Z, mulberry32 } from "../constants";
+import { CAMERA_Z, localMinutes, mulberry32 } from "../constants";
 import { cloudTexture } from "../GateField";
 import {
   HOME_HOVER,
   HOME_DIVE,
   HOME_KNOCK,
+  HOME_OPEN,
   HOME_STAGE,
   clearHomeDive,
   clearAnchors,
   writeAnchor as bridgeAnchor,
+  writeHomeOpenProgress,
 } from "../homeBridge";
-import { effNight } from "../sunScrub";
+import { effMinutes, effNight } from "../sunScrub";
 import { fieldPulse } from "../fieldBridge";
 import {
   buildHouseGeometries,
   HOUSE_DIMS,
+  HOUSE_LEVELS,
   HOUSE_MAT_KEYS,
+  LIFT,
+  ROOM_VOLUMES,
+  WIN_LEVEL,
   WINDOWS,
+  BAYS,
+  FINS,
+  ROOF_EDGE,
   DOOR_POS,
   DOOR_PIVOT,
   DOOR_SIZE,
   DOORWAY_POS,
+  DOOR_LEAF_X,
   SEAM_POS,
+  SEAM_SIZE,
+  buildDoorHardware,
   STRIP_POS,
   VANE_POS,
+  type HouseLevel,
   type HouseMatKey,
 } from "./houseGeometry";
 import { useWeather } from "@/lib/useWeather";
@@ -49,9 +62,11 @@ import type { RoomHash } from "@/types";
  * work pane burns brighter while the builder's Notion status is fresh; a
  * returning visitor finds a light left on in the room they visited last.
  * Drag orbits it (houseSpin); clicking a pane dives through its light into
- * the room; knocking (HOME_KNOCK, driven by Foyer.tsx) swings the pivot door
- * open and floods the doorway. The glass shaders + dark backing planes CREATE
- * the openings on the facade.
+ * the room; knocking (HOME_KNOCK, driven by Hero.tsx) swings the pivot door
+ * open, floods the doorway — and OPENS THE HOUSE (v34, HOME_OPEN, the
+ * teardown view): the four levels lift apart, the walls go to x-ray glass and
+ * every room lights up inside as the volume its pane has always painted. The
+ * glass shaders + dark backing planes CREATE the openings on the facade.
  */
 
 // room silk (mirrors --door-* / ROOMS silkGlow — change both) warmed toward
@@ -84,6 +99,61 @@ const windowColor = (hash: RoomHash) =>
   new THREE.Color(SILK[hash])
     .lerp(KEYLIGHT, WARMTH[hash].temp)
     .multiplyScalar(2.6 * WARMTH[hash].k);
+
+// ── the open house (v34) ─────────────────────────────────────────────
+// Each room's interior as a lit volume — the part doing the work, opened up
+// (teardown). Silk-coloured, floor-weighted, fresnel-edged; every channel is
+// clamped UNDER the 0.8 Bloom threshold (the panes stay the designated
+// brights). pow() bases are clamped ≥ 0 — one NaN pixel blacks Bloom.
+const ROOM_VERT = /* glsl */ `
+  varying vec3 vN;
+  varying vec3 vView;
+  varying vec3 vLocal;
+  void main() {
+    vLocal = position;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const ROOM_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uHalfY;
+  varying vec3 vN;
+  varying vec3 vView;
+  varying vec3 vLocal;
+  void main() {
+    float rim = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vView))), 0.0, 1.0), 2.0);
+    float low = 1.0 - smoothstep(-uHalfY, uHalfY, vLocal.y);
+    vec3 col = min(uColor * (0.45 + 0.55 * rim + 0.4 * low), vec3(0.72));
+    gl_FragColor = vec4(col, uOpacity * (0.16 + 0.55 * rim + 0.12 * low));
+  }
+`;
+// the room volumes' silk, kept well under the panes' ×2.6
+const roomColor = (hash: RoomHash) =>
+  new THREE.Color(SILK[hash]).lerp(KEYLIGHT, 0.35 + WARMTH[hash].temp * 0.5).multiplyScalar(1.5);
+// the ghost wall (x-ray): alpha falls to a fresnel edge as uGhost → 1, and
+// the plaster cools a touch so it reads as glass, not as faded paint. three
+// calls onBeforeCompile as a METHOD, so the compiled shader parks on the
+// material's own userData — the frame loop reaches it through the material
+// ref (no module state, no ref captured at render)
+function ghostCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms) {
+    shader.uniforms.uGhost = { value: 0 };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uGhost;")
+      .replace(
+        "#include <opaque_fragment>",
+        `#include <opaque_fragment>
+        {
+          float gr = clamp(1.0 - abs(dot(normalize(geometryNormal), geometryViewDir)), 0.0, 1.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.55 + vec3(0.06, 0.07, 0.09), uGhost * 0.6);
+          gl_FragColor.a *= mix(1.0, 0.06 + 0.5 * pow(gr, 2.2), uGhost);
+        }`,
+      );
+    this.userData.ghost = shader;
+}
 
 // v19 interior mapping: the vertex passes pane-LOCAL position; the fragment
 // raycasts a virtual room box behind the glass (Joost van Dongen's classic),
@@ -351,6 +421,14 @@ const smooth = (v: number, a: number, b: number) => {
   const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+// the open house unfolds bottom-up: each level starts a beat after the one
+// below it (windows over the 0→1 explode value)
+const LIFT_WINDOW: Record<HouseLevel, [number, number]> = {
+  ground: [0, 1],
+  upper: [0, 0.7],
+  roof: [0.1, 0.85],
+  lantern: [0.2, 1],
+};
 
 export function HomeScene() {
   const world = useWorld();
@@ -385,13 +463,47 @@ export function HomeScene() {
   const flies = useRef<THREE.InstancedMesh>(null);
   const flyK = useRef(0);
 
+  // the open house (v34): one damped explode value drives the levels, the
+  // ghost walls, the room volumes and the open-view stance
+  const exK = useRef(0);
+  // v35 the pavilion: bays (lit, no room), kinetic fins, the wing's edge
+  const bayMats = useRef<(THREE.ShaderMaterial | null)[]>([]);
+  const bayMeshes = useRef<(THREE.Mesh | null)[]>([]);
+  const fins = useRef<THREE.InstancedMesh>(null);
+  const finAngles = useRef<Float32Array | null>(null);
+  const edgeMat = useRef<THREE.MeshBasicMaterial>(null);
+  const keyLight = useRef<THREE.DirectionalLight>(null);
+  const levelRefs = useRef<Partial<Record<HouseLevel, THREE.Group | null>>>({});
+  const wallRefs = useRef<Partial<Record<HouseLevel, THREE.Mesh | null>>>({});
+  const ghostRefs = useRef<Partial<Record<HouseLevel, THREE.Mesh | null>>>({});
+  const ghostMats = useRef<Partial<Record<HouseLevel, THREE.MeshStandardMaterial | null>>>({});
+  const solidRefs = useRef<(THREE.Group | null)[]>([]);
+  const volRefs = useRef<(THREE.Group | null)[]>([]);
+  const volMats = useRef<(THREE.ShaderMaterial | null)[]>([]);
+  const edgeMats = useRef<(THREE.LineBasicMaterial | null)[]>([]);
+
   const geos = useMemo(() => buildHouseGeometries(), []);
   useEffect(
     () => () => {
-      for (const key of HOUSE_MAT_KEYS) geos[key].dispose();
+      for (const l of HOUSE_LEVELS) for (const g of Object.values(geos[l])) g?.dispose();
     },
     [geos],
   );
+  // the lit room volumes + their edge lines (blueprint crispness)
+  const roomUniforms = useMemo(
+    () =>
+      ROOM_VOLUMES.map((v) => ({
+        uColor: { value: roomColor(v.hash) },
+        uOpacity: { value: 0 },
+        uHalfY: { value: v.size[1] / 2 },
+      })),
+    [],
+  );
+  const roomEdges = useMemo(
+    () => ROOM_VOLUMES.map((v) => new THREE.EdgesGeometry(new THREE.BoxGeometry(...v.size))),
+    [],
+  );
+  useEffect(() => () => roomEdges.forEach((g) => g.dispose()), [roomEdges]);
 
   // PBR materials (v10): real CC0 texture sets over the tint palette. UVs are
   // pre-scaled per part in houseGeometry, so repeat stays 1 and the shared
@@ -503,6 +615,13 @@ export function HomeScene() {
     return m;
   }, [pbr]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
+  const doorHw = useMemo(() => buildDoorHardware(), []);
+  useEffect(
+    () => () => {
+      Object.values(doorHw).forEach((g) => g.dispose());
+    },
+    [doorHw],
+  );
   // real glazing: an env-reflective sheen floats over each warm shader pane
   const glassMat = useMemo(
     () =>
@@ -547,6 +666,7 @@ export function HomeScene() {
       c: new THREE.Vector3(),
       top: new THREE.Vector3(),
       cam: new THREE.Vector3(),
+      q: new THREE.Quaternion(),
     }),
     [],
   );
@@ -600,6 +720,26 @@ export function HomeScene() {
       })),
     [atlas],
   );
+  // the glass bays: warm-neutral rooms (atlas cells the panes don't use)
+  const bayUniforms = useMemo(
+    () =>
+      BAYS.map((w, i) => ({
+        uColor: { value: new THREE.Color("#3A2C1E").lerp(KEYLIGHT, 0.35).multiplyScalar(2.2) },
+        uLit: { value: 0 },
+        uTime: { value: 0 },
+        uSeed: { value: 3.1 + i * 1.7 },
+        uFlick: { value: 0.05 },
+        uGrid: { value: new THREE.Vector2(w.grid[0], w.grid[1]) },
+        uAtlas: { value: atlas },
+        uCell: { value: new THREE.Vector2(i === 0 ? 3 : 3, 1) },
+        uRoom: {
+          value: new THREE.Vector3(w.size[0] / 2, w.size[1] / 2, THREE.MathUtils.clamp(w.size[0] * 0.85, 0.35, 0.7)),
+        },
+        uCamLocal: { value: new THREE.Vector3(0, 0, 8) },
+      })),
+    [atlas],
+  );
+  const FIN_COUNT = Math.floor((FINS.x1 - FINS.x0) / FINS.pitch) + 1;
 
   const size = useThree((s) => s.size);
   const viewport = useThree((s) => s.viewport);
@@ -617,11 +757,11 @@ export function HomeScene() {
   //   villa's 3 directional lights compiled every lit program for 7 while the
   //   real frame has 4 — every warmed program was wrong and recompiled
   //   mid-dive (measured via the program cache keys, desktop and phone alike).
-  // - race the promise and swallow three's orphaned poll crash: a material
-  //   disposed between compile() and the readiness poll throws inside a
-  //   setTimeout and leaves the promise unsettled forever (that once starved
-  //   the canvas to permanent black). Readiness is a bounded signal, never a
-  //   promise we trust; the gate arms itself at its own ceiling either way.
+  // - never gl.compileAsync: a material disposed between compile() and its
+  //   readiness poll throws inside a setTimeout and leaves the promise
+  //   unsettled forever (that once starved the canvas to permanent black). We
+  //   run the poll ourselves, still raced: readiness is a bounded signal,
+  //   never a promise we trust; the gate arms itself at its ceiling either way.
   //
   // Everything the arrival reveals is warmed here, not just the villa:
   // compile() only walks VISIBLE objects, so the field and sky (hidden until
@@ -643,20 +783,27 @@ export function HomeScene() {
     });
     const shown = targets.map((t) => t.visible);
     for (const t of targets) t.visible = true;
-    const warmed = gl.compileAsync(scene, camera);
+    // compileAsync's own readiness poll, minus its crash: three calls
+    // `properties.get(m).currentProgram.isReady()` and throws once a material
+    // was disposed mid-poll (a message-matched swallow missed Safari's and
+    // Firefox's wording). A vanished program counts as ready.
+    const compiling = gl.compile(scene, camera);
     targets.forEach((t, i) => (t.visible = shown[i]));
-    // three's orphaned poll may still throw after we've moved on — swallow
-    // only that exact signature, only while this warmup is in flight
-    const swallowPollCrash = (e: ErrorEvent) => {
-      if (e.message?.includes("reading 'isReady'")) e.preventDefault();
-    };
-    window.addEventListener("error", swallowPollCrash);
-    const settled = Promise.race([
-      warmed.catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 4500)),
-    ]);
+    const warmed = new Promise<void>((resolve) => {
+      const poll = () => {
+        if (cancelled) return resolve();
+        for (const m of compiling) {
+          const p = (gl.properties.get(m) as { currentProgram?: { isReady(): boolean } } | undefined)
+            ?.currentProgram;
+          if (!p || p.isReady()) compiling.delete(m);
+        }
+        if (compiling.size === 0) resolve();
+        else setTimeout(poll, 10);
+      };
+      poll();
+    });
+    const settled = Promise.race([warmed, new Promise((resolve) => setTimeout(resolve, 4500))]);
     void settled.finally(() => {
-      window.removeEventListener("error", swallowPollCrash);
       if (cancelled) return;
       // then make every texture GPU-resident, a few ms per frame so the
       // gate door keeps breathing while it happens
@@ -691,7 +838,6 @@ export function HomeScene() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener("error", swallowPollCrash);
     };
   }, [camera, gl, mats, scene, setWorldReady, setWorldPhase]);
   // the house lives at z=2; scale so it composes the same at every viewport
@@ -700,7 +846,7 @@ export function HomeScene() {
     const halfH = (viewport.height / 2) * zk;
     const halfW = (viewport.width / 2) * zk;
     const desktop = size.width >= 1180;
-    const split = size.width >= 768;
+    const split = size.width >= 1180;
     return {
       halfH,
       // Desktop and tablet reserve the left side for the identity + grounds
@@ -712,6 +858,14 @@ export function HomeScene() {
       scale: halfH / (desktop ? 4.45 : split ? 4.6 : 6.3),
       x: desktop ? halfW * 0.46 : split ? halfW * 0.4 : 0,
       baseY: desktop ? -halfH * 0.5 : split ? -halfH * 0.4 : -halfH * 0.4,
+      // the open house takes centre stage (v34): the identity, dial and card
+      // step back, the exploded stack fills ~60-70% of the frame height
+      // (teardown's composition rule) with room for callouts either side
+      openX: desktop ? halfW * 0.1 : split ? halfW * 0.08 : 0,
+      // phones: the stack shrinks a touch more so the lifted lantern clears
+      // the name's rule above the house's band
+      openDrop: desktop ? halfH * 0.1 : split ? halfH * 0.08 : halfH * 0.07,
+      openScale: split ? 0.8 : 0.74,
     };
   }, [viewport.height, viewport.width, size.width]);
 
@@ -743,6 +897,8 @@ export function HomeScene() {
     if (!active && HOME_DIVE.hash) clearHomeDive(); // reset after arrival
     if (!on) {
       boot.current = 0;
+      exK.current = 0;
+      writeHomeOpenProgress(0);
       clearAnchors();
       return;
     }
@@ -752,6 +908,21 @@ export function HomeScene() {
     const builderIn = age > 0 && age < 24 * 3600 * 1000;
     // continuous 0..1: real weather night, or the sun-scrub's blended night
     const night = effNight(weather.isNight ? 1 : 0);
+
+    // ── the open house: ONE damped value drives the levels, the ghost
+    // walls, the room volumes and the stance (teardown rule 3). A dive keeps
+    // the current pose; leaving home closes it.
+    const openTarget = HOME_DIVE.hash ? exK.current : active ? HOME_OPEN.open : 0;
+    exK.current = THREE.MathUtils.damp(
+      exK.current,
+      openTarget,
+      openTarget > exK.current ? 2.4 : 3.2,
+      d,
+    );
+    if (Math.abs(exK.current - openTarget) < 0.0005) exK.current = openTarget;
+    const ex = exK.current;
+    writeHomeOpenProgress(ex);
+    const oe = ex * ex * (3 - 2 * ex);
 
     // ── stance: rise + orbit + lean ─────────────────────────────────
     const dragging = world.houseSpin.dragging.get();
@@ -775,38 +946,91 @@ export function HomeScene() {
       g.scale.copy(scl);
     }
     const metrics = houseMetrics.current;
-    const staged = size.width < 768 && HOME_STAGE.on && !!metrics;
+    const staged = size.width < 1180 && HOME_STAGE.on && !!metrics;
     const scale = staged
       ? Math.min(layout.scale, (HOME_STAGE.height * 2 * layout.halfH * 0.9) / metrics.height)
       : layout.scale;
-    g.position.x = layout.x;
-    g.position.y = staged
-      ? (0.5 - HOME_STAGE.y) * 2 * layout.halfH - metrics.midY * scale + (1 - k.current) * -5.0
-      : layout.baseY + (1 - k.current) * -5.0;
+    g.position.x = THREE.MathUtils.lerp(layout.x, layout.openX, oe);
+    g.position.y =
+      (staged
+        ? (0.5 - HOME_STAGE.y) * 2 * layout.halfH - metrics.midY * scale + (1 - k.current) * -5.0
+        : layout.baseY + (1 - k.current) * -5.0) -
+      layout.openDrop * oe;
     g.position.z = 2;
-    g.scale.setScalar(scale * (0.96 + 0.04 * k.current));
+    g.scale.setScalar(scale * (0.96 + 0.04 * k.current) * (1 - (1 - layout.openScale) * oe));
+    // open: a 3/4 axonometric — turned further and tipped toward you so every
+    // floor reads (teardown: pick the camera for the mechanism)
     g.rotation.y = THREE.MathUtils.damp(
       g.rotation.y,
-      0.2 + world.pointer.x.get() * 0.2 * leanK.current + world.houseSpin.y.get(),
+      0.2 + 0.3 * oe + world.pointer.x.get() * 0.2 * leanK.current + world.houseSpin.y.get(),
       snap,
       d,
     );
     g.rotation.x = THREE.MathUtils.damp(
       g.rotation.x,
-      -world.pointer.y.get() * 0.05 * leanK.current + world.houseSpin.x.get(),
+      0.13 * oe - world.pointer.y.get() * 0.05 * leanK.current + world.houseSpin.x.get(),
       snap,
       d,
     );
+
+    // the levels lift apart, bottom-up — written BEFORE every matrix read
+    // below (dive target, knock step, uCamLocal, anchors)
+    for (const l of HOUSE_LEVELS) {
+      const grp = levelRefs.current[l];
+      if (grp) grp.position.y = LIFT[l] * smooth(ex, LIFT_WINDOW[l][0], LIFT_WINDOW[l][1]);
+    }
+    // walls → x-ray: the opaque walls are untouched until the house starts
+    // to open, then their ghost twins take over at alpha ≈ 1 and fade to a
+    // fresnel edge (the handoff is invisible; the resting look never changes)
+    const ghostOn = ex > 0.02;
+    const ghostK = smooth(ex, 0.02, 0.45);
+    for (const l of HOUSE_LEVELS) {
+      const wall = wallRefs.current[l];
+      if (wall) wall.visible = !ghostOn;
+      const gm = ghostRefs.current[l];
+      if (gm) gm.visible = ghostOn;
+      // nearly opaque: write depth (no internal-face sorting); glass: don't
+      const mat = ghostMats.current[l];
+      if (mat) {
+        const sh = mat.userData.ghost as { uniforms: Record<string, THREE.IUniform> } | undefined;
+        if (sh) sh.uniforms.uGhost.value = ghostK;
+        mat.depthWrite = ghostK < 0.3;
+      }
+    }
+    // the dark backing cards + rain streaks belong to a SOLID wall
+    for (const sg of solidRefs.current) if (sg) sg.visible = ex < 0.25;
+    // the rooms light up inside — one accent: the room you point at
+    const volK = smooth(ex, 0.3, 0.8);
+    for (let i = 0; i < ROOM_VOLUMES.length; i++) {
+      const vg = volRefs.current[i];
+      if (vg) vg.visible = volK > 0.002;
+      const accent = HOME_HOVER.hash ? (HOME_HOVER.hash === ROOM_VOLUMES[i].hash ? 1.9 : 0.35) : 1;
+      const vm = volMats.current[i];
+      if (vm) vm.uniforms.uOpacity.value = volK * accent * 0.85;
+      const em = edgeMats.current[i];
+      if (em) em.opacity = volK * (accent > 1 ? 0.95 : 0.42);
+    }
+    // the shadow key's frustum grows with the lifted stack (and only then —
+    // the resting shadow keeps its texel density)
+    const sc = keyLight.current?.shadow.camera;
+    if (sc) {
+      const top = 3.6 + 2.0 * ex;
+      if (Math.abs(sc.top - top) > 1e-4) {
+        sc.top = top;
+        sc.updateProjectionMatrix();
+      }
+    }
 
     // ── the dive: the clicked window comes to meet you ──────────────
     if (HOME_DIVE.hash) {
       const e = smooth((performance.now() - HOME_DIVE.at) / 620, 0, 1);
       const ee = e * e;
       const wi = WINDOWS.findIndex((w) => w.hash === HOME_DIVE.hash);
-      if (wi >= 0) {
+      const pane = wi >= 0 ? winMeshes.current[wi] : null;
+      if (pane) {
         g.updateMatrixWorld();
-        scratch.v.set(...WINDOWS[wi].pos);
-        g.localToWorld(scratch.v);
+        // the pane's own world position — it may sit on a lifted level
+        pane.getWorldPosition(scratch.v);
         g.position.x -= scratch.v.x * ee;
         g.position.y -= scratch.v.y * ee;
         g.position.z += ee * 6.5;
@@ -823,20 +1047,47 @@ export function HomeScene() {
       d,
     );
     const dk = doorK.current;
-    if (door.current) door.current.rotation.y = -dk * 1.4;
+    // v35: INWARD, into the vestibule (houseGeometry VESTIBULE) — a real
+    // front door; the arc stays inside the void (free edge ≥ 0.18 clear of
+    // the back wall at full swing)
+    if (door.current) door.current.rotation.y = dk * 1.4;
     if (doorGlowMat.current) doorGlowMat.current.opacity = dk * (0.65 + night * 0.3) * k.current;
-    if (dk > 0.002 && !HOME_DIVE.hash) {
-      // a gentle step toward the door — the house receives you
-      g.updateMatrixWorld();
-      scratch.v.set(...DOOR_POS);
-      g.localToWorld(scratch.v);
-      const e = dk * 0.35;
-      g.position.x -= scratch.v.x * e;
-      g.position.y -= scratch.v.y * e;
-      g.position.z += dk * 2.2;
-      g.scale.multiplyScalar(1 + dk * 0.28);
-    }
+    // (v34: the old "step toward the door" is gone — the knock now OPENS the
+    // house, and the step's zoom-in fought the open stance: in, then out,
+    // twice — the v15 "zoom-out after arrival" read, measured on screencast)
     g.updateMatrixWorld();
+
+    // ── the kinetic fins: they turn with the REAL sun (effMinutes — so
+    // dragging the sun turns them too), shading the study row by day and
+    // standing open (edge-on) at night; in front of a hovered room they open
+    const fm = fins.current;
+    if (fm) {
+      if (!finAngles.current || finAngles.current.length !== FIN_COUNT) finAngles.current = new Float32Array(FIN_COUNT);
+      const ang = finAngles.current;
+      const mins = effMinutes(localMinutes("America/Chicago"));
+      const isoMin = (iso: string | null, fb: number) =>
+        iso ? Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) : fb;
+      const rise = isoMin(weather.sunrise, 390);
+      const set = isoMin(weather.sunset, 1230);
+      const frac = (mins - rise) / Math.max(set - rise, 1);
+      const day = frac > 0 && frac < 1 ? 1 : 0;
+      const sunAng = day * (frac - 0.5) * 2 * FINS.maxTurn;
+      const hovered = WINDOWS.find((w) => w.hash === HOME_HOVER.hash && WIN_LEVEL[w.hash] === "upper" && w.normal[2] === 1);
+      for (let i = 0; i < FIN_COUNT; i++) {
+        const x = FINS.x0 + i * FINS.pitch;
+        const open = hovered && Math.abs(x - hovered.pos[0]) < hovered.size[0] / 2 + 0.05;
+        const want = open ? 0 : sunAng * (0.85 + 0.15 * Math.sin(i * 0.7));
+        ang[i] = THREE.MathUtils.damp(ang[i], want, open ? 6 : 1.2, d);
+        dummy.position.set(x, FINS.y, FINS.z);
+        dummy.rotation.set(0, ang[i], 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        fm.setMatrixAt(i, dummy.matrix);
+      }
+      fm.instanceMatrix.needsUpdate = true;
+    }
+    // the wing's lit edge — a line of warm light under the floating roof
+    if (edgeMat.current) edgeMat.current.opacity = k.current * (0.28 + 0.55 * night);
 
     // ── windows: boot one by one, then live ─────────────────────────
     const base = 0.36 + night * 0.79; // day: soft glass; night: lit from inside
@@ -893,6 +1144,19 @@ export function HomeScene() {
         scratch.cam.copy(state.camera.position);
         mesh.worldToLocal(scratch.cam);
         (mat.uniforms.uCamLocal.value as THREE.Vector3).copy(scratch.cam);
+      }
+    }
+    // the glass bays light with the house (after the seven rooms boot)
+    for (let i = 0; i < BAYS.length; i++) {
+      const bm = bayMats.current[i];
+      if (!bm) continue;
+      bm.uniforms.uLit.value = base * 0.9 * smooth(boot.current, 1.6 + i * 0.2, 2.3 + i * 0.2) * breath;
+      bm.uniforms.uTime.value = t;
+      const mesh = bayMeshes.current[i];
+      if (mesh) {
+        scratch.cam.copy(state.camera.position);
+        mesh.worldToLocal(scratch.cam);
+        (bm.uniforms.uCamLocal.value as THREE.Vector3).copy(scratch.cam);
       }
     }
     if (seamMat.current) {
@@ -986,19 +1250,24 @@ export function HomeScene() {
     const cam = state.camera;
     const halfWpx = size.width / 2;
     const halfHpx = size.height / 2;
+    // panes project from their OWN world transform (v34): on the open house
+    // they ride lifted levels, and the root group alone would leave the
+    // hotspots + callouts at the unexploded positions
     const writeAnchor = (
       key: RoomHash | "door",
       pos: [number, number, number],
       normal: [number, number, number],
       h: number,
+      from: THREE.Object3D = g,
     ) => {
       scratch.v.set(...pos);
-      g.localToWorld(scratch.v);
-      scratch.n.set(...normal).applyQuaternion(g.quaternion).normalize();
+      from.localToWorld(scratch.v);
+      from.getWorldQuaternion(scratch.q);
+      scratch.n.set(...normal).applyQuaternion(scratch.q).normalize();
       scratch.c.copy(cam.position).sub(scratch.v).normalize();
       const facing = smooth(scratch.n.dot(scratch.c), 0.15, 0.45);
       scratch.top.set(pos[0], pos[1] + h / 2, pos[2]);
-      g.localToWorld(scratch.top);
+      from.localToWorld(scratch.top);
       const a = scratch.v.project(cam);
       const b = scratch.top.project(cam);
       bridgeAnchor(key, {
@@ -1008,7 +1277,10 @@ export function HomeScene() {
         size: Math.abs(a.y - b.y) * halfHpx * 2,
       });
     };
-    for (const w of WINDOWS) writeAnchor(w.hash, w.pos, w.normal, w.size[1]);
+    for (const w of WINDOWS) {
+      // pos/normal stay house-local; the level group carries the lift
+      writeAnchor(w.hash, w.pos, w.normal, w.size[1], levelRefs.current[WIN_LEVEL[w.hash]] ?? g);
+    }
     writeAnchor("door", DOOR_POS, [0, 0, 1], 1.0);
   });
 
@@ -1032,6 +1304,7 @@ export function HomeScene() {
       {full && (
         <>
           <directionalLight
+            ref={keyLight}
             castShadow
             position={[1.8, 5, 2.5]}
             intensity={0.9}
@@ -1080,135 +1353,320 @@ export function HomeScene() {
             />
           </mesh>
         ))}
-      {/* the villa — hand-modeled, merged per material, PBR-textured (v10) */}
-      {HOUSE_MAT_KEYS.map((key) => (
-        <mesh key={key} geometry={geos[key]} material={mats[key]} castShadow={full} receiveShadow={full} />
-      ))}
-      {/* the rooftop wind element — a minimal fin that takes the real wind */}
-      <group position={VANE_POS}>
-        <mesh position={[0, 0.15, 0]} material={mats.bronze}>
-          <cylinderGeometry args={[0.012, 0.012, 0.3, 10]} />
-        </mesh>
-        <group ref={vane} position={[0, 0.28, 0]}>
-          <mesh material={mats.bronze}>
-            <boxGeometry args={[0.28, 0.012, 0.012]} />
-          </mesh>
-          <mesh position={[-0.12, 0, 0]} material={mats.bronze}>
-            <boxGeometry args={[0.07, 0.055, 0.008]} />
-          </mesh>
-        </group>
-      </group>
-      {/* the pivot door — brushed metal, hinged at DOOR_PIVOT, swung by the knock */}
-      <group ref={door} position={DOOR_PIVOT}>
-        <mesh position={[DOOR_SIZE[0] / 2, 0, 0]} material={mats.door} castShadow={full}>
-          <boxGeometry args={DOOR_SIZE} />
-        </mesh>
-        <mesh position={[DOOR_SIZE[0] - 0.075, 0, 0.032]} material={mats.bronze}>
-          <boxGeometry args={[0.014, 0.34, 0.014]} />
-        </mesh>
-      </group>
-      {/* warm interior light just inside the doorway — floods on the knock */}
-      <mesh position={DOORWAY_POS}>
-        <planeGeometry args={[0.52, 1.12]} />
-        <meshBasicMaterial
-          ref={doorGlowMat}
-          color={new THREE.Color("#E9C27E").multiplyScalar(2.0)}
-          transparent
-          opacity={0}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-      {/* the recessed entry strip (steady, night-brighter) + the under-door
-          seam (the gate's vocabulary) — lit from within before you enter */}
-      <mesh position={STRIP_POS}>
-        <planeGeometry args={[0.62, 0.045]} />
-        <meshBasicMaterial
-          ref={stripMat}
-          color={new THREE.Color("#E9C27E").multiplyScalar(2.2)}
-          transparent
-          opacity={0}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh position={SEAM_POS}>
-        <planeGeometry args={[0.48, 0.05]} />
-        <meshBasicMaterial
-          ref={seamMat}
-          color={new THREE.Color("#E9C27E").multiplyScalar(2.4)}
-          transparent
-          opacity={0}
-          toneMapped={false}
-        />
-      </mesh>
-      {/* seven glass panes — dark backing, warm silk light, real glazing sheen */}
-      {WINDOWS.map((w, i) => (
-        <group key={w.hash}>
-          <mesh
-            position={[
-              w.pos[0] - w.normal[0] * 0.005,
-              w.pos[1],
-              w.pos[2] - w.normal[2] * 0.005,
-            ]}
-            rotation={w.normal[0] ? [0, (Math.PI / 2) * w.normal[0], 0] : undefined}
-          >
-            <planeGeometry args={[w.size[0] + 0.07, w.size[1] + 0.07]} />
-            <meshStandardMaterial color="#171009" roughness={0.85} envMapIntensity={0.15} />
-          </mesh>
-          <mesh
-            position={w.pos}
-            rotation={w.normal[0] ? [0, (Math.PI / 2) * w.normal[0], 0] : undefined}
-            ref={(m) => {
-              winMeshes.current[i] = m;
-            }}
-          >
-            <planeGeometry args={w.size} />
-            <shaderMaterial
-              ref={(m) => {
-                winMats.current[i] = m;
-              }}
-              vertexShader={WINDOW_VERT}
-              fragmentShader={WINDOW_FRAG}
-              uniforms={uniforms[i]}
-              transparent
-              depthWrite={false}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh
-            position={[
-              w.pos[0] + w.normal[0] * 0.012,
-              w.pos[1],
-              w.pos[2] + w.normal[2] * 0.012,
-            ]}
-            rotation={w.normal[0] ? [0, (Math.PI / 2) * w.normal[0], 0] : undefined}
-            material={glassMat}
-          >
-            <planeGeometry args={w.size} />
-          </mesh>
-          {/* v19 weathering: rain-wash under the front sills */}
-          {w.normal[2] === 1 && w.hash !== "mind" && (
+      {/* the villa — hand-modeled, PBR-textured (v10), merged per LEVEL ×
+          material (v34) so the open house can lift it apart. Everything that
+          belongs to a level lives in its group and rides the lift. */}
+      {HOUSE_LEVELS.map((level) => (
+        <group
+          key={level}
+          ref={(el) => {
+            levelRefs.current[level] = el;
+          }}
+        >
+          {HOUSE_MAT_KEYS.map((key) => {
+            const geo = geos[level][key];
+            if (!geo) return null;
+            return (
+              <mesh
+                key={key}
+                ref={
+                  key === "concrete"
+                    ? (el) => {
+                        wallRefs.current[level] = el;
+                      }
+                    : undefined
+                }
+                geometry={geo}
+                material={mats[key]}
+                castShadow={full}
+                receiveShadow={full}
+              />
+            );
+          })}
+          {/* the walls' x-ray twin — hidden at rest; takes over as it opens */}
+          {geos[level].concrete && (
             <mesh
-              position={[
-                w.pos[0],
-                w.pos[1] - w.size[1] / 2 - 0.15,
-                w.pos[2] + HOUSE_DIMS.recess + 0.002,
-              ]}
+              ref={(el) => {
+                ghostRefs.current[level] = el;
+              }}
+              geometry={geos[level].concrete}
+              receiveShadow={full}
             >
-              <planeGeometry args={[w.size[0] + 0.06, 0.17]} />
-              <meshBasicMaterial map={streaks} transparent opacity={0.5} depthWrite={false} />
+              <meshStandardMaterial
+                ref={(el) => {
+                  ghostMats.current[level] = el;
+                }}
+                map={mats.concrete.map}
+                normalMap={mats.concrete.normalMap}
+                roughnessMap={mats.concrete.roughnessMap}
+                aoMap={mats.concrete.aoMap}
+                aoMapIntensity={0.85}
+                color="#D6CBB8"
+                envMapIntensity={0.24}
+                transparent
+                dithering
+                onBeforeCompile={ghostCompile}
+              />
             </mesh>
           )}
+
+          {level === "roof" && (
+            // the rooftop wind element — a minimal fin that takes the real wind
+            <group position={VANE_POS}>
+              <mesh position={[0, 0.15, 0]} material={mats.bronze}>
+                <cylinderGeometry args={[0.012, 0.012, 0.3, 10]} />
+              </mesh>
+              <group ref={vane} position={[0, 0.28, 0]}>
+                <mesh material={mats.bronze}>
+                  <boxGeometry args={[0.28, 0.012, 0.012]} />
+                </mesh>
+                <mesh position={[-0.12, 0, 0]} material={mats.bronze}>
+                  <boxGeometry args={[0.07, 0.055, 0.008]} />
+                </mesh>
+              </group>
+            </group>
+          )}
+
+          {level === "ground" && (
+            <>
+              {/* the pivot door — brushed metal on a true offset pivot
+                  (DOOR_PIVOT), swung by the knock; its pull bars ride the
+                  leaf, the pivot plates + threshold stay put
+                  (buildDoorHardware, shared with the gate) */}
+              <group ref={door} position={DOOR_PIVOT}>
+                <mesh position={[DOOR_LEAF_X, 0, 0]} material={mats.door} castShadow={full}>
+                  <boxGeometry args={DOOR_SIZE} />
+                </mesh>
+                <mesh geometry={doorHw.front} material={mats.bronze} castShadow={full} />
+                <mesh geometry={doorHw.back} material={mats.bronze} />
+              </group>
+              <mesh position={DOOR_PIVOT} geometry={doorHw.fixed} material={mats.bronze} />
+              {/* warm interior light just inside the doorway — floods on the knock */}
+              <mesh position={DOORWAY_POS}>
+                <planeGeometry args={[0.52, 1.12]} />
+                <meshBasicMaterial
+                  ref={doorGlowMat}
+                  color={new THREE.Color("#E9C27E").multiplyScalar(2.0)}
+                  transparent
+                  opacity={0}
+                  depthWrite={false}
+                  toneMapped={false}
+                />
+              </mesh>
+              {/* the recessed entry strip (steady, night-brighter) + the
+                  under-door seam (the gate's vocabulary) — lit from within */}
+              <mesh position={STRIP_POS}>
+                <planeGeometry args={[0.62, 0.045]} />
+                <meshBasicMaterial
+                  ref={stripMat}
+                  color={new THREE.Color("#E9C27E").multiplyScalar(2.2)}
+                  transparent
+                  opacity={0}
+                  toneMapped={false}
+                />
+              </mesh>
+              <mesh position={SEAM_POS}>
+                <planeGeometry args={SEAM_SIZE} />
+                <meshBasicMaterial
+                  ref={seamMat}
+                  color={new THREE.Color("#E9C27E").multiplyScalar(2.4)}
+                  transparent
+                  opacity={0}
+                  toneMapped={false}
+                />
+              </mesh>
+            </>
+          )}
+
+          {level === "ground" &&
+            BAYS.map((w, i) => {
+              const rot: [number, number, number] | undefined = w.normal[0]
+                ? [0, (Math.PI / 2) * w.normal[0], 0]
+                : undefined;
+              return (
+                <group key={`bay-${i}`}>
+                  <mesh
+                    position={[w.pos[0] - w.normal[0] * 0.005, w.pos[1], w.pos[2] - w.normal[2] * 0.005]}
+                    rotation={rot}
+                  >
+                    <planeGeometry args={[w.size[0] + 0.07, w.size[1] + 0.07]} />
+                    <meshStandardMaterial color="#171009" roughness={0.85} envMapIntensity={0.15} />
+                  </mesh>
+                  <mesh
+                    position={w.pos}
+                    rotation={rot}
+                    ref={(m) => {
+                      bayMeshes.current[i] = m;
+                    }}
+                  >
+                    <planeGeometry args={w.size} />
+                    <shaderMaterial
+                      ref={(m) => {
+                        bayMats.current[i] = m;
+                      }}
+                      vertexShader={WINDOW_VERT}
+                      fragmentShader={WINDOW_FRAG}
+                      uniforms={bayUniforms[i]}
+                      transparent
+                      depthWrite={false}
+                      toneMapped={false}
+                    />
+                  </mesh>
+                  <mesh
+                    position={[w.pos[0] + w.normal[0] * 0.012, w.pos[1], w.pos[2] + w.normal[2] * 0.012]}
+                    rotation={rot}
+                    material={glassMat}
+                  >
+                    <planeGeometry args={w.size} />
+                  </mesh>
+                </group>
+              );
+            })}
+
+          {level === "roof" && (
+            <mesh position={[ROOF_EDGE.x, ROOF_EDGE.y, ROOF_EDGE.z]}>
+              <boxGeometry args={[ROOF_EDGE.w - 0.04, 0.01, 0.01]} />
+              <meshBasicMaterial
+                ref={edgeMat}
+                color={new THREE.Color("#E9C27E").multiplyScalar(0.95)}
+                transparent
+                opacity={0}
+              />
+            </mesh>
+          )}
+
+          {level === "upper" && (
+            <>
+              {/* the kinetic fins — timber, turning with the sun */}
+              <instancedMesh
+                ref={fins}
+                args={[undefined, undefined, FIN_COUNT]}
+                material={mats.wood}
+                castShadow={full}
+                frustumCulled={false}
+              >
+                <boxGeometry args={[FINS.thick, FINS.h, FINS.depth]} />
+              </instancedMesh>
+              {/* terrace balustrade glass (v19) — real infill between the
+                  bronze posts; the empty rail read as scaffolding */}
+              <mesh position={[1.42, 1.72, 1.12]} material={glassMat}>
+                <planeGeometry args={[0.84, 0.3]} />
+              </mesh>
+              <mesh position={[1.84, 1.72, 0.07]} rotation={[0, Math.PI / 2, 0]} material={glassMat}>
+                <planeGeometry args={[2.1, 0.3]} />
+              </mesh>
+            </>
+          )}
+
+          {/* this level's glass panes — dark backing, warm silk light, real
+              glazing sheen — and the room each one opens onto */}
+          {WINDOWS.map((w, i) => {
+            if (WIN_LEVEL[w.hash] !== level) return null;
+            const rot: [number, number, number] | undefined = w.normal[0]
+              ? [0, (Math.PI / 2) * w.normal[0], 0]
+              : undefined;
+            const vol = ROOM_VOLUMES[i];
+            return (
+              <group key={w.hash}>
+                <group
+                  ref={(el) => {
+                    solidRefs.current[i] = el;
+                  }}
+                >
+                  <mesh
+                    position={[
+                      w.pos[0] - w.normal[0] * 0.005,
+                      w.pos[1],
+                      w.pos[2] - w.normal[2] * 0.005,
+                    ]}
+                    rotation={rot}
+                  >
+                    <planeGeometry args={[w.size[0] + 0.07, w.size[1] + 0.07]} />
+                    <meshStandardMaterial color="#171009" roughness={0.85} envMapIntensity={0.15} />
+                  </mesh>
+                  {/* v19 weathering: rain-wash under the front sills */}
+                  {w.normal[2] === 1 && w.hash !== "mind" && (
+                    <mesh
+                      position={[
+                        w.pos[0],
+                        w.pos[1] - w.size[1] / 2 - 0.15,
+                        w.pos[2] + HOUSE_DIMS.recess + 0.002,
+                      ]}
+                    >
+                      <planeGeometry args={[w.size[0] + 0.06, 0.17]} />
+                      <meshBasicMaterial map={streaks} transparent opacity={0.5} depthWrite={false} />
+                    </mesh>
+                  )}
+                </group>
+                <mesh
+                  position={w.pos}
+                  rotation={rot}
+                  ref={(m) => {
+                    winMeshes.current[i] = m;
+                  }}
+                >
+                  <planeGeometry args={w.size} />
+                  <shaderMaterial
+                    ref={(m) => {
+                      winMats.current[i] = m;
+                    }}
+                    vertexShader={WINDOW_VERT}
+                    fragmentShader={WINDOW_FRAG}
+                    uniforms={uniforms[i]}
+                    transparent
+                    depthWrite={false}
+                    toneMapped={false}
+                  />
+                </mesh>
+                <mesh
+                  position={[
+                    w.pos[0] + w.normal[0] * 0.012,
+                    w.pos[1],
+                    w.pos[2] + w.normal[2] * 0.012,
+                  ]}
+                  rotation={rot}
+                  material={glassMat}
+                >
+                  <planeGeometry args={w.size} />
+                </mesh>
+                {/* the open house: the room behind the glass, lit (v34) */}
+                <group
+                  ref={(el) => {
+                    volRefs.current[i] = el;
+                  }}
+                  position={vol.center}
+                >
+                  <mesh>
+                    <boxGeometry args={vol.size} />
+                    <shaderMaterial
+                      ref={(m) => {
+                        volMats.current[i] = m;
+                      }}
+                      vertexShader={ROOM_VERT}
+                      fragmentShader={ROOM_FRAG}
+                      uniforms={roomUniforms[i]}
+                      transparent
+                      depthWrite={false}
+                      side={THREE.DoubleSide}
+                    />
+                  </mesh>
+                  <lineSegments geometry={roomEdges[i]}>
+                    <lineBasicMaterial
+                      ref={(m) => {
+                        edgeMats.current[i] = m;
+                      }}
+                      color={roomColor(w.hash).multiplyScalar(1.15)}
+                      transparent
+                      opacity={0}
+                      depthWrite={false}
+                    />
+                  </lineSegments>
+                </group>
+              </group>
+            );
+          })}
         </group>
       ))}
-      {/* terrace balustrade glass (v19) — real infill between the bronze
-          posts; the empty rail read as scaffolding */}
-      <mesh position={[1.42, 1.72, 1.12]} material={glassMat}>
-        <planeGeometry args={[0.84, 0.3]} />
-      </mesh>
-      <mesh position={[1.84, 1.72, 0.07]} rotation={[0, Math.PI / 2, 0]} material={glassMat}>
-        <planeGeometry args={[2.1, 0.3]} />
-      </mesh>
       {/* the shore the house stands in — opacity dropped 0.85 → 0.42 with the
           v13 cool re-tint: the puff read came from saturation and density, not
           from the sprite. At 0.42 it beds the villa as haze, not weather. */}

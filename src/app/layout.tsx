@@ -4,13 +4,13 @@ import "./globals.css";
 
 const ui = Manrope({
   variable: "--font-ui",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 
 const display = Space_Grotesk({
   variable: "--font-space",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
 
@@ -18,7 +18,7 @@ const display = Space_Grotesk({
 // names. Variable axes only (SOFT/WONK/opsz); never a `weight` prop.
 const serif = Fraunces({
   variable: "--font-fraunces",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   axes: ["SOFT", "WONK", "opsz"],
   // true italic for the home motto + the house's whispers — never faux-oblique a serif
   style: ["normal", "italic"],
@@ -47,12 +47,14 @@ export default function RootLayout({
       <body className="min-h-screen bg-bg text-ink antialiased">
         {/* Before first paint: hold the page so the hero can't race ahead of
             React adding gate-pending (the gate is translucent — leaks show).
+            HOME ONLY: gate-pending locks scroll, and /essay + /aruvindu have
+            no gate to release it (a first visit via a shared link froze).
             MUST be a raw <script>: next/script beforeInteractive queues inline
             children into self.__next_s and runs them AFTER first paint. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(!sessionStorage.getItem('gate-seen'))document.documentElement.classList.add('gate-pending')}catch(e){}",
+              "try{if(location.pathname==='/'&&!sessionStorage.getItem('gate-seen'))document.documentElement.classList.add('gate-pending')}catch(e){}",
           }}
         />
         {children}

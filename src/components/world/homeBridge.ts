@@ -34,9 +34,16 @@ export const HOME_DIVE: { hash: RoomHash | null; at: number } = {
   at: 0,
 };
 
-/** The knock (2026-07-23): Foyer.tsx opens/closes this; the scene swings the
- *  villa's pivot door and floods the doorway with light. */
+/** The knock (2026-07-23): Hero.tsx opens/closes this (v34 — it was the
+ *  retired Foyer's); the scene swings the villa's pivot door and floods the
+ *  doorway with light. */
 export const HOME_KNOCK: { open: 0 | 1; at: number } = { open: 0, at: 0 };
+
+/** The open house (v34, the teardown view). DOM sets `open`; the scene damps
+ *  its explode value toward it — floors lift, walls go to x-ray glass, the
+ *  rooms light inside — and writes the damped value back into `ex` every
+ *  frame so the DOM callouts can wait for the house to finish opening. */
+export const HOME_OPEN: { open: 0 | 1; ex: number } = { open: 0, ex: 0 };
 
 /* Mutations live here, not in components — the react-hooks compiler forbids
    component code from writing module state directly. */
@@ -71,4 +78,31 @@ export function beginKnock() {
 export function endKnock() {
   HOME_KNOCK.open = 0;
   HOME_KNOCK.at = performance.now();
+}
+export function setHomeOpen(open: boolean) {
+  HOME_OPEN.open = open ? 1 : 0;
+}
+export function writeHomeOpenProgress(ex: number) {
+  HOME_OPEN.ex = ex;
+}
+
+/** The five-element sanctuary (v35): GroundsScene projects each element's
+ *  focal point every frame; Hero's hotspot overlay rides them for the
+ *  pointer-only hover chips. Its own table — clearAnchors() wipes the house's
+ *  wholesale while the villa is down, and the sanctuary has its own presence. */
+export type ElementKey = "earth" | "water" | "fire" | "air" | "space";
+export const ELEMENT_ANCHORS: Partial<Record<ElementKey, Anchor>> = {};
+export function writeElementAnchor(key: ElementKey, a: Anchor) {
+  ELEMENT_ANCHORS[key] = a;
+}
+export function clearElementAnchors() {
+  for (const k of Object.keys(ELEMENT_ANCHORS) as ElementKey[]) delete ELEMENT_ANCHORS[k];
+}
+/** Where the sanctuary may begin (v35): Hero measures the ThoughtCard's right
+ *  edge (viewport px) so the terrace starts just past it — the left column's
+ *  height varies by viewport, and a frustum-relative guess sat the terrace
+ *  behind the card (measured: hidden at 1440×900). 0 = not measured yet. */
+export const SANCTUARY_SLOT: { left: number } = { left: 0 };
+export function setSanctuarySlot(left: number) {
+  SANCTUARY_SLOT.left = left;
 }

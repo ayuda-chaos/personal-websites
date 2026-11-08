@@ -67,6 +67,18 @@ type World = {
   arrive: MotionValue<number>;
   /** 0→1: on Enter, the gate clouds part radially past the camera. */
   dive: MotionValue<number>;
+  /** 0→1: where the Journey flight is — 0 Bardiya, LEG1 Kathmandu, 1 Dallas.
+   *  Journey.tsx animates it to the active chapter's stop; the scene's ship,
+   *  trail and markers and the DOM FlightBar all read this ONE value (v34). */
+  journeyFlight: MotionValue<number>;
+  /** 0→1: where the Vipassana body scan is (v35) — Mind.tsx feeds it from a
+   *  LOCAL scroll over its sticky stage (exactly 0..1; `progress.mind` only
+   *  ever reached ≈0.29→0.75 in the hub). MindScene + the layer labels read it. */
+  mindScan: MotionValue<number>;
+  /** 0→3: which project the Work exhibition is focused on (v35) — Work.tsx
+   *  animates it to the card crossing the reading band; WorkScene slides its
+   *  carousel by it and the DOM ticks follow it. One input. */
+  workFocus: MotionValue<number>;
   /** Manual Earth rotation from dragging the Journey stage; y unbounded, x clamped ±0.9 at write time. */
   earthSpin: { x: MotionValue<number>; y: MotionValue<number>; dragging: MotionValue<number> };
   /** Manual house orbit from dragging the home stage; y unbounded, x clamped ±0.35 at write time. */
@@ -142,6 +154,9 @@ export function WorldProvider({ children }: { children: ReactNode }) {
       stillness: motionValue(0),
       arrive: motionValue(0),
       dive: motionValue(0),
+      journeyFlight: motionValue(0),
+      mindScan: motionValue(0),
+      workFocus: motionValue(0),
       earthSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
       houseSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },
       mindSpin: { x: motionValue(0), y: motionValue(0), dragging: motionValue(0) },

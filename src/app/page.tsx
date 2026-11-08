@@ -6,7 +6,6 @@ import { Nav } from "@/components/Nav";
 import { Views } from "@/components/Views";
 import { CompanionSlot } from "@/components/CompanionSlot";
 import { DiveVeil } from "@/components/DiveVeil";
-import { Foyer } from "@/components/Foyer";
 
 export default function Home() {
   return (
@@ -28,8 +27,6 @@ export default function Home() {
       <CompanionSlot />
       {/* the dive veil survives the view swap — it carries you through a window */}
       <DiveVeil />
-      {/* knock the door and the villa opens into its hall (outside the router) */}
-      <Foyer />
     </WorldRoot>
   );
 }

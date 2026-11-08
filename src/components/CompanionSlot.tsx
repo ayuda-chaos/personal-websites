@@ -196,7 +196,7 @@ export function CompanionSlot() {
   // is the only honest "thinking" signal: `talking` is set at the same moment
   // the question is sent, so it spans reasoning AND output and can't tell the
   // two apart — and the whole point is that they are different experiences.
-  // The <html> class is the dial's signal (the .companion-here / .foyer-open
+  // The <html> class is the dial's signal (the .companion-here / .house-open
   // precedent), so Hero needs no new state for it.
   useEffect(() => {
     setFieldThinking(asking);
@@ -404,8 +404,8 @@ export function CompanionSlot() {
     return () => window.removeEventListener("companion-open", openCompanion);
   }, []);
 
-  // The foyer opening: he greets from his stage (elevated above the overlay
-  // by .foyer-open CSS) — a wave, no card.
+  // The house opening (v34 — the knock opens the villa; it used to open the
+  // foyer overlay): he greets from his stage — a wave, no card.
   useEffect(() => {
     const greet = () => {
       setReady(true);
