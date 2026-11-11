@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { useWorld } from "../WorldProvider";
+import { WORK_STAGE } from "../workBridge";
 import { glowTexture } from "./SkyScene";
 import { WORK } from "@/lib/content";
 
@@ -40,6 +41,23 @@ import { WORK } from "@/lib/content";
  * a new light would recompile every lit program on first entry) — the light
  * cones are soft additive shaders. Zero texture fetches. Presence =
  * progress.work > 0.05, in 1.1 / out 3.5, sinking on exit.
+ *
+ * v37 — THE TURNING GALLERY (phones / portrait). When the DOM gallery is up
+ * (`WORK_STAGE.on`, written by WorkGallery from its window's rect) the scene
+ * stops sitting pinned at the screen's centre under the cards. It stands IN
+ * the gallery's clear window and follows the page:
+ *   · the group is scaled to the window and set so the plinth-top line sits
+ *     0.3·s above the window's foot (the opaque plate hides the rest of the
+ *     plinth — the piece reads as standing behind a label rail);
+ *   · each plinth's x is SOLVED FROM THE PROJECTION, so one slide of scroll
+ *     moves a piece exactly one slide on screen at any aspect ratio and it
+ *     stays attached to its plate; depth and yaw still come from the arc;
+ *   · AruVindu's piece is centred in the window at focus 0, then parks at
+ *     the window's top corner as a small point (top-centre would land on
+ *     Sapien's mirror);
+ *   · the cones are shortened to the window, and the additive gains are
+ *     lifted where there is no Bloom to carry them.
+ * With `WORK_STAGE.on` false every line below behaves exactly as before.
  */
 
 const N = WORK.length;
@@ -157,6 +175,10 @@ export function WorkScene() {
   const floorMat = useRef<THREE.MeshStandardMaterial>(null);
   const lead = useRef<THREE.Group>(null);
   const lotus = useRef<THREE.InstancedMesh>(null);
+  const cones = useRef<(THREE.Mesh | null)[]>([]);
+  // the staged layout, latched: the gallery clears WORK_STAGE as the room
+  // unmounts, and the scene must keep its layout while it sinks away
+  const stage = useRef({ on: false, x: 0.5, y: 0.4, width: 0.86, height: 0.36, pitch: 0.89 });
   const lotusMat = useRef<THREE.MeshStandardMaterial>(null);
   const torusMat = useRef<THREE.ShaderMaterial>(null);
   const haloMat = useRef<THREE.SpriteMaterial>(null);
@@ -227,30 +249,92 @@ export function WorkScene() {
     const fa = f - 1;
     const wide = size.width / size.height > 1.1;
     const halfW = state.viewport.getCurrentViewport(state.camera, new THREE.Vector3(0, 0, 0)).width / 2;
-
-    // the gallery sits right of the project column; it rises in and sinks out
     const ease = kk * kk * (3 - 2 * kk);
-    // (first pass sat at ×1.15, z 0 — the pieces read as toys across a hall)
-    g.position.set(wide ? halfW * 0.36 : 0, (wide ? -2.05 : -1.1) - (1 - ease) * 3, wide ? 1.4 : -0.6);
-    g.scale.setScalar(wide ? 1.6 : 1.0);
-    // it leans a little toward your attention (never spins on its own)
-    g.rotation.y = THREE.MathUtils.damp(g.rotation.y, world.pointer.x.get() * 0.12, 3, d);
+
+    // v37 — the gallery's window, latched while the room is leaving
+    const L = stage.current;
+    if (here) {
+      L.on = WORK_STAGE.on;
+      if (WORK_STAGE.on) {
+        L.x = WORK_STAGE.x;
+        L.y = WORK_STAGE.y;
+        L.width = WORK_STAGE.width;
+        L.height = WORK_STAGE.height;
+        L.pitch = WORK_STAGE.pitch;
+      }
+    }
+    const staged = L.on;
+    // window and slide pitch in world units at the group's plane (z 0 — the
+    // HomeScene / GateDoor fraction→world precedent)
+    const vp = state.viewport;
+    const winH = L.height * vp.height;
+    const winW = L.width * vp.width;
+    const pitchW = L.pitch * vp.width;
+    // 1.45 = the tallest piece above its plinth (Sapien, 1.04) + 0.3 of
+    // plinth + air; 1.4 = the torus's width
+    const s = Math.min((winH * 0.92) / 1.45, (winW * 0.9) / 1.4);
+    const topY = (0.5 - L.y) * vp.height - winH / 2 + 0.3 * s; // the plinth-top line
+    const D = state.camera.position.z;
+    const gx = (L.x - 0.5) * vp.width; // the window's centre, off the camera's axis
+    // no Bloom below the full tier: the additive pieces need a little more
+    const lift = staged && world.tier !== "full" ? 1.7 : 1;
+
+    if (staged) {
+      g.position.set(gx, topY - PLINTH.h * s - (1 - ease) * 3, 0);
+      g.scale.setScalar(s);
+      g.rotation.y = 0;
+    } else {
+      // the gallery sits right of the project column; it rises in and sinks out
+      // (first pass sat at ×1.15, z 0 — the pieces read as toys across a hall)
+      g.position.set(wide ? halfW * 0.36 : 0, (wide ? -2.05 : -1.1) - (1 - ease) * 3, wide ? 1.4 : -0.6);
+      g.scale.setScalar(wide ? 1.6 : 1.0);
+      // it leans a little toward your attention (never spins on its own)
+      g.rotation.y = THREE.MathUtils.damp(g.rotation.y, world.pointer.x.get() * 0.12, 3, d);
+    }
 
     // the arc turns so the focused piece stands front
     for (let i = 0; i < N; i++) {
       const p = plinths.current[i];
       if (!p) continue;
-      const a = (i - fa) * STEP;
-      p.position.set(Math.sin(a) * R, 0, Math.cos(a) * R - R);
-      p.rotation.y = a * 0.6;
-      // the arc's far side is never meant to be seen — it used to show
-      // through behind the front piece (Buddhi's lattice inside the torus)
-      const near = 1 - smooth(Math.abs(a), 1.45, 1.85);
-      p.scale.setScalar(Math.max(near, 0.0001));
-      p.visible = near > 0.002;
+      const cone = cones.current[i];
+      if (staged) {
+        // u slides of travel from the front. The arc still gives depth and
+        // yaw; x (and the y that keeps the plinth-top line level) are solved
+        // so the PROJECTED position is exactly u slides from the window.
+        const u = i - fa;
+        const a = THREE.MathUtils.clamp(u, -2.4, 2.4) * STEP;
+        const zl = (Math.cos(a) - 1) * R;
+        // k un-does the perspective shrink at this depth. The window is not
+        // always on the camera's axis (tablets: it sits left of centre), so
+        // the group's own x has to go through the same correction.
+        const k = (D - zl * s) / D;
+        p.position.set(((gx + u * pitchW) * k - gx) / s, (-topY * zl) / D, zl);
+        p.rotation.y = a * 0.6;
+        p.scale.setScalar(1);
+        p.visible = Math.abs(u) <= 1.6;
+        if (cone) {
+          // the spot's apex meets the window's top edge
+          const h = THREE.MathUtils.clamp(winH / s - 0.7, 0.5, 2.3);
+          cone.scale.set(0.78, h / 2.3, 0.78);
+          cone.position.y = PLINTH.h + 0.4 + h / 2;
+        }
+      } else {
+        const a = (i - fa) * STEP;
+        p.position.set(Math.sin(a) * R, 0, Math.cos(a) * R - R);
+        p.rotation.y = a * 0.6;
+        // the arc's far side is never meant to be seen — it used to show
+        // through behind the front piece (Buddhi's lattice inside the torus)
+        const near = 1 - smooth(Math.abs(a), 1.45, 1.85);
+        p.scale.setScalar(Math.max(near, 0.0001));
+        p.visible = near > 0.002;
+        if (cone) {
+          cone.scale.set(1, 1, 1);
+          cone.position.y = PLINTH.h + 1.55;
+        }
+      }
       const focus = 1 - smooth(Math.abs(i - fa), 0, 1);
       const cm = coneMats.current[i];
-      if (cm) cm.uniforms.uK.value = kk * (0.03 + 0.11 * focus);
+      if (cm) cm.uniforms.uK.value = kk * (0.03 + 0.11 * focus) * lift;
       const sm = statusMats.current[i];
       if (sm) {
         const building = WORK[i].status === "building";
@@ -277,6 +361,9 @@ export function WorkScene() {
         tl.setMatrixAt(i, dummy.matrix);
       }
       tl.instanceMatrix.needsUpdate = true;
+      // staged, the window sits near eye level and the 3×3 grid would be
+      // seen edge-on as one row: tip it toward the visitor
+      tl.rotation.x = staged ? 0.5 : 0;
     }
     // SAPIEN — the mirror's light follows the visitor's cursor
     if (mirrorLight.current) {
@@ -306,14 +393,27 @@ export function WorkScene() {
       nm.instanceMatrix.needsUpdate = true;
       if (nm.instanceColor) nm.instanceColor.needsUpdate = true;
     }
-    if (floorMat.current) floorMat.current.opacity = kk;
+    // staged, the plates are the floor: the plane's far edge would draw a
+    // hard horizon across the window's foot and grey the lead's text
+    if (floorMat.current) floorMat.current.opacity = staged ? 0 : kk;
 
     // ARUVINDU — front and full at focus 0; risen into the sky after
     const ld = lead.current;
     if (ld) {
       const up = 1 - leadK;
-      ld.position.lerpVectors(LEAD_FRONT, LEAD_SKY, up);
-      ld.scale.setScalar(THREE.MathUtils.lerp(1, 0.42, up));
+      if (staged) {
+        // front: the window's centre, as large as the window allows; then
+        // it parks at the window's top corner (local units inside the group)
+        const big = Math.min(1.25, (winW * 0.86) / (1.44 * s));
+        const frontY = PLINTH.h - 0.3 + winH / (2 * s);
+        const skyX = winW / (2 * s) - 0.24;
+        const skyY = PLINTH.h - 0.3 + winH / s - 0.22;
+        ld.position.set(skyX * up, THREE.MathUtils.lerp(frontY, skyY, up), THREE.MathUtils.lerp(0.15, 0, up));
+        ld.scale.setScalar(THREE.MathUtils.lerp(big, 0.26, up));
+      } else {
+        ld.position.lerpVectors(LEAD_FRONT, LEAD_SKY, up);
+        ld.scale.setScalar(THREE.MathUtils.lerp(1, 0.42, up));
+      }
       const breath = 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 6); // the site's 6s breath
       const lt = lotus.current;
       if (lt) {
@@ -333,11 +433,13 @@ export function WorkScene() {
       if (lotusMat.current) lotusMat.current.opacity = 0.5 * soft;
       if (torusMat.current) {
         torusMat.current.uniforms.uTime.value = t;
-        torusMat.current.uniforms.uK.value = soft;
+        torusMat.current.uniforms.uK.value = soft * lift;
       }
-      if (haloMat.current) haloMat.current.opacity = kk * (0.42 + 0.12 * breath);
+      if (haloMat.current) haloMat.current.opacity = Math.min(1, kk * (0.42 + 0.12 * breath) * (lift > 1 ? 1.35 : 1));
     }
-    if (poolMat.current) poolMat.current.opacity = kk * leadK * 0.22;
+    // staged there is no floor for the pool to lie on (and it would smear
+    // across the lead's own text)
+    if (poolMat.current) poolMat.current.opacity = staged ? 0 : kk * leadK * 0.22;
   });
 
   // each piece, sitting on its plinth's top (local y = PLINTH.h)
@@ -536,7 +638,12 @@ export function WorkScene() {
               />
             </mesh>
             {/* the spot from above */}
-            <mesh position={[0, PLINTH.h + 1.55, 0]}>
+            <mesh
+              ref={(el) => {
+                cones.current[i] = el;
+              }}
+              position={[0, PLINTH.h + 1.55, 0]}
+            >
               <coneGeometry args={[0.55, 2.3, 32, 1, true]} />
               <shaderMaterial
                 ref={(m) => {

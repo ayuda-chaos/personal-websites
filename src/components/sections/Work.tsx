@@ -1,91 +1,29 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { animate, motion } from "framer-motion";
 import { reveal } from "@/lib/motion";
 import { SectionLabel } from "@/components/sections/SectionLabel";
+import { AruvinduLead, PlateHead, Status } from "@/components/sections/WorkParts";
+import { WorkGallery } from "@/components/sections/WorkGallery";
 import { WORK, WORK_LABEL, WORK_TITLE, WORK_INTRO, WORK_LEAD } from "@/lib/content";
-import { ARUVINDU, ARUVINDU_LEAD } from "@/lib/aruvindu";
-import { AvInline, lengthLabel } from "@/components/AvInline";
 import { useWorld } from "@/components/world/WorldProvider";
-import type { WorkItem } from "@/types";
 
 const container = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 // teardown's state-to-state curve — the arc turns between pieces
 const TURN_EASE = [0.65, 0, 0.35, 1] as const;
 
-function Status({ status }: { status: WorkItem["status"] }) {
-  if (status === "building") {
-    return (
-      <span className="flex shrink-0 items-center gap-1.5 rounded-sm border border-accent/60 px-2.5 py-1 t-label text-accent">
-        <span className="now-dot h-1 w-1 rounded-full bg-accent" />
-        building
-      </span>
-    );
-  }
-  return (
-    <span className="shrink-0 rounded-sm border border-border px-2.5 py-1 t-label">
-      shipped
-    </span>
-  );
-}
-
-function domain(url: string) {
-  return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-}
-
-const LENGTH = lengthLabel(WORK_LEAD.length, ARUVINDU.parts.length, ARUVINDU.minutes);
-
-/**
- * AruVindu — the main work (v36). Not a plate: an unboxed lead hung from one
- * gold point (the Bindu his text names) with a thread down its edge, so it
- * reads as the source the four plates below come from. Every sentence in it
- * is his, found verbatim in src/lib/aruvindu.ts; only the small labels are
- * WORK_LEAD drafts. `stop` makes it the exhibition's first stop (focus 0).
- */
-function AruvinduLead({ stop }: { stop?: number }) {
-  const { lede, mission } = ARUVINDU_LEAD;
-  return (
-    <article className="av-lead" data-wstop={stop} aria-labelledby="av-lead-name">
-      <span className="av-point" aria-hidden />
-      <h2 id="av-lead-name" className="t-display av-lead-name">
-        {WORK_LEAD.name}
-      </h2>
-      <p className="av-tagline">{ARUVINDU.tagline}</p>
-      {lede && (
-        <p className="t-body av-lead-lede">
-          <AvInline text={lede} />
-        </p>
-      )}
-      {mission && (
-        <p className="av-lead-mission">
-          <AvInline text={mission} />
-        </p>
-      )}
-      <div className="av-acts">
-        <Link href="/aruvindu" className="av-cta">
-          <span className="av-cta-mark" aria-hidden />
-          {WORK_LEAD.read}
-        </Link>
-        <span className="t-label">{LENGTH}</span>
-      </div>
-      <details className="av-contents">
-        <summary>{WORK_LEAD.contents}</summary>
-        <ol>
-          {ARUVINDU.parts.map((p) => (
-            <li key={p.id}>
-              <Link href={`/aruvindu#${p.id}`}>
-                <span className="av-rail-num">{p.numeral ?? ""}</span>
-                <span>{p.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </details>
-    </article>
-  );
-}
+// v37 — phones and portrait screens get the turning gallery. The second arm
+// is the scene's own portrait test (WorkScene: aspect ≤ 1.1), so the DOM and
+// the canvas can never disagree about which layout is on. Server snapshot
+// false, like every client-only read in this repo.
+const STAGED_MQ = "(max-width: 1023px), (max-aspect-ratio: 11/10)";
+const subscribeStaged = (cb: () => void) => {
+  const mq = window.matchMedia(STAGED_MQ);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const readStaged = () => window.matchMedia(STAGED_MQ).matches;
 
 const scrollToCard = (i: number) => {
   const el = document.querySelector<HTMLElement>(`[data-wstop="${i}"]`);
@@ -114,30 +52,44 @@ const scrollToCard = (i: number) => {
  */
 export function Work() {
   const world = useWorld();
+  const { workFocus } = world;
   const live = world.tier !== "off";
+  const staged = useSyncExternalStore(subscribeStaged, readStaged, () => false);
   const [active, setActive] = useState(0);
 
-  // every visit opens on the first piece
+  // every visit opens on the first piece. Keyed on the MotionValue, not on
+  // `world`: the context object is rebuilt whenever any world state changes
+  // (a late worldReady, say), and that used to yank the focus back to 0
+  // mid-visit.
   useEffect(() => {
-    world.workFocus.set(0);
-  }, [world]);
+    workFocus.set(0);
+  }, [workFocus]);
 
+  // the wide exhibition: the card crossing the reading band turns its piece
+  // to the front (the gallery drives workFocus from its own scroll instead)
   useEffect(() => {
-    if (!live) return;
+    if (!live || staged) return;
+    let turning: { stop: () => void } | null = null;
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           const i = Number((e.target as HTMLElement).dataset.wstop);
           setActive(i);
-          animate(world.workFocus, i, { duration: 1.4, ease: TURN_EASE });
+          turning?.stop();
+          turning = animate(workFocus, i, { duration: 1.4, ease: TURN_EASE });
         }
       },
       { rootMargin: "-45% 0px -45% 0px" },
     );
     document.querySelectorAll("[data-wstop]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [live, world]);
+    return () => {
+      io.disconnect();
+      turning?.stop();
+    };
+  }, [live, staged, workFocus]);
+
+  if (live && staged) return <WorkGallery />;
 
   if (live) {
     return (
@@ -148,7 +100,6 @@ export function Work() {
             <h1 className="t-display">{WORK_TITLE}</h1>
             <p className="mt-4 t-body">{WORK_INTRO}</p>
           </motion.div>
-          <div className="work-gallery-space" aria-hidden />
           {/* the plinth ticks — which piece stands front (wayfinding, not a
               ledger: no dates, no roles) */}
           <nav className="work-ticks" aria-label="Pieces">
@@ -191,21 +142,10 @@ export function Work() {
                   </span>
                   <Status status={item.status} />
                 </header>
-                <h3 className="mt-5 t-topic">{item.name}</h3>
-                <p className="mt-4 t-body">{item.description}</p>
-                <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-divider pt-4">
-                  <p className="max-w-[360px] t-label text-ink-soft">{item.forWhom}</p>
-                  {item.url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border px-4 t-label text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
-                      <span className="break-all">{domain(item.url)}</span> <span aria-hidden>↗</span>
-                    </a>
-                  )}
+                <div className="mt-5">
+                  <PlateHead item={item} />
                 </div>
+                <p className="mt-5 t-body">{item.description}</p>
               </motion.li>
             ))}
           </ol>
@@ -259,26 +199,13 @@ export function Work() {
               <Status status={item.status} />
             </header>
 
+            {/* the same anatomy as every other form of the room: name, for
+                whom, the link row — then the description */}
             <div className={`relative mt-7 ${i === 0 ? "md:grid md:grid-cols-[0.72fr_1.28fr] md:gap-12" : ""}`}>
-              <h3 className="t-topic work-project-title">
-                {item.name}
-              </h3>
-              <div className={i === 0 ? "mt-6 md:mt-0" : "mt-6"}>
-                <p className="t-body">{item.description}</p>
-                <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-divider pt-4">
-                  <p className="max-w-[420px] t-label text-ink-soft">{item.forWhom}</p>
-                  {item.url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border px-4 t-label text-ink transition-colors hover:border-accent hover:text-accent"
-                    >
-                      <span className="break-all">{domain(item.url)}</span> <span aria-hidden>↗</span>
-                    </a>
-                  )}
-                </div>
+              <div>
+                <PlateHead item={item} titleClass="work-project-title" />
               </div>
+              <p className={`t-body ${i === 0 ? "mt-6 md:mt-0" : "mt-6"}`}>{item.description}</p>
             </div>
           </motion.article>
         ))}

@@ -63,18 +63,27 @@ export const ROOM_PAGES = ROOM_NAV.filter(hasRoomHash);
 export const ORBIT_NAV = ROOM_NAV.filter((room) => room.inOrbit);
 
 // ── Gate — the entrance ─────────────────────────────────────────
-// v14 DRAFT — Aayush, these three lines are mine, not yours; replace them.
-// They were drawn from your own writing so the entrance says the same thing
-// the world behind it does: essay.ts:20 ("it is everywhere, all possibilities
-// at once... the moment it is observed, it collapses from infinity to one
-// fixed thing"). The previous lines — "A quiet place / to think / out loud."
-// — are kept directly below if you want them back.
+// The sentence is Aayush's own. Two entries: the turn before "by nature." is
+// his. The gate's CSS re-breaks the first entry evenly in its column, so it
+// reads "A human is / a wanderer / by nature." at every size (v37).
 export const GATE_LINES = [
   "A human is a wanderer",
   "by nature.",
 ] as const;
+// v37 — the small lines around it (owner-chosen 2026-11-11: his name at the
+// top-left plus this line above the sentence; "Portfolio / private estate"
+// and "dallas · 2026" are retired).
+export const GATE_KICKER = "Seven rooms · one living world";
 export const GATE_ENTER = "Enter";
-export const GATE_META = "dallas · 2026";
+export const GATE_ENTERING = "Entering";
+export const GATE_SKIP = "Skip intro";
+// The staged load, said honestly: Gate.tsx picks the line from real signals.
+export const GATE_STATUS = {
+  preparing: "Preparing the world",
+  warming: "Warming the villa",
+  ready: "World ready",
+  light: "Lightweight entrance",
+} as const;
 
 // ── Hero art — the collage (lives in About) ──────────────────────
 export const HERO_ART_CAPTION = "Full Circle, a collage I made in college";
@@ -358,12 +367,19 @@ export const ABOUT_CHANNELS: { k: string; v: string; open?: boolean }[] = [
 ];
 
 // ── Now — a living clock, no backend ─────────────────────────────
+// The home's "right now" plate. One line per thing on the bench (separate
+// several with "\n" — each gets its own lamp). Owner, 2026-11-11: AruVindu
+// only here, with its site one click away; the financial terminal line was
+// removed from this plate at his request (it still has its plate in Work).
+// A Notion status, when configured, replaces `status`; `link` always shows —
+// clear it if the status ever moves on to something else.
 export const NOW = {
-  status: "Building a financial terminal for traders.",
+  status: "Building AruVindu.",
+  link: { label: "aruvindu.org", href: "https://aruvindu.org" },
   detail:
     "Thinking about intelligence and attention. Studying markets, nature, and the systems we inherited from an era that no longer exists.",
 };
-export const NOW_UPDATED = "July 2026";
+export const NOW_UPDATED = "November 2026";
 export const LOCATION = "Dallas";
 export const TIMEZONE = "America/Chicago";
 
@@ -383,6 +399,13 @@ export const WORK_LEAD = {
   also: "Also made and shared",
   back: "Back to Work",
   pageContents: "Contents",
+  // v37 DRAFT — the link row every plate carries under its name. {host} is
+  // filled from the item's url; noLink stands in the same slot when a piece
+  // has no public link yet.
+  open: "Open {host}",
+  noLink: "No public link yet",
+  // AruVindu's own sites (the same two listed in ROBOT_MEMORY.md)
+  sites: ["https://aruvindu.com", "https://aruvindu.org"],
 };
 export const WORK: WorkItem[] = [
   {

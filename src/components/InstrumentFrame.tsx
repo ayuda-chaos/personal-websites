@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore } from "react";
-import { HOME, LOCATION, NOW_UPDATED, TIMEZONE } from "@/lib/content";
+import type { CSSProperties } from "react";
+import { PulseTrace } from "@/components/Pulse";
+import { HOME, LOCATION, NOW, NOW_UPDATED, TIMEZONE } from "@/lib/content";
 import { agoLabel, useLiveStatus, useNow } from "@/lib/useLiveStatus";
 import { useWeather } from "@/lib/useWeather";
 
@@ -125,6 +127,37 @@ function LiveChip() {
 }
 
 /**
+ * What is on the bench right now — one row per line of the status, each with
+ * its own lamp. The lamp is WARM while the text is the site's own copy: it
+ * says "this is in progress", never "this data is fresh". Only a status that
+ * really came from Notion turns it the live-data green (the rule the inline
+ * dot always followed: freshness is never faked).
+ */
+function NowLines({ lines, live, className }: { lines: string[]; live: boolean; className: string }) {
+  return (
+    <ul className={className}>
+      {lines.map((line, i) => (
+        <li key={line} style={{ "--i": i } as CSSProperties}>
+          <i aria-hidden className={`home-inst-lamp ${live ? "is-live" : ""}`} />
+          <span>{line}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Where the work lives — one click from the plate (owner-requested). */
+function NowLink() {
+  if (!NOW.link) return null;
+  return (
+    <a className="home-inst-link" href={NOW.link.href} target="_blank" rel="noopener noreferrer">
+      {NOW.link.label}
+      <span aria-hidden>↗</span>
+    </a>
+  );
+}
+
+/**
  * The home's instruments — two corner plates (weather top-left, "right now"
  * top-right: clocks + current work), the middle left open for the sky. Data
  * stays live through the same hooks; every time-derived value renders from
@@ -152,6 +185,9 @@ export function InstrumentFrame() {
   // ponytail: Kathmandu day/night is an hour heuristic (6–18); swap in the
   // Journey subsolar math if the approximation ever reads wrong.
   const kathmanduDay = time.kathmanduHour >= 6 && time.kathmanduHour < 18;
+  // the status may carry several things, one per line
+  const nowLines = live.status.split("\n").map((line) => line.trim()).filter(Boolean);
+  const fromNotion = live.source === "notion";
 
   return (
     <aside aria-label="Live information" className="home-instruments rise rise-1" data-no-drag>
@@ -211,7 +247,12 @@ export function InstrumentFrame() {
             <p><span>Dallas</span><time>{time.dallas.slice(0, 5)}</time></p>
             <p><span>Kathmandu</span><time>{time.kathmandu.slice(0, 5)}</time></p>
           </div>
-          {!statusExpanded && <p className="home-inst-preview">{live.status}</p>}
+          {!statusExpanded && (
+            <>
+              <NowLines lines={nowLines} live={fromNotion} className="home-inst-preview" />
+              <NowLink />
+            </>
+          )}
         </div>
         <button type="button" className="home-inst-toggle" aria-label={`${statusExpanded ? "Hide" : "Show"} right now details`} aria-expanded={statusExpanded} aria-controls={statusDetailsId} onClick={() => setStatusExpanded(!statusExpanded)}>
           {statusExpanded ? "Less" : "Details"}<span aria-hidden>{statusExpanded ? "−" : "+"}</span>
@@ -221,11 +262,16 @@ export function InstrumentFrame() {
           {time.kathmanduDate !== "" && time.kathmanduDate !== time.dallasDate && (
             <p className="home-inst-meta">Kathmandu is already {time.kathmanduDate}</p>
           )}
-          <p aria-live="polite" aria-atomic="true" className="home-inst-primary home-inst-status">
-            {live.source === "notion" && <i aria-hidden className="home-inst-nowdot" />}
-            {live.status}
-          </p>
-          <p className="home-inst-meta">{ago ?? `updated ${NOW_UPDATED}`}</p>
+          {/* the plate's inner rule is alive: the Pulse trace (real weather,
+              day and night), still when the pointer lands on it */}
+          <span className="home-inst-pulse" aria-hidden>
+            <PulseTrace condition={weather.condition} isNight={weather.isNight} />
+          </span>
+          <div aria-live="polite" aria-atomic="true">
+            <NowLines lines={nowLines} live={fromNotion} className="home-inst-primary home-inst-status" />
+          </div>
+          <NowLink />
+          <p className="home-inst-meta home-inst-updated">{ago ?? `updated ${NOW_UPDATED}`}</p>
         </div>
       </section>
     </aside>

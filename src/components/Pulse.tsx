@@ -26,16 +26,21 @@ const CONDITION_AMP: Record<string, number> = {
 };
 
 export function Pulse() {
+  const weather = useWeather();
+  return <PulseTrace condition={weather.condition} isNight={weather.isNight} />;
+}
+
+/** The trace itself, for a caller that already holds the weather (the home's
+ *  "right now" plate) — same signals, no second fetch. */
+export function PulseTrace({ condition, isNight }: { condition: string; isNight: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLSpanElement>(null);
   const wrapRef = useRef<HTMLSpanElement>(null);
-  const weather = useWeather();
   const level = useRef(1);
 
   useEffect(() => {
-    level.current =
-      (CONDITION_AMP[weather.condition] ?? 1) * (weather.isNight ? 0.7 : 1);
-  }, [weather.condition, weather.isNight]);
+    level.current = (CONDITION_AMP[condition] ?? 1) * (isNight ? 0.7 : 1);
+  }, [condition, isNight]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

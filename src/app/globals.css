@@ -697,10 +697,76 @@
   padding: 0.7rem 0.85rem;
 }
 .home-inst-right { text-align: start; }
+/* v38 — the "right now" plate reads as work in progress. Its inner rule is
+   the living Pulse trace (it was a static hairline), and each thing on the
+   bench is a row with its own lamp. */
+.home-inst-pulse {
+  display: block;
+  margin-top: 0.35rem;
+}
 .home-inst-right .home-inst-status {
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--divider);
-  padding-top: 0.5rem;
+  display: grid;
+  gap: 0.18rem;
+  margin-top: 0.2rem;
+}
+.home-inst-status li,
+.home-inst-preview li {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  column-gap: 0.55rem;
+  align-items: start;
+}
+/* the updated line and the link hang under the text, not under the lamps */
+.home-inst-updated { padding-inline-start: calc(6px + 0.55rem); }
+/* Where the work lives, one click away. The Work lead's quiet-link idiom:
+   the gold rule DRAWS under it on hover / focus / press (a background, so
+   nothing needs positioning). */
+.home-inst-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  margin-inline-start: calc(6px + 0.55rem);
+  background: linear-gradient(var(--cloud-light), var(--cloud-light)) left calc(100% - 5px) / 0% 1.5px no-repeat;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  color: var(--cloud-light);
+  text-decoration: none;
+  transition: background-size 260ms cubic-bezier(0.62, 0, 0.2, 1), color 200ms ease;
+}
+.home-inst-link span { transition: transform 200ms ease; }
+@media (hover: hover) {
+  .home-inst-link:hover { background-size: 100% 1.5px; color: var(--ink); }
+  .home-inst-link:hover span { transform: translate(2px, -2px); }
+}
+.home-inst-link:focus-visible,
+.home-inst-link:active { background-size: 100% 1.5px; color: var(--ink); }
+/* fingers get the full 44px */
+@media (pointer: coarse) {
+  .home-inst-link { min-height: 44px; background-position: left calc(100% - 11px); }
+}
+/* The lamp: warm = "in progress" (the site's own copy); green only when the
+   status is genuinely live from Notion. Rows breathe out of step. */
+@keyframes lamp-breathe {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(240, 194, 122, 0.5), 0 0 7px rgba(240, 194, 122, 0.6); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(240, 194, 122, 0), 0 0 10px rgba(240, 194, 122, 0.2); }
+}
+.home-inst-lamp {
+  width: 6px;
+  height: 6px;
+  /* centred on the first line of its row */
+  margin-top: calc((1lh - 6px) / 2);
+  border-radius: 50%;
+  background: var(--cloud-light);
+  animation: lamp-breathe 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -1.1s);
+}
+.home-inst-lamp.is-live {
+  background: var(--now);
+  box-shadow: 0 0 8px var(--now);
+  animation-name: now-pulse;
 }
 .home-inst-head {
   display: flex;
@@ -758,18 +824,6 @@
   background: var(--now);
   box-shadow: 0 0 8px var(--now);
   animation: now-pulse 2.4s ease-in-out infinite;
-}
-/* Notion's own freshness dot, inline before a genuinely-live status line */
-.home-inst-nowdot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 0.4rem;
-  border-radius: 50%;
-  background: var(--now);
-  box-shadow: 0 0 8px var(--now);
-  animation: now-pulse 2.6s ease-in-out infinite;
-  vertical-align: 1px;
 }
 .home-inst-primary {
   margin-top: 0.3rem;
@@ -914,15 +968,20 @@
     color: var(--ink);
   }
   .home-inst-preview {
+    display: grid;
+    gap: 3px;
+    margin-top: 8px;
+    font-size: var(--type-meta);
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  /* each thing keeps to two lines in the folded card */
+  .home-inst-preview li span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
     overflow-wrap: anywhere;
-    margin-top: 8px;
-    font-size: var(--type-meta);
-    line-height: 1.45;
-    color: var(--ink-soft);
   }
   .home-inst-toggle {
     display: flex;
@@ -952,7 +1011,10 @@
   }
   .home-sun svg { grid-column: 1 / -1; grid-row: 1; width: 100%; height: 28px; }
   .home-sun-t { letter-spacing: 0; }
-  .home-inst-right .home-inst-status { margin-top: 8px; padding-top: 8px; line-height: 1.45; }
+  .home-inst-right .home-inst-status { margin-top: 4px; line-height: 1.45; }
+  .home-inst-pulse { margin-top: 6px; }
+  /* the narrow card has no room for the hanging indent */
+  .home-inst-updated { padding-inline-start: 0; }
   .home-inst-meta { line-height: 1.45; overflow-wrap: anywhere; }
   [data-home-index] { display: none; }
 }
@@ -1866,20 +1928,28 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   animation: soft-breath 6s ease-in-out infinite;
 }
 
-/* The Arrival — a film-ident gate: a drawn gold rule, the monogram, the
-   letterspacing name, and the three lines standing inside a hairline door
-   with the hearth-gold seam breathing at its foot. Pure CSS so it plays on
-   first paint; reduced motion collapses it via the global neutralizer. */
-/* ── v29 THE QUIET THRESHOLD ────────────────────────────────────── */
-@keyframes gate-rule-in {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
+/* ── v37 THE GATE, WRITTEN PROPERLY ───────────────────────────────
+   One sentence at display scale, the door in its own cell, one handle.
+   Phones stack (masthead / copy / door / handle); wide landscape screens
+   read left to right: the sentence, the door, the act. Gate.tsx measures
+   .gate-stage and the modeled door, the field's aperture and the mist all
+   land on that rect, so every layout below is free to move the cell.
+   Pure CSS, so it plays on first paint; reduced motion collapses it via
+   the global neutralizer. */
 @keyframes gate-rise-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* the server renders the gate for everyone; only a visit that is actually
+   held at the door (gate-pending, set before first paint) may see it — a
+   same-session reload used to flash it until hydration took it away */
+html:not(.gate-pending) .gate-shell,
+html:not(.gate-pending) .gate-skip { display: none; }
 .gate-shell {
+  /* where the door stands, as a share of the shell. CSS defaults so the
+     vignette is in place on first paint; Gate.tsx refines them by measure */
+  --gate-cx: 50%;
+  --gate-cy: 58%;
   isolation: isolate;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1897,22 +1967,15 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   /* lets go early on exit so the 3D parting is seen, not dimmed */
   transition: opacity 0.9s ease 0.55s;
   background:
-    radial-gradient(ellipse 26% 42% at 50% 51%, rgba(240, 194, 122, 0.1), transparent 72%),
-    radial-gradient(ellipse 66% 68% at 50% 48%, transparent 36%, rgba(6, 8, 13, 0.62) 78%, rgba(4, 5, 8, 0.92)),
+    radial-gradient(ellipse 26% 42% at var(--gate-cx) var(--gate-cy), rgba(240, 194, 122, 0.1), transparent 72%),
+    radial-gradient(ellipse 66% 68% at var(--gate-cx) calc(var(--gate-cy) - 3%), transparent 36%, rgba(6, 8, 13, 0.62) 78%, rgba(4, 5, 8, 0.92)),
     linear-gradient(180deg, rgba(7, 9, 14, 0.22), rgba(7, 8, 11, 0.5));
-}
-.gate-vignette::before {
-  content: "";
-  position: absolute;
-  inset: 0 max(24px, calc((100vw - 1240px) / 2));
-  border-inline: 1px solid rgba(240, 194, 122, 0.08);
-  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
 }
 .gate-vignette::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 51%;
+  left: var(--gate-cx);
+  top: var(--gate-cy);
   width: min(650px, 74vw);
   aspect-ratio: 1;
   border: 1px solid rgba(240, 194, 122, 0.09);
@@ -1920,74 +1983,109 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   transform: translate(-50%, -50%);
   mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
 }
-/* the doorway IS the page — the measured stage fills the shell and the
-   copy + Enter key live on the door's face, as the original DOM door
-   carried the three lines and "Come in" at its foot */
+/* A real grid: the copy, the door and the handle each own a cell, so the
+   sentence can stand at display scale without ever sharing space with the
+   door. Container and paddings are the NAV's (max 1320, px-5 / sm:px-8 /
+   lg:px-12, a 68px bar) so the name stands exactly where .nav-wordmark
+   appears once the gate has opened. */
 .gate-interface {
   display: grid;
-  width: min(1240px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 68px auto minmax(180px, 1fr) auto;
+  width: 100%;
+  max-width: 1320px;
   min-height: 100svh;
-  max-height: none;
   margin-inline: auto;
-  padding: clamp(22px, 4svh, 44px) clamp(22px, 4vw, 52px);
+  padding: 0 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
 }
-.gate-interface > * { grid-area: 1 / 1; }
-.gate-register,
+.gate-masthead,
 .gate-copy,
-.gate-actions { position: relative; z-index: 2; }
-.gate-register {
-  align-self: start;
+.gate-handle { position: relative; z-index: 2; }
+.gate-masthead {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+}
+.gate-wordmark {
+  font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
+  font-size: 0.8889rem;
+  font-weight: 560;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+/* the copy: left-aligned on the page margin, one axis with the name */
+.gate-copy {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding-block: clamp(0.4rem, 2.2svh, 1.4rem) clamp(0.6rem, 2.2svh, 1.4rem);
+}
+/* a soft dark pool behind each text block: legibility over the live field
+   without a text-shadow the line masks would cut */
+.gate-copy::before,
+.gate-handle::before {
+  content: "";
+  position: absolute;
+  inset: -2.2rem -2.6rem;
+  z-index: -1;
+  background: radial-gradient(ellipse 62% 60% at 42% 50%, rgba(6, 8, 13, 0.6), transparent 72%);
+  pointer-events: none;
+}
+/* the handle is the last thing on a phone: a pool reaching past the
+   interface's foot would make the shell scroll by its own overhang */
+.gate-handle::before { bottom: -1rem; }
+/* ONE micro-caps voice for the two small lines (they used to be three
+   near-misses: 0.14 / 0.11 / 0.08em) */
+.gate-kicker,
+.gate-load-state {
   font-family: var(--font-space), var(--font-ui), sans-serif;
   font-size: var(--type-meta);
   font-weight: 650;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
+  line-height: 1.5;
   text-transform: uppercase;
-  color: var(--ink-faint);
 }
-.gate-register span:last-child { color: rgba(240, 194, 122, 0.68); }
-.gate-copy {
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding-top: clamp(3.8rem, 6.5svh, 5rem);
+.gate-kicker {
+  color: rgba(240, 194, 122, 0.8);
+  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
 }
-.gate-rule {
-  width: min(120px, 32vw);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(240, 194, 122, 0.5) 20%, rgba(240, 194, 122, 0.5) 80%, transparent);
-  transform-origin: 50% 50%;
-  animation: gate-rule-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
-}
+/* The sentence — Fraunces upright, the room-title voice. Its size comes
+   from its own column (cqi) and the screen's height (svh), so it can never
+   overflow the column or crowd the door. To set it in italic again, change
+   font-style here; nothing else depends on it. */
 .gate-lines {
   display: grid;
-  gap: 0.12rem;
-  max-width: 24ch;
-  text-align: center;
   font-family: var(--font-fraunces), var(--font-space), Georgia, serif;
-  font-size: clamp(1.35rem, 1.05rem + 0.9vw, 1.85rem);
-  font-weight: 400;
-  font-variation-settings: "SOFT" 60, "WONK" 0;
-  font-style: italic;
-  line-height: 1.28;
-  letter-spacing: -0.012em;
+  /* 19.5cqi: the widest line ("a wanderer") measures 4.8em, so it fills
+     ~94% of the column and can never overflow it */
+  font-size: clamp(2rem, min(19.5cqi, 6.6svh), 2.75rem);
+  font-weight: 520;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  font-style: normal;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
   text-wrap: balance;
-  color: rgba(255, 250, 242, 0.92);
-  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.82);
+  color: var(--ink);
+  text-shadow: 0 1px 2px rgba(4, 5, 8, 0.55);
 }
 /* each line lives in a mask: it rises INTO the frame on arrival and lifts
-   OUT of it on Enter — omswami's cloud_text signature, both directions */
+   OUT of it on Enter — omswami's cloud_text signature, both directions.
+   max-inline-size makes the first entry break evenly ("A human is / a
+   wanderer"), so the sentence is the same three-line block at every size.
+   clip-path, not overflow: the mask keeps its top and bottom edges, leaves
+   the sides open, and reaches 0.16em below the line for the "y" of "by". */
 @keyframes gate-line-in {
   from { opacity: 0; transform: translateY(112%); }
   to { opacity: 1; transform: translateY(0); }
 }
 .gate-line {
   display: block;
-  overflow: hidden;
+  max-inline-size: 7.5em;
+  clip-path: inset(0 -1em -0.16em -1em);
 }
 .gate-line i {
   display: block;
@@ -1996,10 +2094,12 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
 }
 .gate-line:nth-child(1) i { animation-delay: 0.32s; }
 .gate-line:nth-child(2) i { animation-delay: 0.45s; }
+/* the door's cell. A size container, so the CSS fallback door below can
+   mirror Gate.tsx's own min(0.9h, 0.95w, 480) and match the modeled door */
 .gate-stage {
+  container-type: size;
   position: relative;
   z-index: 1;
-  align-self: stretch;
   display: grid;
   place-items: center;
   min-height: 180px;
@@ -2021,6 +2121,13 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     0 28px 70px rgba(0, 0, 0, 0.7),
     0 0 0 1px rgba(240, 194, 122, 0.08);
   perspective: 900px;
+}
+/* width alone used to size it; in a height-limited cell (phones) that
+   overflowed the stage and stood ~30% larger than the modeled door. These
+   are Gate.tsx's own min(0.9h, 0.95w, 480) divided by the 1.05 aspect, so
+   the fallback and the modeled door are the same height in every cell. */
+@supports (width: 1cqh) {
+  .gate-static-threshold { width: min(90.5cqw, 85.7cqh, 457px); }
 }
 .gate-static-threshold::before {
   content: "";
@@ -2073,118 +2180,186 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
   transform: rotateY(-76deg);
   filter: brightness(1.25);
 }
-.gate-actions {
-  align-self: end;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
-  padding-bottom: clamp(0.4rem, 4svh, 2.8rem);
+/* No ghost door: the dive ends (gate-3d comes off) ~0.6s before the shell
+   has finished fading, and the CSS threshold would fade back in under it.
+   With the modeled door live, the fallback stays gone for the whole exit. */
+.gate-live.gate-shell-exiting .gate-static-threshold {
+  opacity: 0;
+  transition: none;
+}
+/* The handle: the status, the seven rooms, the act — one unit, one width */
+.gate-handle {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  padding-top: 0.6rem;
+  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
 }
 .gate-load-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 152px;
-  font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: var(--type-meta);
-  font-weight: 650;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  min-height: 1.5em;
   color: var(--ink-faint);
-}
-.gate-load-state > span {
-  position: relative;
-  width: 34px;
-  height: 2px;
-  overflow: hidden;
-  background: rgba(255, 250, 242, 0.14);
-}
-.gate-load-state > span i {
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: var(--cloud-light);
-  animation: gate-load-scan 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  transition: color 0.4s ease;
 }
 .gate-load-state.is-ready { color: var(--now); }
-.gate-load-state.is-ready > span i {
-  width: 100%;
-  background: var(--now);
+/* Seven ticks, one per room, on a hairline as wide as the key. While the
+   world prepares a gold node travels the line (indeterminate: it promises
+   nothing); when the world is ready the node rests at the origin and the
+   rooms light one by one in their own colours — the same warmed silk the
+   house's seven windows will burn with on the other side of the door. */
+.gate-ticks {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 11px;
+  padding-inline-start: 12.5%;
+}
+.gate-ticks::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(255, 250, 242, 0.14);
+}
+.gate-ticks i {
+  position: relative;
+  width: 1px;
+  height: 5px;
+  background: rgba(255, 250, 242, 0.3);
+  transition:
+    height 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 70ms),
+    background-color 0.5s ease calc(var(--i) * 70ms),
+    box-shadow 0.5s ease calc(var(--i) * 70ms);
+}
+.gate-ticks.is-ready i {
+  height: 11px;
+  background: color-mix(in oklab, var(--door) 45%, #e9c27e 55%);
+  box-shadow: 0 0 7px color-mix(in oklab, var(--door) 30%, #e9c27e 45%);
+}
+@keyframes gate-node-scan {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(100% - 5px)); }
+}
+.gate-ticks b {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 5px;
+  margin-top: -2.5px;
+  animation: gate-node-scan 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+}
+.gate-ticks b::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cloud-light);
+  box-shadow: 0 0 8px rgba(240, 194, 122, 0.7);
+}
+.gate-ticks.is-ready b {
   animation: none;
+  transform: translateX(0);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
-@keyframes gate-load-scan {
-  from { transform: translateX(-110%); }
-  to { transform: translateX(240%); }
-}
+/* The key. It stands from first paint as a hairline outline, so nothing
+   pops in or shifts when the world arrives; .gate-armed fills it. The fill
+   is a layer faded by opacity because gradients do not transition, and
+   there is no animation on the key itself — the old rise-in owned
+   `transform` for good, so the hover lift below never rendered. */
 .gate-enter {
   position: relative;
-  display: inline-flex;
+  isolation: isolate;
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  min-height: 52px;
-  min-width: 152px;
-  border: 1px solid var(--cloud-light);
+  width: 100%;
+  min-height: 56px;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid rgba(240, 194, 122, 0.3);
   border-radius: 2px;
-  background: linear-gradient(100deg, #f0c27a, #e9ad68);
-  padding: 0.65rem 1.1rem;
-  color: var(--bg);
-  font-family: var(--font-space), var(--font-ui), sans-serif;
-  font-size: var(--type-label);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  cursor: pointer;
-  /* withheld until .gate-armed — the door answers only once the world
-     behind it exists (omswami's body.wait; Gate.tsx owns the signal) */
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(12px);
-  box-shadow: 0 12px 36px -18px rgba(240, 194, 122, 0.72);
-  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
-}
-.gate-enter:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  box-shadow: 0 18px 44px -16px rgba(255, 192, 143, 0.72);
-  transform: translateY(-2px);
-}
-.gate-enter span {
-  font-style: normal;
-  transition: transform 180ms ease;
-}
-.gate-enter:hover span { transform: translateX(3px); }
-.gate-enter:disabled { cursor: wait; }
-/* armed at any moment → the rise always plays fresh from its first frame */
-.gate-armed .gate-enter {
-  visibility: visible;
-  animation: gate-rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
-}
-.gate-meta {
-  font-family: var(--font-space), sans-serif;
-  font-size: var(--type-meta);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: transparent;
   color: var(--ink-faint);
-  animation: gate-rise-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-input);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: wait;
+  transition: color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease, transform 0.18s ease;
 }
-/* short screens: let the shell scroll rather than clip */
-@media (max-height: 600px) {
-  .gate-interface { padding-block: 20px; }
+.gate-enter::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(100deg, #f0c27a, #e9ad68);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.gate-enter span { transition: transform 0.18s ease; }
+.gate-armed .gate-enter {
+  border-color: var(--cloud-light);
+  color: var(--bg);
+  cursor: pointer;
+  box-shadow: 0 12px 36px -18px rgba(240, 194, 122, 0.72);
+}
+.gate-armed .gate-enter::before { opacity: 1; }
+@media (hover: hover) {
+  .gate-armed .gate-enter:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 44px -16px rgba(255, 192, 143, 0.72);
+  }
+  .gate-armed .gate-enter:hover span[aria-hidden] { transform: translateX(3px); }
+}
+.gate-shell-exiting .gate-enter { cursor: default; }
+@media (min-width: 640px) {
+  .gate-interface { padding-inline: 2rem; }
+}
+@media (min-width: 1024px) {
+  .gate-interface { padding-inline: 3rem; }
+}
+/* WIDE — the triptych. Landscape has width to spare and no height, so the
+   three things stand side by side on the door's own horizon: the sentence
+   flush with the name's left edge, the door centred at full size, the
+   handle flush with Skip's right edge. */
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+  .gate-shell { --gate-cy: 53%; }
+  .gate-interface {
+    grid-template-columns: minmax(0, 1fr) min(506px, 40vw) minmax(0, 1fr);
+    grid-template-rows: 68px minmax(0, 1fr);
+    column-gap: 1.1rem;
+    padding-inline: 3rem;
+    padding-bottom: clamp(1.25rem, 4svh, 2.75rem);
+  }
+  .gate-masthead { grid-column: 1 / -1; }
+  .gate-copy {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    gap: 0.9rem;
+    padding-block: 0;
+  }
+  .gate-stage { grid-column: 2; grid-row: 2; }
+  .gate-handle {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: center;
+    justify-self: end;
+    width: min(100%, 17rem);
+    padding-top: 0;
+  }
+  .gate-lines { font-size: clamp(2.1rem, min(19.5cqi, 8.2svh), 4rem); }
 }
 /* The vanish — omswami's two-beat pacing. Act one (0–0.7s): the copy lifts
-   away through its masks, the rule undraws, register and actions fade. Act
-   two plays on the canvas beneath (field parts, door passes through); the
-   shell's own opacity lets go last (its base transition owns that timing).
-   Filled entrance keyframes own opacity/transform — animation:none first or
-   they beat the exit (same physics as the hall doors). */
-.gate-shell-exiting .gate-rule {
-  animation: none;
-  transform: scaleX(0);
-  transition: transform 0.45s cubic-bezier(0.5, 0, 0.75, 0) 0.05s;
-}
+   out through its masks and the small lines let go. Act two: the door and
+   the field take over. Every exit rule sets `animation: none` — a finished
+   entrance animation's fill otherwise owns the property and eats the exit
+   transition (same physics as the hall doors). */
 .gate-shell-exiting .gate-line i {
   animation: none;
   transform: translateY(-115%);
@@ -2198,24 +2373,27 @@ html.at01-thinking .portfolio-orbit .orbit-core-dot { fill: rgb(159, 168, 192); 
     transform 0.58s cubic-bezier(0.5, 0, 0.8, 0.15) 0.08s,
     opacity 0.34s ease 0.24s;
 }
-.gate-shell-exiting .gate-register,
-.gate-shell-exiting .gate-actions {
+.gate-shell-exiting .gate-wordmark,
+.gate-shell-exiting .gate-kicker,
+.gate-shell-exiting .gate-handle {
+  animation: none;
   opacity: 0;
   transition: opacity 0.34s ease 0.1s;
+}
+.gate-shell-exiting .gate-copy::before,
+.gate-shell-exiting .gate-handle::before {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.2s;
 }
 .gate-shell-exiting .gate-vignette { opacity: 0; }
 .gate-shell-exiting { opacity: 0; }
 /* the CSS fallback exits immediately — it has no 3D pass-through to wait for */
 .gate-static.gate-shell-exiting { transition: opacity 0.3s ease 0s; }
-.gate-3d .gate-lines { text-shadow: 0 1px 22px rgba(8, 9, 13, 0.85), 0 0 8px rgba(8, 9, 13, 0.5); }
-
-@media (max-width: 639px) {
-  .gate-interface { padding-inline: 20px; }
-  .gate-register span:last-child { display: none; }
-  .gate-copy { padding-top: clamp(4.75rem, 11svh, 6rem); }
-  .gate-lines { font-size: clamp(1.25rem, 5.8vw, 1.55rem); }
+@media (max-width: 640px) {
+  /* the nav is two rows on phones: its wordmark row is 44px inside
+     0.35rem of padding — the masthead keeps that centre line */
+  .gate-interface { grid-template-rows: calc(44px + 0.7rem) auto minmax(180px, 1fr) auto; }
   .gate-vignette::after { width: min(430px, 108vw); }
-  .gate-load-state { min-width: 152px; }
 }
 
 /* The entrance holds you: no scrolling, nothing of the page shows through.
@@ -4038,17 +4216,206 @@ html.house-open .home-house-hint-text { opacity: 0; }
 @media (pointer: coarse) {
   .work-tick { min-height: 44px; min-width: 44px; justify-content: center; align-items: center; }
 }
-.work-gallery-space { display: none; }
-@media (max-width: 1023px) {
-  /* the names fold away on narrower screens; the numbers stay */
-  .work-tick-name { display: none; }
+/* ── v37 — ONE PLATE ANATOMY, and the link in one place ─────────────
+   name → for whom → THE LINK ROW → description, in every form the room
+   takes (the wide exhibition's cards, the phone gallery's plates, the
+   no-canvas plates). The row sits directly under the name: it used to be a
+   small pill at the foot of the card, after the description, with the
+   GitHub address broken mid-word. */
+.work-for {
+  margin-top: 0.55rem;
+  max-width: 34rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
 }
-@media (max-width: 767px) {
-  /* phones: the gallery owns the top of the room, the cards read below it */
-  .work-gallery-space { display: block; min-height: clamp(260px, 48svh, 440px); }
-  .work-live .work-stops { gap: 1.25rem; margin-top: 1.25rem; padding-bottom: 0; }
-  .work-ticks { position: relative; top: auto; }
-  .work-card { max-width: none; }
+/* The row says what happens ("Open aishortcuttools.com"), on one line. Its
+   gold rule DRAWS along the foot on hover / focus / press — a background,
+   not a pseudo-element, so the anchor stays unpositioned and its ::before
+   is free to reach over the piece's window in the gallery (below). */
+.work-go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 48px;
+  margin-top: 1rem;
+  padding-block: 0.5rem;
+  border-block: 1px solid var(--divider);
+  background: linear-gradient(var(--cloud-light), var(--cloud-light)) left bottom / 0% 1.5px no-repeat;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-input);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-size 260ms cubic-bezier(0.62, 0, 0.2, 1), color 200ms ease;
+}
+.work-go-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-go-arrow {
+  flex: none;
+  color: var(--cloud-light);
+  transition: transform 200ms ease;
+}
+@media (hover: hover) {
+  .work-go[href]:hover { background-size: 100% 1.5px; }
+  .work-go[href]:hover .work-go-arrow { transform: translate(2px, -2px); }
+}
+.work-go[href]:focus-visible,
+.work-go[href]:active { background-size: 100% 1.5px; }
+/* no public link yet: the same slot, said quietly */
+.work-go.is-quiet {
+  font-size: var(--type-label);
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+}
+
+/* ── v37 THE TURNING GALLERY — Work on phones and portrait screens ──
+   One piece at a time in a clear window above its plate; swipe sideways
+   and the gallery turns with the thumb (WorkGallery.tsx ↔ WorkScene via
+   world/workBridge). The window is FRAMELESS on purpose: on touch the page
+   scrolls on the compositor and the canvas follows a frame later, and a
+   drawn frame would show that lag. */
+.work-staged {
+  --work-pad: clamp(1.25rem, 4vw, 2.25rem);
+  --work-gap: 0.75rem;
+  --work-slide: min(calc(100vw - 2 * var(--work-pad) - 1.5rem), 460px);
+  /* 36svh is the ceiling: window + name + link row must fit between the
+     stuck names strip and AT-01's dock on a small phone */
+  --work-win: clamp(220px, 36svh, 360px);
+  padding-top: calc(var(--nav-height, 76px) + 1.25rem + env(safe-area-inset-top, 0px));
+  padding-bottom: 2.5rem;
+}
+.work-staged-head { padding-inline: var(--work-pad); }
+/* the names: which piece stands front, and the way to any of them. It
+   sticks under the nav and wears the nav's own ground and active bar. */
+.work-strip {
+  position: sticky;
+  top: var(--nav-height, 76px);
+  z-index: 4;
+  margin-top: 1.1rem;
+  border-block: 1px solid rgba(240, 194, 122, 0.1);
+  background: rgba(13, 13, 11, 0.94);
+}
+.work-strip-row {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-inline: calc(var(--work-pad) - 0.55rem);
+  scrollbar-width: none;
+}
+.work-strip-row::-webkit-scrollbar { display: none; }
+.work-strip-tab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding-inline: 0.55rem;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 220ms ease;
+}
+.work-strip-tab::after {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  bottom: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--cloud-light);
+  box-shadow: 0 1px 6px rgba(240, 194, 122, 0.3);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.62, 0, 0.2, 1);
+}
+.work-strip-tab.is-active { color: var(--ink); }
+.work-strip-tab.is-active::after { transform: scaleX(1); }
+/* the track: a native scroll-snap row. touch-action stays `auto` so a
+   vertical drag that starts on a plate still scrolls the page. */
+.work-track {
+  position: relative; /* the offsetParent the stage measure reads from */
+  display: flex;
+  align-items: flex-start;
+  gap: var(--work-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--work-pad);
+  padding-inline-start: var(--work-pad);
+  /* its height follows the slide in front (WorkGallery sets it) */
+  overflow-y: hidden;
+  transition: height 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: none;
+}
+.work-track::-webkit-scrollbar { display: none; }
+/* an end spacer (a flex item, not padding — end padding in a scrolling flex
+   row is not reliably scrollable) so the LAST slide can reach the snap line */
+.work-track::after {
+  content: "";
+  flex: 0 0 calc(100vw - var(--work-pad) - var(--work-slide));
+}
+.work-slide {
+  flex: 0 0 var(--work-slide);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.work-window { height: var(--work-win); }
+/* the plate: opaque (Journey's phone-card ground), so its top edge hides
+   the lower plinth and the piece reads as standing behind a label rail */
+.work-plate {
+  position: relative;
+  padding: 1.05rem 1.1rem 1.3rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(rgba(14, 16, 18, 0.97), rgba(14, 16, 18, 0.97)) padding-box,
+    linear-gradient(172deg, rgba(240, 194, 122, 0.46), rgba(240, 194, 122, 0.07) 46%) border-box;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.34);
+}
+.work-plate-top { display: flex; }
+.work-plate-name { margin-top: 0.85rem; }
+.work-plate-text { margin-top: 1.05rem; }
+/* tap the piece: the plate's one link reaches up over its window. Nothing
+   between the anchor and the plate / lead may be positioned or filtered. */
+.work-staged .work-plate .work-go[href]::before,
+.work-staged .av-lead .av-cta::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--work-win));
+  height: var(--work-win);
+}
+/* AruVindu's slide stays unboxed (the v36 rule: scale and position, never
+   a box). No blur on its pill here: backdrop-filter would make the pill the
+   containing block of the ::before above. */
+.work-staged .av-lead {
+  max-width: none;
+  margin-top: 0;
+  text-shadow: 0 0 14px rgba(10, 10, 12, 0.92), 0 0 2px rgba(10, 10, 12, 0.8);
+}
+.work-staged .av-cta {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(12, 13, 16, 0.92);
+  text-shadow: none;
 }
 
 /* ── AruVindu (v36) — the main work. ONE mark carries the design: the
@@ -4122,7 +4489,7 @@ html.house-open .home-house-hint-text { opacity: 0; }
 }
 .av-lead-name { letter-spacing: -0.02em; }
 .av-lead > .av-tagline { margin-top: 0.55rem; }
-.av-lead-lede { margin-top: 1.5rem; max-width: 34rem; color: var(--ink); }
+.av-lead-lede { margin-top: 1.35rem; max-width: 34rem; color: var(--ink); }
 .av-lead-mission {
   margin-top: 1.35rem;
   max-width: 36ch;
@@ -4140,8 +4507,37 @@ html.house-open .home-house-hint-text { opacity: 0; }
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.2rem;
-  margin-top: 1.9rem;
+  /* v37: the actions stand directly under the tagline */
+  margin-top: 1.2rem;
 }
+/* AruVindu's own two sites, beside the one call to act — quiet links with
+   the site's draw-rule (a background, so it needs no positioning) */
+.av-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin-top: 0.35rem;
+}
+.av-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  background: linear-gradient(var(--cloud-light), var(--cloud-light)) left calc(100% - 9px) / 0% 1.5px no-repeat;
+  font-family: var(--font-space), var(--font-ui), sans-serif;
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: background-size 260ms cubic-bezier(0.62, 0, 0.2, 1), color 200ms ease;
+}
+.av-site span { color: var(--cloud-light); }
+@media (hover: hover) {
+  .av-site:hover { background-size: 100% 1.5px; color: var(--ink); }
+}
+.av-site:focus-visible,
+.av-site:active { background-size: 100% 1.5px; color: var(--ink); }
 /* the one call to act — the "open the house" chip's construction, with the
    Bindu as its mark */
 .av-cta {
@@ -4244,13 +4640,7 @@ html.house-open .home-house-hint-text { opacity: 0; }
   background: var(--cloud-light);
   box-shadow: 0 0 8px rgba(240, 194, 122, 0.55);
 }
-/* where the gallery shares the column (portrait / narrow), the unboxed lead
-   reads over the 3D piece — the identity column's dark halo keeps it clear */
-@media (max-aspect-ratio: 11/10) {
-  .work-live .av-lead { text-shadow: 0 0 14px rgba(10, 10, 12, 0.92), 0 0 2px rgba(10, 10, 12, 0.8); }
-}
 @media (max-width: 767px) {
-  .work-live .av-lead { margin-top: 1.25rem; }
   .work-also { margin-top: 3.5rem; }
   .av-lead { padding-left: 1.6rem; }
 }
@@ -4505,8 +4895,9 @@ html:has(.av-page) { scroll-behavior: smooth; }
 .gate-skip {
   position: fixed;
   z-index: 71;
-  top: max(16px, env(safe-area-inset-top));
-  right: max(20px, env(safe-area-inset-right));
+  /* 44px tall at top 12 = the 68px masthead's centre line, with the name */
+  top: max(12px, env(safe-area-inset-top));
+  right: max(1.25rem, env(safe-area-inset-right));
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
@@ -4522,6 +4913,23 @@ html:has(.av-page) { scroll-behavior: smooth; }
   cursor: pointer;
 }
 .gate-skip:hover { color: var(--ink); border-color: var(--accent); }
+/* once Enter is pressed it lets go with the rest of the gate's small lines
+   (Escape still skips the dive) — it used to hang there for the whole exit */
+.gate-skip.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.34s ease 0.1s;
+}
+/* the nav's right inset, so Skip sits where the nav's own actions will */
+@media (max-width: 640px) {
+  .gate-skip { top: max(0.35rem, env(safe-area-inset-top)); }
+}
+@media (min-width: 640px) {
+  .gate-skip { right: max(2rem, env(safe-area-inset-right)); }
+}
+@media (min-width: 1024px) {
+  .gate-skip { right: max(3rem, calc((100vw - 1320px) / 2 + 3rem)); }
+}
 .gate-skipped .gate-chrome { transition: none; }
 .gate-skipped .rise { animation-duration: 0.01ms; animation-delay: 0s; }
 
